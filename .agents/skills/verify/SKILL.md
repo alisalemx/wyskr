@@ -35,7 +35,7 @@ Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep 
 What should happen:
 
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
-- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
+- The menu bar has Wyskr's own cat, asleep in outline. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
 - The window's **+** menu has **Add Project…** and **Add Parent Folder…**, then a way to remove each parent folder. A project added by itself has **Remove from Wyskr** when you Control-click it.
 - A new Git project in a parent folder shows up within about five seconds.

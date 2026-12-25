@@ -14,10 +14,12 @@ struct WyskrApp: App {
         }
         .defaultSize(width: 720, height: 480)
 
-        // The cat is a stand-in until Wyskr has its own menu bar icon.
-        MenuBarExtra("Wyskr", systemImage: "cat") {
+        MenuBarExtra {
             MenuBarPanel()
                 .environment(store)
+        } label: {
+            // Asleep until Wyskr can tell when a server is running.
+            MenuBarIcon(isServerRunning: false)
         }
         .menuBarExtraStyle(.window)
     }
