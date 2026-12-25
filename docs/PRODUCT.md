@@ -11,7 +11,10 @@ The first version is a public release, downloaded from outside the Mac App Store
 - Adding projects in either of two ways, which can be mixed (December 25, 2026)
   - **A parent folder:** Wyskr shows every Git project directly inside it, and new ones show up by themselves. It doesn't look any deeper, so copies and dependencies inside a project stay out of the list.
   - **One at a time:** for a project somewhere else, or one that doesn't use Git.
-- The Git status of each project
+- The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
+  - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
+  - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote.
+  - It reads the projects about every five seconds while the panel or the window is showing them, and less often when reading is slow.
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
   - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.

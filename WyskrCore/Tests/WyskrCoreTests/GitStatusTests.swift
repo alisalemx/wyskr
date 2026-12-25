@@ -1,0 +1,347 @@
+import Foundation
+import Testing
+@testable import WyskrCore
+
+/// Real repos in a throwaway folder, checked against what Git itself says.
+final class GitStatusTests {
+    private let root: URL
+    private let git: Git
+
+    init() throws {
+        git = try #require(Git.find())
+        let folder = FileManager.default.temporaryDirectory.appending(path: "wyskr-tests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        root = URL(filePath: try #require(try folder.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath))
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    // MARK: Helpers
+
+    /// Runs Git the ordinary way, with nothing blocked.
+    @discardableResult
+    private func plainGit(_ arguments: String..., in folder: URL, mayFail: Bool = false) throws -> String {
+        let process = Process()
+        process.executableURL = URL(filePath: git.program)
+        process.arguments = ["-C", folder.path] + arguments
+        process.environment = [
+            "HOME": root.path, "PATH": "/usr/bin:/bin", "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.com",
+            "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.com",
+            // Otherwise a commit starts a clean-up that changes files in the background while a test compares them.
+            "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "maintenance.auto", "GIT_CONFIG_VALUE_0": "false",
+        ]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        if !mayFail { try #require(process.terminationStatus == 0, "git \(arguments.joined(separator: " "))") }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    private func write(_ text: String, to file: String, in folder: URL) throws {
+        try Data(text.utf8).write(to: folder.appending(path: file))
+    }
+
+    private func commit(_ file: String, in folder: URL) throws {
+        try write(file, to: file, in: folder)
+        try plainGit("add", ".", in: folder)
+        try plainGit("commit", "-qm", file, in: folder)
+    }
+
+    private func makeRepo(_ name: String, commits: [String] = ["one"]) throws -> URL {
+        let folder = root.appending(path: name, directoryHint: .isDirectory)
+        try plainGit("init", "-q", "-b", "main", name, in: root)
+        for file in commits { try commit(file, in: folder) }
+        return folder
+    }
+
+    private func clone(_ source: URL, as name: String) throws -> URL {
+        try plainGit("clone", "-q", source.path, name, in: root)
+        return root.appending(path: name, directoryHint: .isDirectory)
+    }
+
+    private func state(_ folder: URL) async -> GitState {
+        await GitState.read(Project(path: folder.path), with: git)
+    }
+
+    private func status(_ folder: URL) async throws -> GitStatus {
+        guard case .status(let status) = await state(folder) else {
+            throw Git.Failure.failed
+        }
+        return status
+    }
+
+    private func expectSameChanges(_ status: GitStatus, in folder: URL) throws {
+        let lines = try plainGit("status", "--porcelain", in: folder).split(separator: "\n")
+        #expect(status.changes == lines.count)
+    }
+
+    /// Everything macOS records about each file and folder except when it was last read.
+    private func snapshot(_ folder: URL) throws -> [String: String] {
+        var result: [String: String] = [:]
+        let paths = try FileManager.default.subpathsOfDirectory(atPath: folder.path)
+        for path in [""] + paths {
+            let full = folder.path + "/" + path
+            var info = stat()
+            try #require(lstat(full, &info) == 0)
+            let contents = info.st_mode & S_IFMT == S_IFREG ? try Data(contentsOf: URL(filePath: full)).base64EncodedString() : ""
+            result[path] = "\(info.st_ino) \(info.st_mode) \(info.st_size) \(info.st_mtimespec) \(info.st_ctimespec) \(contents)"
+        }
+        return result
+    }
+
+    // MARK: Matching Git
+
+    @Test func readsANewRepoWithNoCommits() async throws {
+        let repo = try makeRepo("new", commits: [])
+        try write("a", to: "a", in: repo)
+        let status = try await status(repo)
+
+        #expect(status.head == .branch("main"))
+        #expect(!status.hasCommits)
+        #expect(status.remote == .none)
+        try expectSameChanges(status, in: repo)
+    }
+
+    @Test func countsEveryKindOfChangeWithNoRemote() async throws {
+        let repo = try makeRepo("changes", commits: ["edited", "deleted", "moved-with-a-long-name", "both"])
+        try write("new", to: "edited", in: repo)
+        try FileManager.default.removeItem(at: repo.appending(path: "deleted"))
+        try plainGit("mv", "moved-with-a-long-name", "? 1 é name\nwith a line break", in: repo)
+        try write("staged", to: "both", in: repo)
+        try plainGit("add", "both", in: repo)
+        try write("again", to: "both", in: repo)
+        try FileManager.default.createDirectory(at: repo.appending(path: "folder"), withIntermediateDirectories: true)
+        try write("x", to: "folder/x", in: repo)
+        try write("y", to: "folder/y", in: repo)
+        try write("z", to: "\u{301}starts with an accent", in: repo)
+        let status = try await status(repo)
+
+        #expect(status.changes == 6)
+        #expect(status.conflicts == 0)
+        #expect(status.remote == .none)
+        try expectSameChanges(status, in: repo)
+    }
+
+    @Test func leavesOutIgnoredFiles() async throws {
+        let repo = try makeRepo("ignored")
+        try write("secret\n", to: ".gitignore", in: repo)
+        try plainGit("add", ".", in: repo)
+        try plainGit("commit", "-qm", "ignore", in: repo)
+        try write("x", to: "secret", in: repo)
+        #expect(try await status(repo).changes == 0)
+    }
+
+    @Test func comparesWithTheLastFetch() async throws {
+        let origin = try makeRepo("origin")
+        let copy = try clone(origin, as: "copy")
+        #expect(try await status(copy).remote == .compared(upstream: "origin/main", ahead: 0, behind: 0))
+        #expect(try await status(copy).lastFetch == nil)
+
+        try commit("mine", in: copy)
+        try commit("theirs", in: origin)
+        try commit("theirs too", in: origin)
+        // Nothing has fetched yet, so the new commits can't show.
+        #expect(try await status(copy).remote == .compared(upstream: "origin/main", ahead: 1, behind: 0))
+
+        try plainGit("fetch", "-q", in: copy)
+        let fetched = try await status(copy)
+        #expect(fetched.remote == .compared(upstream: "origin/main", ahead: 1, behind: 2))
+        #expect(try plainGit("rev-list", "--left-right", "--count", "HEAD...@{u}", in: copy) == "1\t2\n")
+        #expect(abs(try #require(fetched.lastFetch).timeIntervalSinceNow) < 60)
+    }
+
+    @Test func doesNotCountAFetchThatFailed() async throws {
+        let origin = try makeRepo("origin")
+        let copy = try clone(origin, as: "copy")
+        try FileManager.default.moveItem(at: origin, to: root.appending(path: "gone"))
+        try plainGit("fetch", "-q", in: copy, mayFail: true)
+
+        #expect(try await status(copy).lastFetch == nil)
+    }
+
+    @Test func saysWhenTheRemoteBranchIsGone() async throws {
+        let copy = try clone(try makeRepo("origin"), as: "copy")
+        try plainGit("update-ref", "-d", "refs/remotes/origin/main", in: copy)
+        #expect(try await status(copy).remote == .missing(upstream: "origin/main"))
+    }
+
+    @Test func readsADetachedCommitAndAWorktree() async throws {
+        let copy = try clone(try makeRepo("origin"), as: "copy")
+        try plainGit("fetch", "-q", in: copy)
+        let tree = root.appending(path: "tree", directoryHint: .isDirectory)
+        try plainGit("worktree", "add", "-q", "--track", "-b", "feature", tree.path, "origin/main", in: copy)
+        try plainGit("checkout", "-q", "--detach", in: copy)
+
+        let short = try plainGit("rev-parse", "HEAD", in: copy).prefix(7)
+        #expect(try await status(copy).head == .detached(commit: String(short)))
+        let inTree = try await status(tree)
+        #expect(inTree.head == .branch("feature"))
+        #expect(inTree.lastFetch != nil)
+    }
+
+    @Test func countsConflicts() async throws {
+        let repo = try makeRepo("conflict", commits: ["file"])
+        try plainGit("checkout", "-qb", "other", in: repo)
+        try write("theirs", to: "file", in: repo)
+        try plainGit("commit", "-qam", "theirs", in: repo)
+        try plainGit("checkout", "-q", "main", in: repo)
+        try write("mine", to: "file", in: repo)
+        try plainGit("commit", "-qam", "mine", in: repo)
+        try plainGit("merge", "other", in: repo, mayFail: true)
+
+        let status = try await status(repo)
+        #expect(status.conflicts == 1)
+        try expectSameChanges(status, in: repo)
+    }
+
+    @Test func explainsWhyThereIsNoStatus() async throws {
+        let repo = try makeRepo("outer")
+        let inside = repo.appending(path: "inside", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inside, withIntermediateDirectories: true)
+        #expect(await state(inside) == .notGit)
+        #expect(await state(root.appending(path: "missing")) == .folderMissing)
+        #expect(await GitState.read(Project(path: repo.path), with: nil) == .gitNotInstalled)
+
+        // A broken `.git` doesn't fall back to the repo around it.
+        try FileManager.default.createDirectory(at: inside.appending(path: ".git"), withIntermediateDirectories: true)
+        #expect(await state(inside) == .unreadable)
+    }
+
+    // MARK: Changing nothing
+
+    @Test func changesNoFileInTheProject() async throws {
+        let copy = try clone(try makeRepo("origin", commits: ["one", "two"]), as: "copy")
+        try plainGit("fetch", "-q", in: copy)
+        try plainGit("update-index", "--split-index", in: copy)
+        // Same contents with a new date, which makes a plain `git status` rewrite the index.
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: copy.appending(path: "one").path)
+        try write("changed", to: "two", in: copy)
+        try write("new", to: "three", in: copy)
+
+        let before = try snapshot(copy)
+        #expect(before.keys.contains { $0.hasPrefix(".git/sharedindex") })
+        #expect(try await status(copy).changes == 2)
+        #expect(try snapshot(copy) == before)
+
+        // Shows that this test would notice.
+        try plainGit("status", in: copy)
+        #expect(try snapshot(copy) != before)
+    }
+
+    @Test func cannotWriteEvenWhenAsked() async throws {
+        let repo = try makeRepo("repo")
+        let before = try snapshot(repo)
+        await #expect(throws: Git.Failure.self) { try await git.run(["branch", "new"], in: repo.path) }
+        await #expect(throws: Git.Failure.self) {
+            try await git.run(["-c", "alias.x=!echo ran", "x"], in: repo.path)
+        }
+        #expect(try snapshot(repo) == before)
+    }
+
+    @Test func neverRunsAProgramTheProjectNames() async throws {
+        let marker = root.appending(path: "ran").path
+        func addHelpers(to folder: URL, filter: String) throws {
+            try plainGit("config", "core.fsmonitor", "touch '\(marker)'; false", in: folder)
+            try plainGit("config", "filter.\(filter).clean", "touch '\(marker)'; cat", in: folder)
+            try plainGit("config", "filter.\(filter).required", "true", in: folder)
+        }
+        let library = try makeRepo("library")
+        try write("* filter=a=b\n", to: ".gitattributes", in: library)
+        try plainGit("add", ".", in: library)
+        try plainGit("commit", "-qm", "attributes", in: library)
+
+        let repo = try makeRepo("repo", commits: ["file"])
+        try write("file filter=a=b\n", to: ".gitattributes", in: repo)
+        try plainGit("-c", "protocol.file.allow=always", "submodule", "--quiet", "add", library.path, "library", in: repo)
+        try plainGit("add", ".", in: repo)
+        try plainGit("commit", "-qm", "library", in: repo)
+        try addHelpers(to: repo, filter: "a=b")
+        try plainGit("config", "filter.long.process", "touch '\(marker)'; false", in: repo)
+        try write("changed", to: "file", in: repo)
+        let submodule = repo.appending(path: "library", directoryHint: .isDirectory)
+        try addHelpers(to: submodule, filter: "a=b")
+        try write("changed", to: "one", in: submodule)
+
+        try? FileManager.default.removeItem(atPath: marker)
+        let before = try snapshot(repo)
+        #expect(try await status(repo).changes == 1)
+        #expect(!FileManager.default.fileExists(atPath: marker))
+        #expect(try snapshot(repo) == before)
+
+        // Shows that Git would have run them.
+        try plainGit("--no-optional-locks", "status", in: repo)
+        #expect(FileManager.default.fileExists(atPath: marker))
+    }
+
+    @Test func neverFetchesMissingFiles() async throws {
+        let origin = try makeRepo("origin", commits: ["one", "two"])
+        try plainGit("config", "uploadpack.allowFilter", "true", in: origin)
+        try plainGit("clone", "-q", "--no-checkout", "--filter=blob:none", "file://\(origin.path)", "partial", in: root)
+        let partial = root.appending(path: "partial", directoryHint: .isDirectory)
+        try plainGit("reset", "-q", in: partial)
+        try plainGit("rm", "-q", "--cached", "one", in: partial)
+        try write("one!", to: "moved", in: partial)
+        try plainGit("add", "moved", in: partial)
+
+        // Git has to compare the file it doesn't have to see whether it was renamed.
+        let before = try snapshot(partial)
+        _ = await state(partial)
+        #expect(try snapshot(partial) == before)
+    }
+
+    @Test func givesUpWhenGitTakesTooLong() async throws {
+        let repo = try makeRepo("slow")
+        // Reading a named pipe waits until something writes to it, and nothing does.
+        let pipe = repo.appending(path: "pipe").path
+        try #require(mkfifo(pipe, 0o600) == 0)
+        await #expect(throws: Git.Failure.tookTooLong) {
+            try await git.run(["config", "--file", pipe, "--list"], in: repo.path, timeout: 0.5)
+        }
+    }
+
+    // MARK: The list
+
+    @Test @MainActor func readsEveryProject() async throws {
+        let projects = try (1...6).map { Project(path: try makeRepo("repo\($0)").path) }
+        let monitor = GitMonitor()
+        #expect(monitor.state(of: projects[0]) == nil)
+        await monitor.refresh(projects)
+
+        #expect(projects.allSatisfy { monitor.state(of: $0)?.summary == "main · No changes" })
+        try write("new", to: "new", in: projects[3].folder)
+        await monitor.refresh(projects)
+        #expect(monitor.state(of: projects[3])?.summary == "main · 1 change")
+    }
+}
+
+struct GitStatusTextTests {
+    private func status(_ edit: (inout GitStatus) -> Void) -> GitStatus {
+        var status = GitStatus()
+        status.head = .branch("main")
+        edit(&status)
+        return status
+    }
+
+    @Test func describesChanges() {
+        #expect(GitState.status(status { _ in }).summary == "main · No changes")
+        #expect(GitState.status(status { $0.changes = 3; $0.conflicts = 1 }).summary == "main · 3 changes, 1 conflict")
+        #expect(GitState.status(status { $0.head = .detached(commit: "abc1234") }).summary == "No branch, at abc1234 · No changes")
+    }
+
+    @Test(arguments: [(0, 0, "Up to date"), (2, 0, "2 ahead"), (0, 1, "1 behind"), (2, 1, "2 ahead, 1 behind")])
+    func describesTheRemote(ahead: Int, behind: Int, text: String) {
+        #expect(status { $0.remote = .compared(upstream: "origin/main", ahead: ahead, behind: behind) }.remoteText == text)
+    }
+
+    @Test func describesAMissingRemote() {
+        #expect(status { _ in }.remoteText == "Not linked to a remote branch")
+        #expect(status { $0.remote = .missing(upstream: "origin/x") }.remoteText == "No copy of origin/x on this Mac")
+        #expect(status { $0.hasCommits = false }.remoteText == "No commits yet")
+    }
+}
