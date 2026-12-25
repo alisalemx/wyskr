@@ -12,7 +12,7 @@ Wyskr is a Mac app that shows the Git status of your projects and which dev serv
 | [docs/DESIGN.md](docs/DESIGN.md) | How it looks and why, and Ali's feedback as rules. Read it before designing anything. |
 | [docs/SECURITY.md](docs/SECURITY.md) | What needs protecting and how. Read it before a choice about access, data, keys, or publishing. The risks are kept privately, so ask Ali before a choice that depends on one. |
 | `Wyskr/` | The app's screens, in Swift and SwiftUI. |
-| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. |
+| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. |
 | `project.yml` | The source of the Xcode project. XcodeGen makes `Wyskr.xcodeproj` from it, and Git ignores that file so parallel branches don't conflict over it. |
 | `.agents/skills/` | The project's own skills. Use `verify` to check that a change works, and `explainer` when Ali asks how something here works or wants it explained to someone else. `.claude/skills` links here for Claude Code. |
 

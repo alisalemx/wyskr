@@ -6,11 +6,13 @@ struct WyskrApp: App {
     static let windowID = "main"
 
     @State private var store = ProjectStore()
+    @State private var git = GitMonitor()
 
     var body: some Scene {
         Window("Wyskr", id: Self.windowID) {
             MainWindow()
                 .environment(store)
+                .environment(git)
         }
         .defaultSize(width: 720, height: 480)
 
@@ -18,6 +20,7 @@ struct WyskrApp: App {
         MenuBarExtra("Wyskr", systemImage: "cat") {
             MenuBarPanel()
                 .environment(store)
+                .environment(git)
         }
         .menuBarExtraStyle(.window)
     }

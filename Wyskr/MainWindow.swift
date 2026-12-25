@@ -12,4 +12,5 @@ struct MainWindow: View {
 #Preview {
     MainWindow()
         .environment(ProjectStore())
+        .environment(GitMonitor())
 }
