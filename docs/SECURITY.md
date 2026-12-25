@@ -15,7 +15,12 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 ## Protections
 
 - **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how.
+- **Reading Git never runs a project's own programs.** Git lets a project's settings name helper programs, and Wyskr blocks them. A project that relies on one, like Git LFS for large files, may show a slower or less exact status.
 - **A server starts or stops only when the person asks.** Nothing found in a project's files runs by itself.
+- **The person approves a server's command before its first start.** Wyskr shows the command once per project, and asks again if it changes. It can't tell whether the project's code is safe.
+- **Stopping a server Wyskr didn't start needs a confirmation.** [PRODUCT.md](PRODUCT.md) says how.
+- **Server output is never saved to a file,** because it can contain passwords or keys. Wyskr shows recent output while it's open and forgets it on quit, so errors from before then can't be looked up.
+- **Outside code stays at a minimum,** because Wyskr runs without the App Sandbox. [AGENTS.md](../AGENTS.md) says why.
 - **Everything stays on the Mac.** Wyskr has no account, server, or analytics.
 
 ## Ask Ali first
