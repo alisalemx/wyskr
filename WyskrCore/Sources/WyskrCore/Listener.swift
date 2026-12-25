@@ -22,33 +22,20 @@ struct Listener {
 extension Listener {
     /// The listening processes whose folder passes the check. macOS only describes the person's own processes, so others are skipped.
     static func all(where isIncluded: (String) -> Bool) -> [Listener] {
-        processIDs().compactMap { pid in
+        RunningProcess.allIDs().compactMap { pid in
             // Checking the folder first keeps this fast, because few processes run inside a project.
             guard let folder = folder(of: pid), isIncluded(folder) else { return nil }
             let sockets = sockets(of: pid)
-            guard !sockets.isEmpty, let info = info(of: pid) else { return nil }
+            guard !sockets.isEmpty, let info = RunningProcess.info(of: pid) else { return nil }
             return Listener(
-                id: .init(pid: pid, started: info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec),
-                parent: Int32(bitPattern: info.pbi_ppid),
-                group: info.pbi_pgid,
+                id: info.id,
+                parent: info.parent,
+                group: info.group,
                 program: program(of: pid) ?? "Unknown program",
                 folder: folder,
                 sockets: sockets
             )
         }
-    }
-
-    private static func processIDs() -> [pid_t] {
-        // Room for programs that start between the two calls.
-        var pids = [pid_t](repeating: 0, count: Int(max(proc_listallpids(nil, 0), 0)) + 64)
-        let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.stride))
-        return pids.prefix(Int(max(count, 0))).filter { $0 > 0 }
-    }
-
-    private static func info(of pid: pid_t) -> proc_bsdinfo? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size ? info : nil
     }
 
     private static func folder(of pid: pid_t) -> String? {

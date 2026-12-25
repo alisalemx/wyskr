@@ -7,19 +7,39 @@ import Observation
 public final class ServerMonitor {
     private var servers: [Project.ID: [DevServer]] = [:]
 
+    private var commands: [Project.ID: [StartCommand]] = [:]
+
+    @ObservationIgnored private let store: ProjectStore
+    @ObservationIgnored private var looks = 0
+    @ObservationIgnored private var shownLook = 0
     @ObservationIgnored private var loop: Task<Void, Never>?
 
     public init(store: ProjectStore) {
+        self.store = store
         loop = Task { [weak self] in
             while !Task.isCancelled {
-                let projects = store.projects
-                let found = await Task.detached(priority: .utility) { DevServer.running(in: projects) }.value
                 guard let self else { return }
-                // Setting it only when it changed keeps the views from redrawing every two seconds.
-                if found != self.servers { self.servers = found }
+                await self.look()
                 try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500))
             }
         }
+    }
+
+    /// Looks right now instead of at the next turn.
+    public func look() async {
+        looks += 1
+        let thisLook = looks
+        let projects = store.projects
+        let (servers, commands) = await Task.detached(priority: .utility) {
+            (DevServer.running(in: projects),
+             Dictionary(projects.map { ($0.id, StartCommand.all(in: $0)) }) { first, _ in first })
+        }.value
+        // Two looks can overlap, and the older one mustn't replace the newer one.
+        guard thisLook > shownLook else { return }
+        shownLook = thisLook
+        // Setting them only when they changed keeps the views from redrawing every two seconds.
+        if servers != self.servers { self.servers = servers }
+        if commands != self.commands { self.commands = commands }
     }
 
     deinit {
@@ -29,5 +49,10 @@ public final class ServerMonitor {
     /// Lowest port first.
     public func servers(in project: Project) -> [DevServer] {
         servers[project.id] ?? []
+    }
+
+    /// The servers Wyskr knows how to start in the project.
+    public func commands(in project: Project) -> [StartCommand] {
+        commands[project.id] ?? []
     }
 }

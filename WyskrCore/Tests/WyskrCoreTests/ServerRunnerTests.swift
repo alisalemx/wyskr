@@ -1,0 +1,218 @@
+import Foundation
+import Testing
+@testable import WyskrCore
+
+/// Starts and stops real programs, only in a throwaway folder and only ones the test made.
+@MainActor
+final class ServerRunnerTests {
+    private let root: URL
+    private let project: Project
+    private let defaults: UserDefaults
+    private let store: ProjectStore
+    private let monitor: ServerMonitor
+    private let runner: ServerRunner
+    private var outside: [Process] = []
+
+    init() throws {
+        // The space and the quote check that a folder's name can't break the command.
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "wyskr-tests-\(UUID().uuidString)/it's a site", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        root = folder.deletingLastPathComponent()
+        defaults = try #require(UserDefaults(suiteName: root.appending(path: "settings").path))
+        store = ProjectStore(defaults: defaults)
+        store.add([folder])
+        project = try #require(store.projects.first)
+        monitor = ServerMonitor(store: store)
+        runner = ServerRunner(monitor: monitor, defaults: defaults)
+    }
+
+    deinit {
+        for process in outside where process.isRunning { process.terminate() }
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    private func write(_ scripts: [String: String], extra: [String: Any] = [:], in folder: String = "") throws {
+        let package = extra.merging(["scripts": scripts]) { $1 }
+        let place = project.folder.appending(path: folder, directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: package).write(to: place.appending(path: "package.json"))
+    }
+
+    /// Port 0 asks macOS for a free one, so tests never fight over a port.
+    private static func listen(then more: String = "") -> String {
+        "node -e \"require('net').createServer().listen(0,'127.0.0.1',()=>console.log('ready'));\(more)\""
+    }
+
+    private func startOutside(_ code: String) throws -> Process {
+        let process = Process()
+        process.executableURL = URL(filePath: "/bin/zsh")
+        process.arguments = ["-l", "-i", "-c", "cd \"$1\" && exec node -e \"$2\"", "zsh", project.path, code]
+        process.standardInput = Pipe()
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        try process.run()
+        outside.append(process)
+        return process
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(condition())
+    }
+
+    private var command: StartCommand? { StartCommand.all(in: project).first }
+
+    private func startApproved(_ script: String = "dev") throws -> ServerRun {
+        let command = try #require(StartCommand.all(in: project).first { $0.id.script == script })
+        #expect(runner.start(command.id, in: project, approving: command) == .started)
+        return try #require(runner.run(of: command.id))
+    }
+
+    @Test func picksTheToolTheProjectUses() throws {
+        try write(["dev": "vite", "predev": "node make.js", "build": "vite build"])
+        #expect(command
+            == StartCommand(id: .init(folder: project.path, script: "dev"), name: "dev", line: "npm run dev", scripts: [.init(name: "predev", text: "node make.js"), .init(name: "dev", text: "vite")]))
+        try Data().write(to: project.folder.appending(path: "pnpm-lock.yaml"))
+        #expect(command?.line == "pnpm run dev")
+        try write(["start": "node ."], extra: ["packageManager": "yarn@4.1.0"])
+        #expect(command?.line == "yarn run start")
+        try write(["dev": "vite"], extra: ["packageManager": "rm -rf ~;@1"])
+        #expect(command?.line == "pnpm run dev")
+    }
+
+    @Test func hasNothingToStartWithoutAScript() throws {
+        #expect(command == nil)
+        try write(["build": "vite build"])
+        #expect(command == nil)
+    }
+
+    @Test func findsEveryServerInTheProject() throws {
+        try write(["dev": "both", "dev:site": "vite", "dev:api": "wrangler dev", "dev:x; rm -rf ~": "no", "build": "vite build"])
+        try write(["dev": "vite"], in: "apps/web")
+        try write(["start": "node ."], in: "api")
+        try write(["dev": "vite"], in: "node_modules/tool")
+        try write(["dev": "vite"], in: ".hidden/copy")
+        try Data().write(to: project.folder.appending(path: "pnpm-lock.yaml"))
+        let commands = StartCommand.all(in: project)
+        #expect(commands.map(\.name) == ["dev", "dev:api", "dev:site", "api", "apps/web"])
+        #expect(commands.last?.id.folder == project.path + "/apps/web")
+        #expect(commands.last?.line == "pnpm run dev")
+    }
+
+    @Test func startsAndStopsEachServerByItself() async throws {
+        try write(["dev:api": Self.listen(), "dev:site": Self.listen()])
+        let api = try startApproved("dev:api")
+        // A yes for one server doesn't cover another.
+        let siteID = StartCommand.ID(folder: project.path, script: "dev:site")
+        guard case .needsApproval = runner.start(siteID, in: project) else { Issue.record("Started without asking"); return }
+        let site = try startApproved("dev:site")
+        try await waitUntil { !runner.servers(in: api).isEmpty && !runner.servers(in: site).isEmpty }
+        #expect(monitor.servers(in: project).count == 2)
+
+        await runner.stop(api)
+        try await waitUntil { runner.run(of: api.command.id) == nil }
+        #expect(site.state == .running)
+        #expect(monitor.servers(in: project).map(\.id) == runner.servers(in: site).map(\.id))
+        await runner.stop(site)
+    }
+
+    @Test func showsAllServersThatOneCommandStarts() async throws {
+        try write(["dev": Self.listen(then: "require('net').createServer().listen(0,'127.0.0.1')") + " & " + Self.listen()])
+        let run = try startApproved()
+        try await waitUntil { runner.servers(in: run).flatMap(\.addresses).count == 3 }
+        await runner.stop(run)
+        #expect(RunningProcess.family(of: run.members, session: run.root).isEmpty)
+    }
+
+    @Test func asksBeforeTheFirstStartAndWhenTheScriptChanges() async throws {
+        try write(["dev": "exit 0"])
+        let first = try #require(command)
+        #expect(runner.start(first.id, in: project) == .needsApproval(first))
+        #expect(runner.runs(in: project).first == nil)
+
+        // The script changes while the question is open, so the yes doesn't count.
+        try write(["dev": "exit 1"])
+        let second = try #require(command)
+        #expect(runner.start(first.id, in: project, approving: first) == .needsApproval(second))
+        #expect(runner.runs(in: project).first == nil)
+
+        #expect(runner.start(first.id, in: project, approving: second) == .started)
+        try await waitUntil { runner.runs(in: project).first?.hasEnded == true }
+        // Approved now, so another runner with the same settings doesn't ask.
+        #expect(ServerRunner(monitor: monitor, defaults: defaults).start(first.id, in: project) == .started)
+        try write(["dev": "exit 2"])
+        guard case .needsApproval = runner.start(first.id, in: project) else { Issue.record("Started a changed command"); return }
+    }
+
+    @Test func startsAServerAndStopsEverythingItStarted() async throws {
+        // The second program leaves the session, the way some tools put a part of themselves in the background.
+        try write(["dev": Self.listen(then: "require('child_process').spawn('sleep',['600'],{detached:true})")])
+        let run = try startApproved()
+        try await waitUntil { !runner.servers(in: run).isEmpty && run.members.count >= 3 && run.output.contains("ready") }
+        #expect(runner.outsideServers(in: project).isEmpty)
+        let members = run.members
+        #expect(members.contains { RunningProcess.arguments(of: $0.pid) == ["sleep", "600"] })
+
+        await runner.stop(run)
+        #expect(members.allSatisfy { RunningProcess.info(of: $0.pid)?.id != $0 })
+        try await waitUntil { runner.runs(in: project).first == nil }
+        #expect(monitor.servers(in: project).isEmpty)
+    }
+
+    @Test func endsAServerThatIgnoresBeingAsked() async throws {
+        try write(["dev": Self.listen(then: "process.on('SIGTERM',()=>{})")])
+        let run = try startApproved()
+        try await waitUntil { !runner.servers(in: run).isEmpty }
+        await runner.stopAll()
+        #expect(RunningProcess.family(of: run.members, session: run.root).isEmpty)
+    }
+
+    @Test func saysWhyAServerDidNotStart() async throws {
+        try write(["dev": "echo 'Port 3000 is taken' >&2; exit 3"])
+        let run = try startApproved()
+        try await waitUntil { run.hasEnded }
+        #expect(run.state == .ended(code: 3))
+        #expect(run.output.contains("Port 3000 is taken"))
+        runner.dismiss(run)
+        #expect(runner.runs(in: project).first == nil)
+    }
+
+    @Test func stopsAnOutsideServerAndLeavesOthersAlone() async throws {
+        let server = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        let other = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { runner.outsideServers(in: project).count == 2 }
+        let shown = try #require(runner.outsideServers(in: project).first { $0.id.pid == server.processIdentifier })
+
+        #expect(await runner.stopOutside(shown, in: project) == .stopped)
+        #expect(!server.isRunning)
+        #expect(other.isRunning)
+        #expect(await runner.stopOutside(shown, in: project) == .changed)
+        #expect(other.isRunning)
+    }
+
+    @Test func neverForcesAnOutsideServer() async throws {
+        let server = try startOutside("process.on('SIGTERM',()=>{});require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { !runner.outsideServers(in: project).isEmpty }
+        let shown = try #require(runner.outsideServers(in: project).first)
+        #expect(await runner.stopOutside(shown, in: project) == .stillRunning)
+        #expect(server.isRunning)
+        kill(server.processIdentifier, SIGKILL)
+    }
+
+    @Test func leavesAProcessAloneWhenItsIDWasReused() async throws {
+        let server = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { !runner.outsideServers(in: project).isEmpty }
+        RunningProcess.signal(.init(pid: server.processIdentifier, started: 1), SIGKILL)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(server.isRunning)
+    }
+
+    @Test func outputDropsColoursAndKeepsOnlyTheEnd() {
+        let buffer = OutputBuffer()
+        buffer.append(Data("\u{1B}[32mready\u{1B}[0m in 5 ms\r\n".utf8))
+        #expect(buffer.text == "ready in 5 ms")
+        buffer.append(Data(String(repeating: "x", count: 100_000).utf8))
+        #expect(buffer.text.utf8.count == 64 * 1024)
+    }
+}

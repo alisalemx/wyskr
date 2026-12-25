@@ -41,7 +41,7 @@ private struct ProjectRow: View {
     @Environment(ProjectStore.self) private var store
 
     var body: some View {
-        HStack {
+        VStack(alignment: .leading) {
             VStack(alignment: .leading) {
                 Text(project.name)
                 Text(project.displayPath)
@@ -53,8 +53,7 @@ private struct ProjectRow: View {
             .lineLimit(1)
             .help(project.path)
             .accessibilityElement(children: .combine)
-            Spacer()
-            ServerAddresses(project: project)
+            ServerControls(project: project)
         }
         .contextMenu {
             if store.canRemove(project) {
@@ -69,4 +68,5 @@ private struct ProjectRow: View {
         .environment(ProjectStore())
         .environment(GitMonitor())
         .environment(ServerMonitor(store: ProjectStore()))
+        .environment(ServerRunner(monitor: ServerMonitor(store: ProjectStore())))
 }
