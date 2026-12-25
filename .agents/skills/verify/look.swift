@@ -1,4 +1,4 @@
-// Opens the menu bar panel of a running Whisker and lists its windows, without bringing it to the front.
+// Opens the menu bar panel of a running Wyskr and lists its windows, without bringing it to the front.
 // Usage: swift look.swift <process ID>
 import AppKit
 import ApplicationServices

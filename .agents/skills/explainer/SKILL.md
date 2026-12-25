@@ -1,10 +1,10 @@
 ---
 name: explainer
-description: Explain Whisker, a system inside it, or a change to it at a high level, as an interactive page, a short video, or both, that Ali can ask follow-up questions about, like pairing with someone at a whiteboard. Use it when Ali asks for an explainer, asks to be walked through how something here works, or wants a pull request or a technical design explained to coworkers. After building something complex for Ali, offer one in a line and make it only on a yes. Not for a quick question that a few sentences answer, or for filming a site or a feature, which is product-clip.
+description: Explain Wyskr, a system inside it, or a change to it at a high level, as an interactive page, a short video, or both, that Ali can ask follow-up questions about, like pairing with someone at a whiteboard. Use it when Ali asks for an explainer, asks to be walked through how something here works, or wants a pull request or a technical design explained to coworkers. After building something complex for Ali, offer one in a line and make it only on a yes. Not for a quick question that a few sentences answer, or for filming a site or a feature, which is product-clip.
 argument-hint: "[what to explain, plus who it's for and whether it's a page, a video, or both]"
 ---
 
-# Explain Whisker
+# Explain Wyskr
 
 Give someone a working picture of the system without reading its code, in about five minutes: what the main parts are, how they work together, which decisions shaped it, and what they cost. It's mostly for things Ali doesn't know yet, so assume no knowledge of the system. Choose the shape, the visuals, and the interactions that explain this system best.
 
@@ -36,9 +36,9 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about explaining this project
 
-- **Start with** [PRODUCT.md](../../../docs/PRODUCT.md) for what it does, then `Whisker/WhiskerApp.swift`, which sets up the window and the menu bar panel.
+- **Start with** [PRODUCT.md](../../../docs/PRODUCT.md) for what it does, then `Wyskr/WyskrApp.swift`, which sets up the window and the menu bar panel.
 - **The main parts** are the window (`MainWindow.swift`) and the panel (`MenuBarPanel.swift`). Both are empty until the first features are built.
-- **An action worth following:** TBD, once Whisker can start a server.
+- **An action worth following:** TBD, once Wyskr can start a server.
 - **Its look** is in [DESIGN.md](../../../docs/DESIGN.md).
 
 ## Explainers made so far

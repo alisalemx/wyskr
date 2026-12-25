@@ -1,4 +1,4 @@
-# Whisker security
+# Wyskr security
 
 This says what needs protecting and how. The risks are kept privately. Ask Ali before a choice that depends on one.
 
@@ -8,15 +8,15 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 
 | What | Who can see or change it | What happens if it gets out or breaks |
 |---|---|---|
-| The person's projects | Only the person. Whisker reads their Git status. | Work could be changed or lost. |
+| The person's projects | Only the person. Wyskr reads their Git status. | Work could be changed or lost. |
 | Project names, folder paths, branch names, and server output | Only the person, on their own Mac. | It could show unreleased work or a secret that a server printed. |
-| The person's running programs | Only the person. Whisker stops a server only when they ask. | Stopping the wrong program could lose work. |
+| The person's running programs | Only the person. Wyskr stops a server only when they ask. | Stopping the wrong program could lose work. |
 
 ## Protections
 
 - **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how.
 - **A server starts or stops only when the person asks.** Nothing found in a project's files runs by itself.
-- **Everything stays on the Mac.** Whisker has no account, server, or analytics.
+- **Everything stays on the Mac.** Wyskr has no account, server, or analytics.
 
 ## Ask Ali first
 

@@ -1,6 +1,6 @@
-# Whisker design
+# Wyskr design
 
-Whisker looks native to the Mac and feels calm. It uses Apple's own controls and typeface, with a light brand on top: an app icon, a menu bar icon, one accent colour, and a short guide to how it sounds.
+Wyskr looks native to the Mac and feels calm. It uses Apple's own controls and typeface, with a light brand on top: an app icon, a menu bar icon, one accent colour, and a short guide to how it sounds.
 
 ## Coming next
 
@@ -31,4 +31,4 @@ TBD
 
 Ali's feedback, written as rules for new work. Each rule has the date and what prompted it in brackets. When a newer rule replaces an older one, edit the old line.
 
-- Give Whisker a light brand on a native Mac look, and don't build a full brand with its own type and colours across the app. (December 25, 2026, choosing the brand at setup)
+- Give Wyskr a light brand on a native Mac look, and don't build a full brand with its own type and colours across the app. (December 25, 2026, choosing the brand at setup)

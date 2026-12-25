@@ -1,10 +1,10 @@
 ---
 name: verify
-description: Check that a change to Whisker really works by using it the way a person would, and fix what it broke. Run it without asking after a change to how anything here behaves, before telling Ali it works, and before a commit when that hasn't been done. Also run it when Ali asks to verify, test, or try something. Not for a change that can't affect behaviour, like docs or a comment, or for whether an animation feels right.
+description: Check that a change to Wyskr really works by using it the way a person would, and fix what it broke. Run it without asking after a change to how anything here behaves, before telling Ali it works, and before a commit when that hasn't been done. Also run it when Ali asks to verify, test, or try something. Not for a change that can't affect behaviour, like docs or a comment, or for whether an animation feels right.
 argument-hint: "[what to check, like a change, a feature, or everything]"
 ---
 
-# Verify Whisker
+# Verify Wyskr
 
 Show that the change works by using the real thing the way a person would. Passing tests and a clean build are part of that, and never enough alone. How you check is up to you, and what earlier sessions learned about this project is below.
 
@@ -24,14 +24,14 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep the `-g` so it opens behind what Ali is doing.
 
-1. **Find your copy.** Run `pgrep -f "$PWD/build/Build/Products/Debug/Whisker.app"` from the folder you built in. The full path matters, because another worktree may have its own copy open.
+1. **Find your copy.** Run `pgrep -f "$PWD/build/Build/Products/Debug/Wyskr.app"` from the folder you built in. The full path matters, because another worktree may have its own copy open.
 2. **Look at it.** `swift .agents/skills/verify/look.swift <process ID>` opens the menu bar panel and prints the number of the window and the panel. Capture each one with `screencapture -x -o -l<number> <file>`, saved outside the repo, and look at the picture.
 3. **Close it** with `kill <process ID>`.
 
 What should happen:
 
-- The window titled "Whisker" opens, 720 by 480 points, and says "No projects yet".
-- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet", and has **Open Whisker** and **Quit**.
+- The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
+- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet", and has **Open Wyskr** and **Quit**.
 - The app in front is still the one Ali was using.
 
 Good to know:
@@ -39,6 +39,6 @@ Good to know:
 - The menu bar icon isn't in the app's own list of windows, even when it's showing. `look.swift` finds it through Accessibility, so the app running the check needs that permission.
 - `look.swift` sometimes reports no icon, then finds it a minute later with nothing changed. A crowded menu bar on a MacBook with a notch is the likely cause, because macOS hides icons that don't fit. Try again before calling it a bug.
 - Text in a capture looks pale because the window is in the background.
-- Not checked yet: the **Open Whisker** button, which brings the app forward, dark mode, and a Mac running macOS 26.
-- Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Whisker must not change any.
+- Not checked yet: the **Open Wyskr** button, which brings the app forward, dark mode, and a Mac running macOS 26.
+- Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Wyskr must not change any.
 - Test starting and stopping on a small server you started yourself.

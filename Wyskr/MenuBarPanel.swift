@@ -12,8 +12,8 @@ struct MenuBarPanel: View {
             Divider()
 
             HStack {
-                Button("Open Whisker") {
-                    openWindow(id: WhiskerApp.windowID)
+                Button("Open Wyskr") {
+                    openWindow(id: WyskrApp.windowID)
                     NSApp.activate()
                 }
                 Spacer()

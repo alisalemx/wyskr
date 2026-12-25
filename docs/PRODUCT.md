@@ -1,4 +1,4 @@
-# Whisker
+# Wyskr
 
 ## Who it's for
 
@@ -15,7 +15,7 @@ The first version is a public release, downloaded from outside the Mac App Store
 
 ## Principles
 
-- **Whisker only reads Git and never changes a project.** It has no commit, pull, push, or fetch.
+- **Wyskr only reads Git and never changes a project.** It has no commit, pull, push, or fetch.
   - It reads with `git --no-optional-locks`, because a plain `git status` can rewrite a file inside the project's `.git` folder.
   - It never fetches, because fetching changes a project's Git data. How far behind a branch is comes from the last time something else fetched, so the app has to make that clear.
-  - A dev server can write files in its own project while it runs. Whisker only starts it when the person asks.
+  - A dev server can write files in its own project while it runs. Wyskr only starts it when the person asks.
