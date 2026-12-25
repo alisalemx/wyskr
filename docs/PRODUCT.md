@@ -8,7 +8,10 @@ People who work on several coding projects on one Mac and want to see where each
 
 The first version is a public release, downloaded from outside the Mac App Store, for macOS 26 and later. It includes:
 
-- The Git status of each project
+- The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
+  - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
+  - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote.
+  - It reads the projects about every five seconds while the panel or the window is showing them, and less often when reading is slow.
 - Which dev servers are running
 - Starting and stopping dev servers
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.

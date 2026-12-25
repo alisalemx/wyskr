@@ -22,7 +22,7 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about checking this project
 
-Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, use throwaway folders and settings, and never open the app.
+Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects and reading Git status, use throwaway folders, repos, and settings, and never open the app. The Git ones need `sandbox-exec`, which fails inside another sandbox.
 
 Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep the `-g` so it opens behind what Ali is doing.
 
@@ -35,6 +35,7 @@ What should happen:
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
 - The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
+- Under the path, a Git project shows its branch and number of changes, then how it compares with its remote branch and when it was last fetched. Any other folder says "Not a Git project". A change in a project shows up within about five seconds.
 - The app in front is still the one Ali was using.
 
 Good to know:

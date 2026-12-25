@@ -4,6 +4,7 @@ import WyskrCore
 /// The list of projects, shared by the panel and the window so they always show the same one.
 struct ProjectList: View {
     @Environment(ProjectStore.self) private var store
+    @Environment(GitMonitor.self) private var git
 
     var body: some View {
         if store.projects.isEmpty {
@@ -16,11 +17,13 @@ struct ProjectList: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .truncationMode(.middle)
+                    GitStatusLabel(project: project)
                 }
                 .lineLimit(1)
                 .help(project.path)
                 .accessibilityElement(children: .combine)
             }
+            .task(id: store.projects) { await git.watch(store.projects) }
         }
     }
 }
@@ -28,4 +31,5 @@ struct ProjectList: View {
 #Preview {
     ProjectList()
         .environment(ProjectStore())
+        .environment(GitMonitor())
 }
