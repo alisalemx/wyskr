@@ -26,7 +26,25 @@ The brand is a black cat lit from behind, calm and a little aloof.
 
 ## Voice
 
-TBD
+Wyskr sounds like its cat: calm and a little dry. It tells you what's going on in a few words and leaves the rest to you.
+
+- **Say the fact first.** "3 changes" or "2 behind". Leave out "Heads up", "Great news", and exclamation marks.
+- **Use the words developers already use,** like branch, commit, port, and server. Explain only what Wyskr does differently, like never fetching.
+- **Say what Wyskr doesn't know.** A comparison with a remote always says when the project was last fetched, because Wyskr can't see anything newer.
+- **Name the exact program, project, or folder.** Ask "Stop node?" with its folder under it, because stopping the wrong one could lose work.
+- **Say what happened and what to do next when something fails.** Don't blame the person or say "Oops".
+- **Keep the cat in the pictures.** No meows, paws, or purring in the words. A dry line is fine on an empty screen once the fact is said, but never in an error or a question about stopping a server.
+
+| Where | Write | Not |
+|---|---|---|
+| A project with nothing to commit | No changes | You're all caught up! |
+| Behind the remote | 2 behind · last fetched 3 hours ago | Your branch is out of date |
+| Starting a server | Start server | Launch |
+| Stopping a server Wyskr didn't start | Wyskr didn't start this one. Stopping it also closes everything it started, and any unsaved work in it is lost. | Are you sure? |
+| A server that won't close | node is still running. It didn't close when asked. Stop it from where you started it. | Oops! Something went wrong |
+| No projects | No projects yet | It's lonely in here |
+
+Buttons are a verb and a noun, like "Start server", and the same action has the same words everywhere. "Cancel", "Done", and "Quit" stay as macOS has them. On screen, use curly quotes and apostrophes, and "…" when a button opens another step.
 
 ## Direction
 

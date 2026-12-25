@@ -112,7 +112,7 @@ private struct ServerQuestionView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text((server.folder as NSString).abbreviatingWithTildeInPath)
                 Text(server.addresses.map(\.text), format: .list(type: .and))
-                Text("Wyskr didn’t start this one. It closes with everything it started, and unsaved work in it is lost.")
+                Text("Wyskr didn’t start this one. Stopping it also closes everything it started, and any unsaved work in it is lost.")
             }
         case .output(let run):
             Text(run.output.isEmpty ? "No output yet" : run.output).font(.callout.monospaced())
