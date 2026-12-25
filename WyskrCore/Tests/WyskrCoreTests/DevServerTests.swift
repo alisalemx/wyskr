@@ -1,0 +1,147 @@
+import Darwin
+import Foundation
+import Testing
+@testable import WyskrCore
+
+/// Made-up processes, so the rules can be tested without starting any.
+struct DevServerMatchingTests {
+    private let site = Project(path: "/work/site")
+
+    private func listener(
+        _ pid: Int32, parent: Int32 = 1, group: UInt32 = 1, in folder: String = "/work/site",
+        _ sockets: (handle: UInt64, port: UInt16)...
+    ) -> Listener {
+        Listener(
+            id: .init(pid: pid, started: 0), parent: parent, group: group, program: "node", folder: folder,
+            sockets: sockets.map { .init(handle: $0.handle, address: ServerAddress(host: "localhost", port: $0.port)) }
+        )
+    }
+
+    private func addresses(_ listeners: [Listener]) -> [[String]] {
+        (DevServer.match(listeners, to: [site])[site.id] ?? []).map { $0.addresses.map(\.text) }
+    }
+
+    @Test func matchesTheProjectFolderAndFoldersInsideIt() {
+        #expect(addresses([listener(10, (1, 3000)), listener(11, in: "/work/site/web", (2, 3001))])
+            == [["localhost:3000"], ["localhost:3001"]])
+    }
+
+    @Test func leavesOutFoldersThatOnlyStartTheSame() {
+        #expect(addresses([listener(10, in: "/work/site-old", (1, 3000)), listener(11, in: "/work", (2, 3001))]).isEmpty)
+    }
+
+    @Test func picksTheInnermostProject() {
+        let inner = Project(path: "/work/site/packages/app")
+        let found = DevServer.match([listener(10, in: "/work/site/packages/app/src", (1, 3000))], to: [site, inner])
+        #expect(found.keys.sorted() == [inner.id])
+    }
+
+    @Test func showsAServerOnBothKindsOfLocalhostOnce() {
+        #expect(addresses([listener(10, (1, 8787), (2, 8787))]) == [["localhost:8787"]])
+    }
+
+    @Test func showsASharedSocketOnce() {
+        let parent = listener(10, (1, 8000))
+        let worker = listener(11, parent: 10, (1, 8000))
+        let found = DevServer.match([worker, parent], to: [site])[site.id]
+        #expect(found?.map(\.id.pid) == [10])
+    }
+
+    @Test func hidesHelperPortsOfToolsStartedTogether() {
+        #expect(addresses([
+            listener(10, group: 5, (1, 54681)),
+            listener(11, parent: 10, group: 5, (2, 8787), (3, 9229)),
+            listener(12, parent: 10, group: 5, (4, 54685)),
+        ]) == [["localhost:8787"]])
+    }
+
+    @Test func showsARandomPortWhenItIsTheOnlyOne() {
+        #expect(addresses([listener(10, group: 5, (1, 54681)), listener(11, group: 6, (2, 3000))])
+            == [["localhost:3000"], ["localhost:54681"]])
+    }
+
+    @Test func writesAnIPv6AddressSoABrowserCanOpenIt() {
+        let address = ServerAddress(host: "fd00::1", port: 3000)
+        #expect(address.text == "[fd00::1]:3000")
+        #expect(address.url?.port == 3000)
+    }
+}
+
+/// Real programs started by the test, in a throwaway folder.
+@MainActor
+final class RunningServerTests {
+    private let project: Project
+    private let root: URL
+    private var processes: [Process] = []
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appending(path: "wyskr-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root.appending(path: "web"), withIntermediateDirectories: true)
+        project = Project(path: try #require(try root.resourceValues(forKeys: [.canonicalPathKey]).canonicalPath))
+    }
+
+    deinit {
+        for process in processes where process.isRunning { process.terminate() }
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    /// `nc` comes with macOS, and `-k` keeps it listening.
+    private func start(_ arguments: String...) throws -> Process {
+        let process = Process()
+        process.executableURL = URL(filePath: "/usr/bin/nc")
+        process.arguments = arguments
+        process.currentDirectoryURL = root.appending(path: "web")
+        process.standardInput = Pipe()
+        try process.run()
+        processes.append(process)
+        return process
+    }
+
+    private func freePort() throws -> UInt16 {
+        let socket = socket(AF_INET, SOCK_STREAM, 0)
+        defer { close(socket) }
+        var address = sockaddr_in()
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let result = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(socket, $0, length) == 0 && getsockname(socket, $0, &length) == 0
+            }
+        }
+        try #require(result)
+        return UInt16(bigEndian: address.sin_port)
+    }
+
+    private func waitUntil(_ condition: () -> Bool) async throws {
+        for _ in 0..<100 where !condition() { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(condition())
+    }
+
+    @Test func findsAServerAndDropsItWhenItStops() async throws {
+        let port = try freePort()
+        let process = try start("-k", "-l", "127.0.0.1", "\(port)")
+        func found() -> [DevServer] { DevServer.running(in: [project])[project.id] ?? [] }
+
+        try await waitUntil { !found().isEmpty }
+        let server = try #require(found().first)
+        #expect(server.addresses.map(\.text) == ["localhost:\(port)"])
+        #expect(server.id.pid == process.processIdentifier)
+        #expect(server.program == "nc")
+        #expect(server.folder == project.path + "/web")
+
+        process.terminate()
+        try await waitUntil { found().isEmpty }
+    }
+
+    @Test func ignoresAProgramThatOnlyConnects() async throws {
+        let port = try freePort()
+        let server = try start("-k", "-l", "127.0.0.1", "\(port)")
+        try await waitUntil { DevServer.running(in: [project])[project.id]?.count == 1 }
+        let client = try start("127.0.0.1", "\(port)")
+        try await Task.sleep(for: .milliseconds(300))
+
+        #expect(client.isRunning)
+        #expect(DevServer.running(in: [project])[project.id]?.map(\.id.pid) == [server.processIdentifier])
+    }
+}

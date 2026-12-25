@@ -22,7 +22,7 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about checking this project
 
-Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, use throwaway folders and settings, and never open the app.
+Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects and finding running servers, use throwaway folders and settings, and never open the app. Two of them start `nc`, a small program that comes with macOS, and stop it again.
 
 Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep the `-g` so it opens behind what Ali is doing.
 
@@ -35,6 +35,7 @@ What should happen:
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
 - The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
+- A project with a running server shows its address on the right, like `localhost:5173`, and it goes away within about three seconds of the server stopping.
 - The app in front is still the one Ali was using.
 
 Good to know:
@@ -46,4 +47,6 @@ Good to know:
 - Text in a capture looks pale because the window is in the background.
 - Not checked yet: the **Open Wyskr** button, which brings the app forward, dark mode, and a Mac running macOS 26.
 - Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Wyskr must not change any.
-- Test starting and stopping on a small server you started yourself.
+- Test starting and stopping on a small server you started yourself. Have it listen on `127.0.0.1`, because one open to the whole network can bring up a macOS firewall question on Ali's screen.
+- One `wrangler dev` opens several ports across several programs, and Wyskr should show only its main one, 8787 by default. Vite and Astro open one each.
+- Not checked yet: how server addresses look in the panel and the window, and clicking one.

@@ -10,16 +10,20 @@ struct ProjectList: View {
             ContentUnavailableView("No projects yet", systemImage: "folder")
         } else {
             List(store.projects) { project in
-                VStack(alignment: .leading) {
-                    Text(project.name)
-                    Text((project.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .truncationMode(.middle)
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text(project.name)
+                        Text((project.path as NSString).abbreviatingWithTildeInPath)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .truncationMode(.middle)
+                    }
+                    .lineLimit(1)
+                    .help(project.path)
+                    .accessibilityElement(children: .combine)
+                    Spacer()
+                    ServerAddresses(project: project)
                 }
-                .lineLimit(1)
-                .help(project.path)
-                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -28,4 +32,5 @@ struct ProjectList: View {
 #Preview {
     ProjectList()
         .environment(ProjectStore())
+        .environment(ServerMonitor(store: ProjectStore()))
 }

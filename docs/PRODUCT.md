@@ -10,6 +10,9 @@ The first version is a public release, downloaded from outside the Mac App Store
 
 - The Git status of each project
 - Which dev servers are running
+  - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
+  - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.
+  - Wyskr never connects to a server to learn about it, so an address always opens as `http`, even when the server uses `https`.
 - Starting and stopping dev servers
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
   - Before stopping one it didn't start, it shows the program and its folder and asks. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work.

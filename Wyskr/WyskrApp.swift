@@ -5,12 +5,20 @@ import WyskrCore
 struct WyskrApp: App {
     static let windowID = "main"
 
-    @State private var store = ProjectStore()
+    @State private var store: ProjectStore
+    @State private var servers: ServerMonitor
+
+    init() {
+        let store = ProjectStore()
+        _store = State(initialValue: store)
+        _servers = State(initialValue: ServerMonitor(store: store))
+    }
 
     var body: some Scene {
         Window("Wyskr", id: Self.windowID) {
             MainWindow()
                 .environment(store)
+                .environment(servers)
         }
         .defaultSize(width: 720, height: 480)
 
@@ -18,6 +26,7 @@ struct WyskrApp: App {
         MenuBarExtra("Wyskr", systemImage: "cat") {
             MenuBarPanel()
                 .environment(store)
+                .environment(servers)
         }
         .menuBarExtraStyle(.window)
     }
