@@ -91,7 +91,7 @@ final class ProjectStoreTests {
         store.add([file, root.appending(path: "missing"), try #require(URL(string: "https://example.com"))])
 
         #expect(store.projects.isEmpty)
-        #expect(defaults.object(forKey: ProjectStore.key) == nil)
+        #expect(defaults.object(forKey: ProjectStore.projectsKey) == nil)
     }
 
     @Test func keepsAProjectWhoseFolderIsGone() throws {
@@ -111,5 +111,123 @@ final class ProjectStoreTests {
 
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["file.txt"])
         #expect(try FileManager.default.attributesOfItem(atPath: folder.path)[.modificationDate] as? Date == before)
+    }
+
+    @Test func removesAProjectForGood() throws {
+        let folder = try makeFolder("alpha")
+        let store = ProjectStore(defaults: defaults)
+        store.add([folder, try makeFolder("beta")])
+        store.remove(try #require(store.projects.first))
+
+        #expect(store.projects.map(\.name) == ["beta"])
+        #expect(ProjectStore(defaults: defaults).projects.map(\.name) == ["beta"])
+        #expect(FileManager.default.fileExists(atPath: folder.path))
+    }
+
+    // MARK: Parent folders
+
+    @Test func findsOnlyGitProjectsDirectlyInside() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/normal/.git")
+        _ = try makeFolder("parent/not-a-project")
+        _ = try makeFolder("parent/group/nested/.git")
+        _ = try makeFolder("parent/.hidden/.git")
+        try Data("gitdir: elsewhere".utf8).write(to: makeFolder("parent/worktree").appending(path: ".git"))
+        try Data().write(to: parent.appending(path: "notes.txt"))
+
+        let store = ProjectStore(defaults: defaults)
+        await store.addParentFolder(parent)
+
+        #expect(store.projects.map(\.name) == ["normal", "worktree"])
+    }
+
+    @Test func remembersParentFolders() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/alpha/.git")
+        await ProjectStore(defaults: defaults).addParentFolder(parent)
+
+        let reopened = ProjectStore(defaults: defaults)
+        #expect(!reopened.hasSearched)
+        await reopened.refresh()
+
+        #expect(reopened.hasSearched)
+        #expect(reopened.parentFolders.map(\.name) == ["parent"])
+        #expect(reopened.projects.map(\.name) == ["alpha"])
+    }
+
+    @Test func noticesNewAndDeletedProjects() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/alpha/.git")
+        let store = ProjectStore(defaults: defaults)
+        await store.addParentFolder(parent)
+
+        _ = try makeFolder("parent/beta/.git")
+        try FileManager.default.removeItem(at: parent.appending(path: "alpha"))
+        await store.refresh()
+
+        #expect(store.projects.map(\.name) == ["beta"])
+    }
+
+    @Test func showsAProjectOnceWhenAddedBothWays() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/alpha/.git")
+        let store = ProjectStore(defaults: defaults)
+        store.add([parent.appending(path: "alpha")])
+        await store.addParentFolder(parent)
+        await store.addParentFolder(parent)
+
+        #expect(store.projects.map(\.name) == ["alpha"])
+        #expect(store.parentFolders.count == 1)
+    }
+
+    @Test func removingAParentFolderKeepsProjectsAddedByThemselves() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/alpha/.git")
+        _ = try makeFolder("parent/beta/.git")
+        let store = ProjectStore(defaults: defaults)
+        store.add([parent.appending(path: "alpha")])
+        await store.addParentFolder(parent)
+        #expect(store.projects.map(store.canRemove) == [true, false])
+
+        await store.removeParentFolder(try #require(store.parentFolders.first))
+
+        #expect(store.projects.map(\.name) == ["alpha"])
+        #expect(ProjectStore(defaults: defaults).parentFolders.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: parent.appending(path: "beta").path))
+    }
+
+    @Test func removesParentFoldersAtTheSameTime() async throws {
+        let one = try makeFolder("one"), two = try makeFolder("two")
+        _ = try makeFolder("one/alpha/.git")
+        _ = try makeFolder("two/beta/.git")
+        let store = ProjectStore(defaults: defaults)
+        await store.addParentFolder(one)
+        await store.addParentFolder(two)
+        #expect(store.projects.count == 2)
+
+        let parents = store.parentFolders
+        async let first: Void = store.removeParentFolder(parents[0])
+        async let second: Void = store.removeParentFolder(parents[1])
+        _ = await (first, second)
+
+        #expect(store.projects.isEmpty)
+        #expect(ProjectStore(defaults: defaults).parentFolders.isEmpty)
+    }
+
+    @Test func bringsProjectsBackWhenADriveReturns() async throws {
+        let parent = try makeFolder("parent")
+        let away = root.appending(path: "away")
+        _ = try makeFolder("parent/alpha/.git")
+        let store = ProjectStore(defaults: defaults)
+        await store.addParentFolder(parent)
+
+        try FileManager.default.moveItem(at: parent, to: away)
+        await store.refresh()
+        #expect(store.projects.isEmpty)
+        #expect(store.parentFolders.count == 1)
+
+        try FileManager.default.moveItem(at: away, to: parent)
+        await store.refresh()
+        #expect(store.projects.map(\.name) == ["alpha"])
     }
 }

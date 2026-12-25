@@ -8,6 +8,9 @@ People who work on several coding projects on one Mac and want to see where each
 
 The first version is a public release, downloaded from outside the Mac App Store, for macOS 26 and later. It includes:
 
+- Adding projects in either of two ways, which can be mixed (December 25, 2026)
+  - **A parent folder:** Wyskr shows every Git project directly inside it, and new ones show up by themselves. It doesn't look any deeper, so copies and dependencies inside a project stay out of the list.
+  - **One at a time:** for a project somewhere else, or one that doesn't use Git.
 - The Git status of each project
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.

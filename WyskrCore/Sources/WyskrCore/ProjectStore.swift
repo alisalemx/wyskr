@@ -2,44 +2,98 @@ import Foundation
 import Observation
 
 /// The one list of projects. The panel, the window, and every feature read it from here.
+///
+/// A project gets in by itself, or because it's a Git project directly inside a parent folder.
 @MainActor
 @Observable
 public final class ProjectStore {
-    static let key = "projects"
+    static let projectsKey = "projects"
+    static let parentFoldersKey = "parentFolders"
 
     /// Sorted by name, the way Finder sorts.
     public private(set) var projects: [Project]
+    public private(set) var parentFolders: [ParentFolder]
+    /// False until the parent folders have been searched once, so nobody sees "No projects" too early.
+    public private(set) var hasSearched: Bool
 
+    private var added: Set<Project>
+    @ObservationIgnored private var found: Set<Project> = []
     @ObservationIgnored private let defaults: UserDefaults
 
-    /// Keeps a project whose folder is missing, because it may be on a drive that isn't connected.
+    /// Keeps a folder that's missing, because it may be on a drive that isn't connected.
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        let paths = defaults.stringArray(forKey: Self.key) ?? []
-        projects = Self.sorted(Set(paths.map(Project.init(path:))))
+        let added = Set((defaults.stringArray(forKey: Self.projectsKey) ?? []).map(Project.init(path:)))
+        let parents = Set((defaults.stringArray(forKey: Self.parentFoldersKey) ?? []).map(ParentFolder.init(path:)))
+        self.added = added
+        projects = Self.sorted(added)
+        parentFolders = Self.sorted(parents)
+        hasSearched = parents.isEmpty
     }
 
-    /// Adds the folders that exist and aren't in the list yet, and saves the list. Anything else is skipped.
+    /// Adds the folders that exist and aren't in the list yet. Anything else is skipped.
     public func add(_ folders: [URL]) {
-        let updated = Set(projects).union(folders.compactMap(Self.project(at:)))
-        guard updated.count > projects.count else { return }
-        projects = Self.sorted(updated)
-        defaults.set(projects.map(\.path), forKey: Self.key)
+        let updated = added.union(folders.compactMap(FolderSearch.path(of:)).map(Project.init(path:)))
+        guard updated != added else { return }
+        added = updated
+        save()
+        updateProjects()
     }
 
-    /// Uses the path as it is on disk, so a link or different capital letters can't add a folder twice.
-    private static func project(at url: URL) -> Project? {
-        guard url.isFileURL,
-              let values = try? url.resolvingSymlinksInPath()
-                  .resourceValues(forKeys: [.isDirectoryKey, .canonicalPathKey]),
-              values.isDirectory == true,
-              let path = values.canonicalPath
-        else { return nil }
-        return Project(path: path)
+    /// Whether the project was added by itself. One found in a parent folder leaves with that folder.
+    public func canRemove(_ project: Project) -> Bool {
+        added.contains(project)
     }
 
-    private static func sorted(_ projects: Set<Project>) -> [Project] {
-        projects.sorted {
+    /// Takes a project off the list. Its folder isn't touched.
+    public func remove(_ project: Project) {
+        guard added.remove(project) != nil else { return }
+        save()
+        updateProjects()
+    }
+
+    /// Adds a folder whose Git projects are all shown, including ones created later.
+    public func addParentFolder(_ folder: URL) async {
+        guard let path = FolderSearch.path(of: folder) else { return }
+        let parent = ParentFolder(path: path)
+        if !parentFolders.contains(parent) {
+            parentFolders = Self.sorted(Set(parentFolders).union([parent]))
+            save()
+        }
+        await refresh()
+    }
+
+    /// Takes a parent folder and the projects found in it off the list. The folder isn't touched.
+    public func removeParentFolder(_ parent: ParentFolder) async {
+        guard parentFolders.contains(parent) else { return }
+        parentFolders.removeAll { $0 == parent }
+        save()
+        await refresh()
+    }
+
+    /// Searches the parent folders again, for projects that were created, moved, or deleted.
+    public func refresh() async {
+        let parents = parentFolders
+        let result = await FolderSearch.projects(in: parents)
+        // The parent folders changed during the search, so a newer search has the right answer.
+        guard parents == parentFolders else { return }
+        found = result
+        if !hasSearched { hasSearched = true }
+        updateProjects()
+    }
+
+    private func updateProjects() {
+        let updated = Self.sorted(added.union(found))
+        if updated != projects { projects = updated }
+    }
+
+    private func save() {
+        defaults.set(Self.sorted(added).map(\.path), forKey: Self.projectsKey)
+        defaults.set(parentFolders.map(\.path), forKey: Self.parentFoldersKey)
+    }
+
+    private static func sorted<Item: Folder>(_ items: Set<Item>) -> [Item] {
+        items.sorted {
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.path < $1.path : order == .orderedAscending
         }

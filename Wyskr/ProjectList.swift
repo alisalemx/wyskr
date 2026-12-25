@@ -6,24 +6,56 @@ struct ProjectList: View {
     @Environment(ProjectStore.self) private var store
 
     var body: some View {
-        if store.projects.isEmpty {
+        content
+            // Looks again every few seconds while it's on screen, so new projects show up by themselves.
+            .task {
+                while !Task.isCancelled {
+                    await store.refresh()
+                    try? await Task.sleep(for: .seconds(5))
+                }
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if !store.projects.isEmpty {
+            List(store.projects) { project in
+                ProjectRow(project: project)
+            }
+        } else if !store.hasSearched {
+            Color.clear
+        } else if store.parentFolders.isEmpty {
             ContentUnavailableView("No projects yet", systemImage: "folder")
         } else {
-            List(store.projects) { project in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(project.name)
-                        Text((project.path as NSString).abbreviatingWithTildeInPath)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .truncationMode(.middle)
-                    }
-                    .lineLimit(1)
-                    .help(project.path)
-                    .accessibilityElement(children: .combine)
-                    Spacer()
-                    ServerAddresses(project: project)
-                }
+            ContentUnavailableView(
+                "No Git projects found",
+                systemImage: "folder",
+                description: Text(store.parentFolders.map(\.displayPath), format: .list(type: .and)))
+        }
+    }
+}
+
+private struct ProjectRow: View {
+    let project: Project
+    @Environment(ProjectStore.self) private var store
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(project.name)
+                Text(project.displayPath)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .truncationMode(.middle)
+            }
+            .lineLimit(1)
+            .help(project.path)
+            .accessibilityElement(children: .combine)
+            Spacer()
+            ServerAddresses(project: project)
+        }
+        .contextMenu {
+            if store.canRemove(project) {
+                Button("Remove from Wyskr") { store.remove(project) }
             }
         }
     }
