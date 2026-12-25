@@ -11,6 +11,8 @@ The first version is a public release, downloaded from outside the Mac App Store
 - The Git status of each project
 - Which dev servers are running
 - Starting and stopping dev servers
+  - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
+  - Before stopping one it didn't start, it shows the program and its folder and asks. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work.
 - A menu bar panel and a full window
 
 ## Principles
