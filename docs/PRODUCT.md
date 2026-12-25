@@ -8,6 +8,9 @@ People who work on several coding projects on one Mac and want to see where each
 
 The first version is a public release, downloaded from outside the Mac App Store, for macOS 26 and later. It includes:
 
+- Adding projects in either of two ways, which can be mixed (December 25, 2026)
+  - **A parent folder:** Wyskr shows every Git project directly inside it, and new ones show up by themselves. It doesn't look any deeper, so copies and dependencies inside a project stay out of the list.
+  - **One at a time:** for a project somewhere else, or one that doesn't use Git.
 - The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
   - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote.

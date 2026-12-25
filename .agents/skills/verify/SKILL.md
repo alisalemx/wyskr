@@ -24,6 +24,8 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects and reading Git status, use throwaway folders, repos, and settings, and never open the app. The Git ones need `sandbox-exec`, which fails inside another sandbox.
 
+**Ask Ali before opening the app or its menus, panel, or dialogs.** They can take over the keyboard and mouse even when the app stays in the background, so Ali can't use the Mac. Until Ali says it's a good time, check with the build and the tests, and list what still needs the screen.
+
 Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep the `-g` so it opens behind what Ali is doing.
 
 1. **Find your copy.** Run `pgrep -f "$PWD/build/Build/Products/Debug/Wyskr.app"` from the folder you built in. The full path matters, because another worktree may have its own copy open.
@@ -36,12 +38,16 @@ What should happen:
 - The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
 - Under the path, a Git project shows its branch and number of changes, then how it compares with its remote branch and when it was last fetched. Any other folder says "Not a Git project". A change in a project shows up within about five seconds.
+- The window's **+** menu has **Add Project…** and **Add Parent Folder…**, then a way to remove each parent folder. A project added by itself has **Remove from Wyskr** when you Control-click it.
+- A new Git project in a parent folder shows up within about five seconds.
+- With a parent folder that has no Git projects in it, the list says "No Git projects found" and names the folder.
 - The app in front is still the one Ali was using.
 
 Good to know:
 
-- Nothing in the app adds a project yet. To see the list with some in it, quit your copy, save test folders with `defaults write ca.fluffypixel.wyskr projects -array <full path> <full path>`, and open it again.
-- Every copy of Wyskr on the Mac shares that saved list, including Ali's. Run `defaults read ca.fluffypixel.wyskr projects` first. If it holds anything, open your copy with `--args -projects '("<full path>")'` instead, which shows test folders without saving them. Otherwise, run `defaults delete ca.fluffypixel.wyskr projects` when you're done.
+- Every copy of Wyskr on the Mac shares one saved list, including Ali's. Run `defaults read ca.fluffypixel.wyskr` first, and put back anything your check changes.
+- To see the list with projects in it, open your copy with `--args -projects '("<full path>")' -parentFolders '("<full path>")'`. It shows those folders without saving them, as long as you don't add or remove anything in the app.
+- To check adding and removing for real, use the window's **+** menu. The folder dialog can't be steered from the background, but it opens in the last folder used.
 - The menu bar icon isn't in the app's own list of windows, even when it's showing. `look.swift` finds it through Accessibility, so the app running the check needs that permission.
 - `look.swift` sometimes reports no icon, then finds it a minute later with nothing changed. A crowded menu bar on a MacBook with a notch is the likely cause, because macOS hides icons that don't fit. Try again before calling it a bug.
 - Text in a capture looks pale because the window is in the background.

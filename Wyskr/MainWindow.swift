@@ -5,6 +5,7 @@ struct MainWindow: View {
     var body: some View {
         ProjectList()
             .frame(minWidth: 480, minHeight: 320)
+            .toolbar { AddMenu() }
     }
 }
 

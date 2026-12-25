@@ -7,23 +7,55 @@ struct ProjectList: View {
     @Environment(GitMonitor.self) private var git
 
     var body: some View {
-        if store.projects.isEmpty {
-            ContentUnavailableView("No projects yet", systemImage: "folder")
-        } else {
-            List(store.projects) { project in
-                VStack(alignment: .leading) {
-                    Text(project.name)
-                    Text((project.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .truncationMode(.middle)
-                    GitStatusLabel(project: project)
+        content
+            // Looks again every few seconds while it's on screen, so new projects show up by themselves.
+            .task {
+                while !Task.isCancelled {
+                    await store.refresh()
+                    try? await Task.sleep(for: .seconds(5))
                 }
-                .lineLimit(1)
-                .help(project.path)
-                .accessibilityElement(children: .combine)
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if !store.projects.isEmpty {
+            List(store.projects) { project in
+                ProjectRow(project: project)
             }
             .task(id: store.projects) { await git.watch(store.projects) }
+        } else if !store.hasSearched {
+            Color.clear
+        } else if store.parentFolders.isEmpty {
+            ContentUnavailableView("No projects yet", systemImage: "folder")
+        } else {
+            ContentUnavailableView(
+                "No Git projects found",
+                systemImage: "folder",
+                description: Text(store.parentFolders.map(\.displayPath), format: .list(type: .and)))
+        }
+    }
+}
+
+private struct ProjectRow: View {
+    let project: Project
+    @Environment(ProjectStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            Text(project.name)
+            Text(project.displayPath)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .truncationMode(.middle)
+            GitStatusLabel(project: project)
+        }
+        .lineLimit(1)
+        .help(project.path)
+        .accessibilityElement(children: .combine)
+        .contextMenu {
+            if store.canRemove(project) {
+                Button("Remove from Wyskr") { store.remove(project) }
+            }
         }
     }
 }
