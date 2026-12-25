@@ -7,7 +7,7 @@ struct MenuBarPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ProjectList()
+            ServerQuestions { ProjectList() }
                 .frame(height: 200)
 
             Divider()
@@ -33,4 +33,5 @@ struct MenuBarPanel: View {
         .environment(ProjectStore())
         .environment(GitMonitor())
         .environment(ServerMonitor(store: ProjectStore()))
+        .environment(ServerRunner(monitor: ServerMonitor(store: ProjectStore())))
 }
