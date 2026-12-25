@@ -63,7 +63,9 @@ private struct ServerQuestionView: View {
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            // Output opens at its end and follows new lines, and short output still starts at the top.
             .defaultScrollAnchor(isOutput ? .bottom : .top)
+            .defaultScrollAnchor(.top, for: .alignment)
             HStack {
                 Spacer()
                 buttons

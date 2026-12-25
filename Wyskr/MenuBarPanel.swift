@@ -4,16 +4,20 @@ import WyskrCore
 
 struct MenuBarPanel: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             ServerQuestions { ProjectList() }
-                .frame(height: 200)
+                // Tall enough for a whole question about stopping a server, so nothing in it is cut off.
+                .frame(height: 320)
 
             Divider()
 
             HStack {
                 Button("Open Wyskr") {
+                    // The panel floats above every window, so it would cover the one it opens.
+                    dismiss()
                     openWindow(id: WyskrApp.windowID)
                     NSApp.activate()
                 }
