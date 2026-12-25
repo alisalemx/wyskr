@@ -10,6 +10,8 @@ struct ServerAddresses: View {
             ForEach(server.addresses, id: \.self) { address in
                 if let url = address.url {
                     Link(address.text, destination: url)
+                        // The Mac's own link colour, because the accent colour is too dark to read as text in dark mode.
+                        .foregroundStyle(Color(nsColor: .linkColor))
                         .help("\(server.program) in \((server.folder as NSString).abbreviatingWithTildeInPath)")
                 }
             }

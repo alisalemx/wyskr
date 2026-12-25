@@ -44,6 +44,7 @@ private struct ProjectRow: View {
         VStack(alignment: .leading) {
             VStack(alignment: .leading) {
                 Text(project.name)
+                    .font(.headline)
                 Text(project.displayPath)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -51,8 +52,9 @@ private struct ProjectRow: View {
                 GitStatusLabel(project: project)
             }
             .lineLimit(1)
-            .help(project.path)
             .accessibilityElement(children: .combine)
+            // After combining, so VoiceOver reads the path once and not once for each line.
+            .help(project.path)
             ServerControls(project: project)
         }
         .contextMenu {
