@@ -144,4 +144,17 @@ final class RunningServerTests {
         #expect(client.isRunning)
         #expect(DevServer.running(in: [project])[project.id]?.map(\.id.pid) == [server.processIdentifier])
     }
+
+    @Test func knowsWhetherAnythingIsRunning() async throws {
+        let store = ProjectStore(defaults: try #require(UserDefaults(suiteName: root.appending(path: "settings").path)))
+        store.add([root])
+        let monitor = ServerMonitor(store: store)
+        #expect(!monitor.isAnyRunning)
+
+        let process = try start("-k", "-l", "127.0.0.1", "\(try freePort())")
+        try await waitUntil { monitor.isAnyRunning }
+
+        process.terminate()
+        try await waitUntil { !monitor.isAnyRunning }
+    }
 }

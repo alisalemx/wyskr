@@ -46,6 +46,11 @@ public final class ServerMonitor {
         loop?.cancel()
     }
 
+    /// Whether any project has a server running.
+    public var isAnyRunning: Bool {
+        servers.values.contains { !$0.isEmpty }
+    }
+
     /// Lowest port first.
     public func servers(in project: Project) -> [DevServer] {
         servers[project.id] ?? []

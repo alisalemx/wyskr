@@ -35,7 +35,7 @@ Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep 
 What should happen:
 
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
-- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
+- The menu bar has Wyskr's own cat. It's an outline with closed eyes when nothing is running, and turns solid with open eyes within about three seconds of a server starting in a listed project. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
 - Under a project, each running server has a line with its address, like `localhost:5173`, which goes away within about three seconds of the server stopping. Each server the project can start has a line with a start button.
 - The first start of each server shows its command and asks. Changing the script makes it ask again.
@@ -61,4 +61,4 @@ Good to know:
 - One `wrangler dev` opens several ports across several programs, and Wyskr should show only its main one, 8787 by default. Vite and Astro open one each.
 - To check real tools without an app window, a small Swift program that uses `WyskrCore` can start and stop Vite and Wrangler in copies outside the repo. Give it its own `UserDefaults(suiteName:)`, so it can't approve commands in the real settings.
 - `defaults read ca.fluffypixel.wyskr approvedCommands` holds the approved commands, shared by every copy like the projects are.
-- Not checked yet: the server lines, questions, and output on screen, clicking an address, and quitting while a server runs.
+- Not checked yet: the cat in the real menu bar and Dock, the server lines, questions, and output on screen, clicking an address, and quitting while a server runs.

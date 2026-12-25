@@ -32,13 +32,15 @@ struct WyskrApp: App {
         }
         .defaultSize(width: 720, height: 480)
 
-        // The cat is a stand-in until Wyskr has its own menu bar icon.
-        MenuBarExtra("Wyskr", systemImage: "cat") {
+        MenuBarExtra {
             MenuBarPanel()
                 .environment(store)
                 .environment(git)
                 .environment(servers)
                 .environment(runner)
+        } label: {
+            MenuBarIcon()
+                .environment(servers)
         }
         .menuBarExtraStyle(.window)
     }
