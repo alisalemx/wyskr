@@ -32,4 +32,5 @@ struct MenuBarPanel: View {
     MenuBarPanel()
         .environment(ProjectStore())
         .environment(GitMonitor())
+        .environment(ServerMonitor(store: ProjectStore()))
 }

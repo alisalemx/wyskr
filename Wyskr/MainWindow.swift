@@ -13,4 +13,5 @@ struct MainWindow: View {
     MainWindow()
         .environment(ProjectStore())
         .environment(GitMonitor())
+        .environment(ServerMonitor(store: ProjectStore()))
 }

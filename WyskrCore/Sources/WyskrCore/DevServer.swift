@@ -1,0 +1,74 @@
+import Foundation
+
+/// A running program that waits for connections from inside one of the projects.
+public struct DevServer: Identifiable, Hashable, Sendable {
+    /// The process ID with its start time, because macOS reuses process IDs.
+    public struct ID: Hashable, Sendable {
+        public let pid: Int32
+        /// Microseconds since 1970.
+        public let started: UInt64
+    }
+
+    public let id: ID
+    /// The program's name, like "node".
+    public let program: String
+    /// The folder it was started in, which is the project's folder or one inside it.
+    public let folder: String
+    public let addresses: [ServerAddress]
+}
+
+/// Where a server answers.
+public struct ServerAddress: Hashable, Sendable {
+    public let host: String
+    public let port: UInt16
+
+    public var text: String { "\(host.contains(":") ? "[\(host)]" : host):\(port)" }
+
+    /// Always http, because nothing outside the server says whether it uses https.
+    public var url: URL? { URL(string: "http://\(text)") }
+}
+
+extension DevServer {
+    /// The servers running in each project. Only reads what macOS says about running programs, and never connects to one.
+    public static func running(in projects: [Project]) -> [Project.ID: [DevServer]] {
+        projects.isEmpty ? [:] : match(Listener.all { project(for: $0, in: projects) != nil }, to: projects)
+    }
+
+    /// The innermost project that holds the folder, so a project inside another one gets its own servers.
+    static func project(for folder: String, in projects: [Project]) -> Project? {
+        projects
+            .filter { folder == $0.path || folder.hasPrefix($0.path.hasSuffix("/") ? $0.path : $0.path + "/") }
+            .max { $0.path.utf8.count < $1.path.utf8.count }
+    }
+
+    static func match(_ listeners: [Listener], to projects: [Project]) -> [Project.ID: [DevServer]] {
+        var found: [Project.ID: [Listener]] = [:]
+        for listener in listeners {
+            guard let project = project(for: listener.folder, in: projects) else { continue }
+            found[project.id, default: []].append(listener)
+        }
+        return found.mapValues { servers(from: $0) }
+    }
+
+    private static func servers(from listeners: [Listener]) -> [DevServer] {
+        let byPID = Dictionary(listeners.map { ($0.id.pid, $0) }) { first, _ in first }
+        // Tools like Wrangler open extra ports for their own parts. Programs started together share a process group.
+        let groupsWithMainPort = Set(listeners.filter { $0.sockets.contains { !$0.isHelper } }.map(\.group))
+
+        return listeners.compactMap { listener in
+            let inherited = Set(byPID[listener.parent]?.sockets.map(\.handle) ?? [])
+            let addresses = listener.sockets
+                .filter { !inherited.contains($0.handle) }
+                .filter { !$0.isHelper || !groupsWithMainPort.contains(listener.group) }
+                .map(\.address)
+            guard !addresses.isEmpty else { return nil }
+            return DevServer(
+                id: listener.id,
+                program: listener.program,
+                folder: listener.folder,
+                addresses: Set(addresses).sorted { ($0.port, $0.host) < ($1.port, $1.host) }
+            )
+        }
+        .sorted { ($0.addresses[0].port, $0.id.pid) < ($1.addresses[0].port, $1.id.pid) }
+    }
+}

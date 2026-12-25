@@ -37,7 +37,7 @@ Update what's below in the same change that makes it wrong. When the date is ove
 ## What we know about explaining this project
 
 - **Start with** [PRODUCT.md](../../../docs/PRODUCT.md) for what it does, then `Wyskr/WyskrApp.swift`, which sets up the window and the menu bar panel.
-- **The main parts** are the window (`MainWindow.swift`) and the panel (`MenuBarPanel.swift`). Both show the same list (`ProjectList.swift`), which comes from `ProjectStore` in `WyskrCore/`. `AddMenu.swift` adds projects, and `FolderSearch` finds the ones in a parent folder. `GitMonitor` reads each project's Git status through `Git`, which can only read, and `GitStatusLabel.swift` shows it.
+- **The main parts** are the window (`MainWindow.swift`) and the panel (`MenuBarPanel.swift`). Both show the same list (`ProjectList.swift`), which comes from `ProjectStore` in `WyskrCore/`. `AddMenu.swift` adds projects, and `FolderSearch` finds the ones in a parent folder. `GitMonitor` reads each project's Git status through `Git`, which can only read, and `GitStatusLabel.swift` shows it. `ServerMonitor` finds the running servers, and looks every two seconds.
 - **An action worth following:** TBD, once Wyskr can start a server.
 - **Its look** is in [DESIGN.md](../../../docs/DESIGN.md).
 

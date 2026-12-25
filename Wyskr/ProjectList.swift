@@ -41,17 +41,21 @@ private struct ProjectRow: View {
     @Environment(ProjectStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(project.name)
-            Text(project.displayPath)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .truncationMode(.middle)
-            GitStatusLabel(project: project)
+        HStack {
+            VStack(alignment: .leading) {
+                Text(project.name)
+                Text(project.displayPath)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .truncationMode(.middle)
+                GitStatusLabel(project: project)
+            }
+            .lineLimit(1)
+            .help(project.path)
+            .accessibilityElement(children: .combine)
+            Spacer()
+            ServerAddresses(project: project)
         }
-        .lineLimit(1)
-        .help(project.path)
-        .accessibilityElement(children: .combine)
         .contextMenu {
             if store.canRemove(project) {
                 Button("Remove from Wyskr") { store.remove(project) }
@@ -64,4 +68,5 @@ private struct ProjectRow: View {
     ProjectList()
         .environment(ProjectStore())
         .environment(GitMonitor())
+        .environment(ServerMonitor(store: ProjectStore()))
 }
