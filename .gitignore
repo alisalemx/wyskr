@@ -1,0 +1,20 @@
+.DS_Store
+node_modules/
+build/
+DerivedData/
+.build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+*.xcuserstate
+
+# Session worktrees and local agent settings
+.claude/worktrees/
+.claude/settings.local.json
+
+# Secrets
+.env*
+.dev.vars*
+*.local.json
+!.env.example
+!.dev.vars.example

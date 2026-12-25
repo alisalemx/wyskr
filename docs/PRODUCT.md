@@ -1,0 +1,21 @@
+# Whisker
+
+## Who it's for
+
+People who work on several coding projects on one Mac and want to see where each one stands, and which dev servers are running, without opening a terminal for each.
+
+## In scope
+
+The first version is a public release, downloaded from outside the Mac App Store, for macOS 26 and later. It includes:
+
+- The Git status of each project
+- Which dev servers are running
+- Starting and stopping dev servers
+- A menu bar panel and a full window
+
+## Principles
+
+- **Whisker only reads Git and never changes a project.** It has no commit, pull, push, or fetch.
+  - It reads with `git --no-optional-locks`, because a plain `git status` can rewrite a file inside the project's `.git` folder.
+  - It never fetches, because fetching changes a project's Git data. How far behind a branch is comes from the last time something else fetched, so the app has to make that clear.
+  - A dev server can write files in its own project while it runs. Whisker only starts it when the person asks.
