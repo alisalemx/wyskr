@@ -22,7 +22,7 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about checking this project
 
-Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, use throwaway folders and settings, and never open the app.
+Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, reading Git status, and finding running servers, use throwaway folders, repos, and settings, and never open the app. The Git ones need `sandbox-exec`, which fails inside another sandbox. Two of the server ones start `nc`, a small program that comes with macOS, and stop it again.
 
 **Ask Ali before opening the app or its menus, panel, or dialogs.** They can take over the keyboard and mouse even when the app stays in the background, so Ali can't use the Mac. Until Ali says it's a good time, check with the build and the tests, and list what still needs the screen.
 
@@ -35,8 +35,10 @@ Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep 
 What should happen:
 
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
-- The menu bar has Wyskr's own cat, asleep in outline. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
+- The menu bar has Wyskr's own cat. It's an outline with closed eyes when nothing is running, and turns solid with open eyes within about three seconds of a server starting in a listed project. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
 - With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
+- A project with a running server shows its address on the right, like `localhost:5173`, and it goes away within about three seconds of the server stopping.
+- Under the path, a Git project shows its branch and number of changes, then how it compares with its remote branch and when it was last fetched. Any other folder says "Not a Git project". A change in a project shows up within about five seconds.
 - The window's **+** menu has **Add Project…** and **Add Parent Folder…**, then a way to remove each parent folder. A project added by itself has **Remove from Wyskr** when you Control-click it.
 - A new Git project in a parent folder shows up within about five seconds.
 - With a parent folder that has no Git projects in it, the list says "No Git projects found" and names the folder.
@@ -52,4 +54,6 @@ Good to know:
 - Text in a capture looks pale because the window is in the background.
 - Not checked yet: the **Open Wyskr** button, which brings the app forward, dark mode, and a Mac running macOS 26.
 - Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Wyskr must not change any.
-- Test starting and stopping on a small server you started yourself.
+- Test starting and stopping on a small server you started yourself. Have it listen on `127.0.0.1`, because one open to the whole network can bring up a macOS firewall question on Ali's screen.
+- One `wrangler dev` opens several ports across several programs, and Wyskr should show only its main one, 8787 by default. Vite and Astro open one each.
+- Not checked yet: the cat in the real menu bar and Dock, how server addresses look in the panel and the window, and clicking one.

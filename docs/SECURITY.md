@@ -14,7 +14,7 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 
 ## Protections
 
-- **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how.
+- **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how. Wyskr also runs Git through macOS's `sandbox-exec`, which stops it from writing a file, using the network, or starting another program. If a future macOS drops `sandbox-exec`, Wyskr shows no status instead of reading without it.
 - **Reading Git never runs a project's own programs.** Git lets a project's settings name helper programs, and Wyskr blocks them. A project that relies on one, like Git LFS for large files, may show a slower or less exact status.
 - **A server starts or stops only when the person asks.** Nothing found in a project's files runs by itself.
 - **The person approves a server's command before its first start.** Wyskr shows the command once per project, and asks again if it changes. It can't tell whether the project's code is safe.

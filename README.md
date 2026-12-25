@@ -4,7 +4,7 @@ Wyskr is a Mac app that shows the Git status of your projects and which dev serv
 
 Wyskr only reads Git. It has no commit, pull, or push buttons, and it never fetches.
 
-**Wyskr is at a very early stage.** You can add your projects and see them in a list, but it doesn't show their Git status or servers yet, and there's nothing to download. You can follow the work in [Issues](https://github.com/alisalemx/wyskr/issues).
+**Wyskr is at a very early stage.** You can add your projects and see the Git status of each one, but it doesn't show their servers yet, and there's nothing to download. You can follow the work in [Issues](https://github.com/alisalemx/wyskr/issues).
 
 ## Build it
 

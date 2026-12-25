@@ -4,6 +4,7 @@ import WyskrCore
 /// The list of projects, shared by the panel and the window so they always show the same one.
 struct ProjectList: View {
     @Environment(ProjectStore.self) private var store
+    @Environment(GitMonitor.self) private var git
 
     var body: some View {
         content
@@ -21,6 +22,7 @@ struct ProjectList: View {
             List(store.projects) { project in
                 ProjectRow(project: project)
             }
+            .task(id: store.projects) { await git.watch(store.projects) }
         } else if !store.hasSearched {
             Color.clear
         } else if store.parentFolders.isEmpty {
@@ -39,16 +41,21 @@ private struct ProjectRow: View {
     @Environment(ProjectStore.self) private var store
 
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(project.name)
-            Text(project.displayPath)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .truncationMode(.middle)
+        HStack {
+            VStack(alignment: .leading) {
+                Text(project.name)
+                Text(project.displayPath)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .truncationMode(.middle)
+                GitStatusLabel(project: project)
+            }
+            .lineLimit(1)
+            .help(project.path)
+            .accessibilityElement(children: .combine)
+            Spacer()
+            ServerAddresses(project: project)
         }
-        .lineLimit(1)
-        .help(project.path)
-        .accessibilityElement(children: .combine)
         .contextMenu {
             if store.canRemove(project) {
                 Button("Remove from Wyskr") { store.remove(project) }
@@ -60,4 +67,6 @@ private struct ProjectRow: View {
 #Preview {
     ProjectList()
         .environment(ProjectStore())
+        .environment(GitMonitor())
+        .environment(ServerMonitor(store: ProjectStore()))
 }
