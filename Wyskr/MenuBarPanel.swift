@@ -1,12 +1,13 @@
 import AppKit
 import SwiftUI
+import WyskrCore
 
 struct MenuBarPanel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(spacing: 0) {
-            ContentUnavailableView("No projects yet", systemImage: "folder")
+            ProjectList()
                 .frame(height: 200)
 
             Divider()
@@ -29,4 +30,5 @@ struct MenuBarPanel: View {
 
 #Preview {
     MenuBarPanel()
+        .environment(ProjectStore())
 }

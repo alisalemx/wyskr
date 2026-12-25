@@ -22,6 +22,8 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about checking this project
 
+Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, use throwaway folders and settings, and never open the app.
+
 Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep the `-g` so it opens behind what Ali is doing.
 
 1. **Find your copy.** Run `pgrep -f "$PWD/build/Build/Products/Debug/Wyskr.app"` from the folder you built in. The full path matters, because another worktree may have its own copy open.
@@ -31,11 +33,14 @@ Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep 
 What should happen:
 
 - The window titled "Wyskr" opens, 720 by 480 points, and says "No projects yet".
-- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet", and has **Open Wyskr** and **Quit**.
+- The menu bar has a cat icon. Its panel is 320 points wide, says "No projects yet" too, and has **Open Wyskr** and **Quit**.
+- With projects saved, the window and the panel list the same ones in the same order, each with its name and folder path.
 - The app in front is still the one Ali was using.
 
 Good to know:
 
+- Nothing in the app adds a project yet. To see the list with some in it, quit your copy, save test folders with `defaults write ca.fluffypixel.wyskr projects -array <full path> <full path>`, and open it again.
+- Every copy of Wyskr on the Mac shares that saved list, including Ali's. Run `defaults read ca.fluffypixel.wyskr projects` first. If it holds anything, open your copy with `--args -projects '("<full path>")'` instead, which shows test folders without saving them. Otherwise, run `defaults delete ca.fluffypixel.wyskr projects` when you're done.
 - The menu bar icon isn't in the app's own list of windows, even when it's showing. `look.swift` finds it through Accessibility, so the app running the check needs that permission.
 - `look.swift` sometimes reports no icon, then finds it a minute later with nothing changed. A crowded menu bar on a MacBook with a notch is the likely cause, because macOS hides icons that don't fit. Try again before calling it a bug.
 - Text in a capture looks pale because the window is in the background.

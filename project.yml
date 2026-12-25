@@ -1,4 +1,4 @@
-# The source of the Xcode project. Run `xcodegen` after changing it, or after adding, moving, or deleting a file.
+# The source of the Xcode project. Run `xcodegen` after changing it, or after adding, moving, or deleting a file in Wyskr/.
 name: Wyskr
 options:
   bundleIdPrefix: ca.fluffypixel
@@ -10,11 +10,16 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+packages:
+  WyskrCore:
+    path: WyskrCore
 targets:
   Wyskr:
     type: application
     platform: macOS
     sources: [Wyskr]
+    dependencies:
+      - package: WyskrCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.fluffypixel.wyskr
