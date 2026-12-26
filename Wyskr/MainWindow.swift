@@ -85,33 +85,49 @@ private struct SidebarRow: View {
     @Environment(ServerRunner.self) private var runner
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack {
-                Text(project.name)
-                Spacer()
+        // Redraws every minute, so "5m ago" and the marks stay true.
+        TimelineView(.everyMinute) { _ in
+            let state = git.state(of: project)
+            HStack(spacing: 6) {
+                title(state).frame(maxWidth: .infinity, alignment: .leading)
                 if runner.items(in: project).contains(where: \.hasClosed) {
-                    ClosedLabel("Closed").font(.subheadline)
+                    ClosedLabel("Closed").font(.subheadline).fixedSize()
                 }
-            }
-            if case .status(let status)? = git.state(of: project), status.changes > 0 || !status.isEven {
-                TimelineView(.everyMinute) { _ in
-                    ViewThatFits(in: .horizontal) {
-                        Text(news(status, remote: status.remoteText))
-                        Text(news(status, remote: status.shortRemoteText))
-                    }
-                }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                SyncMarks(state: state, size: 16)
             }
         }
         .lineLimit(1)
+        .accessibilityElement(children: .combine)
         .help(project.path)
     }
 
-    /// Only what needs attention, so a project with nothing to do is just its name.
-    private func news(_ status: GitStatus, remote: String) -> String {
-        [status.changes > 0 ? status.changesText : nil, status.isEven ? nil : remote, status.isEven ? nil : status.fetchText(short: true)]
-            .compactMap(\.self).joined(separator: " · ")
+    /// Two lines when the project needs attention. The others say when they were last fetched beside the name, if it fits.
+    @ViewBuilder private func title(_ state: GitState?) -> some View {
+        switch state {
+        case .status(let status)? where status.marks().contains(where: \.needsAttention):
+            twoLines { StatusWords(status: status) }
+        case .status(let status)?:
+            let text = status.fetchText(short: true) ?? status.remoteText
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(project.name)
+                    Spacer(minLength: 8)
+                    Text(text).font(.subheadline).foregroundStyle(.secondary)
+                }
+                twoLines { Text(text) }
+            }
+        case .notGit?, nil:
+            Text(project.name)
+        case let state?:
+            twoLines { Text(state.summary) }
+        }
+    }
+
+    private func twoLines(@ViewBuilder _ second: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(project.name)
+            second().font(.subheadline).foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -190,12 +206,18 @@ struct ProjectDetail: View {
     @ViewBuilder private var status: some View {
         switch git.state(of: project) {
         case .status(let status)?:
+            TimelineView(.everyMinute) { _ in
+                HStack(spacing: 8) {
+                    SyncMarks(state: .status(status), size: 22)
+                    Text(status.headline()).fontWeight(.semibold)
+                }
+            }
             LabeledContent("Branch", value: status.headText)
             LabeledContent("Uncommitted", value: status.changesText)
             // Redraws every minute, so "5 minutes ago" stays true.
             TimelineView(.everyMinute) { _ in
                 if case .compared(let upstream, _, _) = status.remote {
-                    LabeledContent("Compared with \(upstream)", value: [status.remoteText, status.fetchText()].compactMap(\.self).joined(separator: " · "))
+                    LabeledContent("Compared with \(upstream)", value: status.fetchText().map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? status.remoteText)
                         .help("Wyskr never fetches, so commits newer than the last fetch don’t show here.")
                 } else {
                     LabeledContent("Remote", value: status.remoteText)

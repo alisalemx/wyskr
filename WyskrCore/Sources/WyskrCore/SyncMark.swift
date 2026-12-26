@@ -1,0 +1,100 @@
+import Foundation
+
+/// What a project's mark says about how it compares with its remote branch.
+public enum SyncMark: Hashable, Sendable {
+    /// Nothing to commit, push, or pull, as of a fetch in the last day.
+    case synced
+    case changes, ahead, behind, aheadAndBehind, noRemoteBranch
+    /// It looks synced, but the last fetch is too old to say so.
+    case oldFetch
+    /// Git can't say how it compares.
+    case unknown
+
+    /// Whether there's something for the person to do.
+    public var needsAttention: Bool {
+        switch self {
+        case .changes, .ahead, .behind, .aheadAndBehind, .noRemoteBranch: true
+        case .synced, .oldFetch, .unknown: false
+        }
+    }
+
+    public var text: String {
+        switch self {
+        case .synced: "Synced as of the last fetch"
+        case .changes: "Uncommitted changes"
+        case .ahead: "Commits to push"
+        case .behind: "Commits to pull"
+        case .aheadAndBehind: "Commits to push and pull"
+        case .noRemoteBranch: "No remote branch"
+        case .oldFetch: "Last fetch is over a day old"
+        case .unknown: "Can’t tell if it’s synced"
+        }
+    }
+}
+
+extension GitState {
+    /// None for a folder that doesn't use Git.
+    public func marks(now: Date = .now) -> [SyncMark] {
+        switch self {
+        case .status(let status): status.marks(now: now)
+        case .notGit: []
+        case .folderMissing, .gitNotInstalled, .unreadable: [.unknown]
+        }
+    }
+}
+
+extension GitStatus {
+    /// One mark, or two when there are changes to commit as well as something else to do.
+    public func marks(now: Date = .now) -> [SyncMark] {
+        let remote = remoteMark(now: now)
+        guard changes > 0 else { return remote.map { [$0] } ?? [] }
+        return [.changes] + (remote.map { $0.needsAttention ? [$0] : [] } ?? [])
+    }
+
+    private func remoteMark(now: Date) -> SyncMark? {
+        guard hasCommits else { return nil }
+        switch remote {
+        case .none:
+            // Without a branch checked out, there's nothing to compare.
+            if case .detached = head { return .unknown }
+            return .noRemoteBranch
+        case .missing: return .unknown
+        case .compared(_, 0, 0):
+            guard let lastFetch else { return .unknown }
+            return now.timeIntervalSince(lastFetch) < 24 * 60 * 60 ? .synced : .oldFetch
+        case .compared(_, _, 0): return .ahead
+        case .compared(_, 0, _): return .behind
+        case .compared: return .aheadAndBehind
+        }
+    }
+
+    /// The status in a few words, and which of them need attention.
+    public func words(now: Date = .now, short: Bool = false) -> [(text: String, needsAttention: Bool)] {
+        let marks = marks(now: now)
+        if marks == [.synced], let lastFetch {
+            return [("Synced as of \(Self.age(of: lastFetch, now: now, short: true) ?? "now")", false)]
+        }
+        let isEven = if case .compared(_, 0, 0) = remote { true } else { false }
+        return [
+            changes > 0 || (isEven && hasCommits) ? (changesText, changes > 0) : nil,
+            isEven && hasCommits ? nil : (short ? shortRemoteText : remoteText, marks.contains { $0 != .changes && $0.needsAttention }),
+            fetchText(now: now, short: true).map { ($0, false) },
+        ].compactMap(\.self)
+    }
+
+    /// What there is to do, or what Wyskr can say instead.
+    public func headline(now: Date = .now) -> String {
+        let marks = marks(now: now)
+        if marks == [.synced] { return "Synced" }
+        if marks == [.oldFetch] { return SyncMark.oldFetch.text }
+        guard hasCommits, case .compared(_, let ahead, let behind) = remote else {
+            return changes > 0 ? "\(changesText), \(remoteText.prefix(1).lowercased() + remoteText.dropFirst())" : remoteText
+        }
+        let parts = [
+            changes > 0 ? changesText : nil,
+            ahead > 0 ? "\(Self.count(ahead, "commit")) to push" : nil,
+            behind > 0 ? (ahead > 0 ? "\(behind) to pull" : "\(Self.count(behind, "commit")) to pull") : nil,
+        ].compactMap(\.self)
+        return parts.isEmpty ? SyncMark.unknown.text : parts.joined(separator: ", ")
+    }
+}
