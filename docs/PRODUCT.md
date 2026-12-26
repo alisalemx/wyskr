@@ -38,7 +38,9 @@ The first version is a public release, downloaded from outside the Mac App Store
     - When it isn't certain, the server goes by its program's name, like `node`. That includes one started without a script, and some scripts run from another folder, like `npm run dev -w web`.
 - Starting and stopping dev servers
   - A project can have several servers, like a website and an API, and Wyskr lists each one with its own start and stop. (December 25, 2026)
-  - It finds them in the `package.json` files in the project's folder and up to two folders inside it. Each script named `dev`, or starting with `dev:`, is a server, and `start` counts when there's no `dev`. A project without one of those can't be started from Wyskr yet.
+  - It finds them in the `package.json` files in the project's folder and up to two folders inside it. Each script named `dev`, or starting with `dev:`, is a server, and `start` counts when there's no `dev`.
+  - For a project where it finds none, the person can set a start command in the window, by picking one of the project's scripts or typing any command. There's one for each project, it runs in the project's folder, and it can be changed or removed. (December 26, 2026)
+    - Wyskr doesn't guess from other script names or kinds of files, because a wrong guess would put a start button on something that isn't a server. A project with nothing to serve, like a Mac or iOS app, has no start button.
   - It runs them through the person's own login shell, because that's where tools like nvm set up their paths.
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
   - Before stopping one it didn't start, it shows the program and its folder and asks. When it knows the script, it stops the script with everything it started, because stopping only one part could leave the rest running or bring it back. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.

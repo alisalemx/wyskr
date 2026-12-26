@@ -66,7 +66,7 @@ extension ServerRunner {
             if running.isEmpty { ready.append(command) }
             return running.isEmpty ? [.ready(command)] : running
         }
-        // Still running, but no longer in the project's package.json.
+        // Still running, but no longer in the project's package.json, or no longer its start command.
         items += runs.filter { !known.contains($0.command.id) }.map(ServerItem.run)
         items += unknown.map(ServerItem.outside)
 

@@ -99,7 +99,10 @@ struct Sidebar: View {
                 Section {
                     ForEach(group.projects) { project in
                         SidebarRow(project: project).tag(project.id)
-                            .contextMenu { RemoveProjectMenu(project: project) }
+                            .contextMenu {
+                                StartCommandButton(project: project)
+                                RemoveProjectMenu(project: project)
+                            }
                     }
                 } header: {
                     GroupTitle(activity: group.activity, projects: group.projects)
@@ -229,17 +232,31 @@ struct ProjectDetail: View {
     private func facts(_ items: [ServerItem], shown: ServerRun?) -> some View {
         Form {
             Section { status }
-            Section("Servers") {
+            Section {
                 if !servers.hasLooked(at: project), items.isEmpty {
                     ServerPlaceholder()
                 } else if items.isEmpty {
-                    Text("No servers. Wyskr starts the dev scripts in a project’s package.json.").foregroundStyle(.secondary)
+                    HStack {
+                        Text("No servers").foregroundStyle(.secondary)
+                        Spacer()
+                        StartCommandButton(project: project).controlSize(.small)
+                    }
+                    .frame(minHeight: 26)
                 }
                 ForEach(items) { item in
                     ServerRow(item: item, project: project, isShowingOutput: item.id == shown.map { ServerItem.run($0).id }) {
                         chosen = ServerItem.run($0).id
                     }
                 }
+            } header: {
+                HStack {
+                    Text("Servers")
+                    Spacer()
+                    // Without a server, the button is in the row under this instead.
+                    if !items.isEmpty { StartCommandButton(project: project).controlSize(.small) }
+                }
+                // The same with and without the button, so nothing moves when a command is set.
+                .frame(minHeight: 20)
             }
         }
         .formStyle(.grouped)
@@ -248,7 +265,7 @@ struct ProjectDetail: View {
     private func output(_ run: ServerRun) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(run.hasEnded ? run.closedText() : "Output from \(run.command.name)").font(.headline)
+                Text(run.hasEnded ? run.closedText() : run.command.isTyped ? "Output" : "Output from \(run.command.name)").font(.headline)
                 Spacer()
                 if run.hasEnded { Button("Clear output") { runner.dismiss(run) } }
             }

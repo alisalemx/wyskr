@@ -77,8 +77,8 @@ public final class ServerRunner {
     public func start(_ id: StartCommand.ID, in project: Project, approving approved: StartCommand? = nil) -> StartResult {
         if let run = runs[id], !run.hasEnded { return .started }
         // Read again every time, so what runs is what was approved.
-        guard let command = StartCommand.all(in: project).first(where: { $0.id == id }) else {
-            return .failed("“\(id.script)” is no longer in the project’s package.json.")
+        guard let command = monitor.currentCommands(in: project).first(where: { $0.id == id }) else {
+            return .failed("“\(id.script)” is no longer one of the project’s scripts or its start command.")
         }
         if command == approved {
             save(command)
@@ -100,7 +100,7 @@ public final class ServerRunner {
             .flatMap { try? JSONDecoder().decode(StartCommand.self, from: $0) }
     }
 
-    /// A script's name never has a space, so two servers can't share a key.
+    /// A typed line can have spaces, so two keys could match. Then Wyskr only asks again, because the whole command has to.
     private static func key(_ id: StartCommand.ID) -> String { "\(id.script) \(id.folder)" }
 
     private func save(_ command: StartCommand) {
