@@ -339,8 +339,32 @@ struct GitStatusTextTests {
         #expect(status { $0.remote = .compared(upstream: "origin/main", ahead: ahead, behind: behind) }.remoteText == text)
     }
 
+    @Test func shortensTheRemoteWithArrows() {
+        func text(_ ahead: Int, _ behind: Int) -> String {
+            status { $0.remote = .compared(upstream: "origin/main", ahead: ahead, behind: behind) }.shortRemoteText
+        }
+        #expect([text(1, 4), text(0, 2), text(3, 0), text(0, 0)] == ["↑1 ↓4", "↓2", "↑3", "Up to date"])
+        #expect(status { _ in }.shortRemoteText == "No remote branch")
+    }
+
+    @Test func saysWhenItWasLastFetched() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func text(_ ago: TimeInterval?, short: Bool = false) -> String? {
+            status {
+                $0.remote = .compared(upstream: "origin/main", ahead: 0, behind: 2)
+                $0.lastFetch = ago.map { now.addingTimeInterval(-$0) }
+            }.fetchText(now: now, short: short)
+        }
+        #expect(text(3 * 3600) == "last fetched 3 hours ago")
+        #expect(text(3 * 3600, short: true) == "fetched 3h ago")
+        #expect(text(26 * 3600) == "last fetched 1 day ago")
+        #expect(text(5) == "last fetched just now")
+        #expect(text(nil) == "last fetch unknown")
+        #expect(status { _ in }.fetchText(now: now) == nil)
+    }
+
     @Test func describesAMissingRemote() {
-        #expect(status { _ in }.remoteText == "Not linked to a remote branch")
+        #expect(status { _ in }.remoteText == "No remote branch")
         #expect(status { $0.remote = .missing(upstream: "origin/x") }.remoteText == "No copy of origin/x on this Mac")
         #expect(status { $0.hasCommits = false }.remoteText == "No commits yet")
     }

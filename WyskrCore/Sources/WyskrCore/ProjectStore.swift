@@ -45,6 +45,18 @@ public final class ProjectStore {
         added.contains(project)
     }
 
+    /// The parent folder the project was found in, if it was.
+    public func parentFolder(of project: Project) -> ParentFolder? {
+        guard found.contains(project) else { return nil }
+        let path = (project.path as NSString).deletingLastPathComponent
+        return parentFolders.first { $0.path == path }
+    }
+
+    /// The projects that leave the list with the folder, which leaves out any that were also added by themselves.
+    public func projectsLeaving(with parent: ParentFolder) -> [Project] {
+        projects.filter { !added.contains($0) && parentFolder(of: $0) == parent }
+    }
+
     /// Takes a project off the list. Its folder isn't touched.
     public func remove(_ project: Project) {
         guard added.remove(project) != nil else { return }

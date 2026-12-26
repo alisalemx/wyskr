@@ -1,3 +1,5 @@
+import Foundation
+
 /// The words for a status, kept out of the views so tests can check them.
 extension GitState {
     /// The branch and its uncommitted changes, or why there's no status.
@@ -13,14 +15,14 @@ extension GitState {
 }
 
 extension GitStatus {
-    var headText: String {
+    public var headText: String {
         switch head {
         case .branch(let name): name
         case .detached(let commit): "No branch, at \(commit)"
         }
     }
 
-    var changesText: String {
+    public var changesText: String {
         if conflicts > 0 { return "\(Self.count(changes, "change")), \(Self.count(conflicts, "conflict"))" }
         return changes == 0 ? "No changes" : Self.count(changes, "change")
     }
@@ -29,13 +31,31 @@ extension GitStatus {
     public var remoteText: String {
         guard hasCommits else { return "No commits yet" }
         switch remote {
-        case .none: return "Not linked to a remote branch"
+        case .none: return "No remote branch"
         case .missing(let upstream): return "No copy of \(upstream) on this Mac"
         case .compared(_, 0, 0): return "Up to date"
         case .compared(_, let ahead, 0): return "\(ahead) ahead"
         case .compared(_, 0, let behind): return "\(behind) behind"
         case .compared(_, let ahead, let behind): return "\(ahead) ahead, \(behind) behind"
         }
+    }
+
+    /// The same with arrows, for where there's little room.
+    public var shortRemoteText: String {
+        guard hasCommits, case .compared(_, let ahead, let behind) = remote, ahead + behind > 0 else { return remoteText }
+        return [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// When the project was last fetched, for next to `remoteText`. Nothing when there's no comparison to date.
+    public func fetchText(now: Date = .now, short: Bool = false) -> String? {
+        guard hasCommits, case .compared = remote else { return nil }
+        guard let lastFetch else { return "last fetch unknown" }
+        let word = short ? "fetched" : "last fetched"
+        let minutes = Int(now.timeIntervalSince(lastFetch) / 60)
+        let units = [(7 * 24 * 60, "week"), (24 * 60, "day"), (60, "hour"), (1, "minute")]
+        guard let (size, unit) = units.first(where: { minutes >= $0.0 }) else { return "\(word) just now" }
+        let count = minutes / size
+        return "\(word) \(short ? "\(count)\(unit.prefix(1))" : Self.count(count, unit)) ago"
     }
 
     private static func count(_ number: Int, _ word: String) -> String {

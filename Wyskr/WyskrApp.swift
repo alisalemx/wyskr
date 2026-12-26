@@ -30,7 +30,7 @@ struct WyskrApp: App {
                 .environment(servers)
                 .environment(runner)
         }
-        .defaultSize(width: 720, height: 480)
+        .defaultSize(width: 900, height: 620)
 
         MenuBarExtra {
             MenuBarPanel()

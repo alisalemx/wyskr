@@ -25,7 +25,7 @@ public final class ServerRunner {
     /// Servers from outside Wyskr that are closing right now.
     private var closing: Set<DevServer.ID> = []
 
-    @ObservationIgnored private let monitor: ServerMonitor
+    @ObservationIgnored let monitor: ServerMonitor
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(monitor: ServerMonitor, defaults: UserDefaults = .standard) {

@@ -196,6 +196,20 @@ final class ProjectStoreTests {
         #expect(FileManager.default.fileExists(atPath: parent.appending(path: "beta").path))
     }
 
+    @Test func knowsWhichProjectsLeaveWithAParentFolder() async throws {
+        let parent = try makeFolder("parent")
+        let kept = try makeFolder("parent/kept")
+        _ = try makeFolder("parent/kept/.git")
+        _ = try makeFolder("parent/found/.git")
+        let store = ProjectStore(defaults: defaults)
+        store.add([kept, try makeFolder("elsewhere")])
+        await store.addParentFolder(parent)
+
+        let folder = try #require(store.parentFolders.first)
+        #expect(store.projects.map { store.parentFolder(of: $0) } == [nil, folder, folder])
+        #expect(store.projectsLeaving(with: folder).map(\.name) == ["found"])
+    }
+
     @Test func removesParentFoldersAtTheSameTime() async throws {
         let one = try makeFolder("one"), two = try makeFolder("two")
         _ = try makeFolder("one/alpha/.git")
