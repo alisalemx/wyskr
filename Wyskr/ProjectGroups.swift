@@ -8,6 +8,13 @@ extension ProjectGroup {
         case .running: "Running"
         case .pinned: "Pinned"
         case .idle: "Not running"
+        case .changes: "Uncommitted changes"
+        case .pushOrPull: "Commits to push or pull"
+        case .noRemoteBranch: "No remote branch"
+        case .unsure: "Can’t tell if synced"
+        case .synced: "Synced"
+        case .notGit: "Not a Git project"
+        case .reading: "Reading Git…"
         }
     }
 }
@@ -22,12 +29,70 @@ struct GroupTitle: View {
     var body: some View {
         if projects.isEmpty {
             TextPlaceholder(text: "Looking for projects…", width: 80)
+        } else if kind == .reading {
+            TextPlaceholder(text: kind.title, width: 80)
         } else if [.pinned, .idle].contains(kind), !projects.contains(where: servers.hasLooked) {
             // Only one of the two says what Wyskr is waiting for.
             TextPlaceholder(text: kind == .pinned ? kind.title : "Looking for servers…", width: kind == .pinned ? 50 : 80)
         } else {
             Text(kind.title)
         }
+    }
+}
+
+extension EnvironmentValues {
+    /// Where every project goes in the panel or the window.
+    @Entry var arrangement = ProjectArrangement()
+    /// Tells the panel or the window whether the pointer is over its list.
+    @Entry fileprivate var holdProjects: @MainActor (Bool) -> Void = { _ in }
+}
+
+extension View {
+    /// Puts the projects in the groups picked in Settings, for every list inside.
+    func arrangesProjects() -> some View { modifier(ArrangesProjects()) }
+
+    /// Keeps projects under their Git status headings while the pointer is over the view, so a row never moves away
+    /// from a click.
+    func holdsProjectsUnderPointer() -> some View { modifier(HoldsProjects()) }
+}
+
+private struct HoldsProjects: ViewModifier {
+    @Environment(\.holdProjects) private var hold
+
+    func body(content: Content) -> some View {
+        // The panel can close under the pointer.
+        content.onHover { hold($0) }.onDisappear { hold(false) }
+    }
+}
+
+private struct ArrangesProjects: ViewModifier {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ProjectStore.self) private var store
+    @Environment(GitMonitor.self) private var git
+    @Environment(ServerMonitor.self) private var servers
+    @Environment(ServerRunner.self) private var runner
+    @Environment(\.loadingPhase) private var phase
+
+    /// What the list showed when the pointer came over it.
+    @State private var held: ProjectArrangement?
+    @State private var now = Date.now
+
+    func body(content: Content) -> some View {
+        let isReady = git.hasReadAll && store.projects.contains(where: servers.hasLooked) || phase == .slow
+        let latest = runner.arrangement(of: store.projects, by: settings.grouping, isReady: isReady, now: now, state: git.state)
+        let shown = held.map(latest.holding) ?? latest
+        content
+            .environment(\.arrangement, shown)
+            .environment(\.holdProjects) { held = $0 ? shown : nil }
+            // Projects that were read after the pointer came stay where they went too.
+            .onChange(of: shown) { if held != nil { held = shown } }
+            // A project stops counting as synced a day after its last fetch, even when nothing else changes.
+            .task(id: settings.grouping) {
+                while settings.grouping == .gitStatus, !Task.isCancelled {
+                    now = .now
+                    try? await Task.sleep(for: .seconds(60))
+                }
+            }
     }
 }
 
@@ -43,6 +108,7 @@ private struct KeepsProjectsCurrent: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .arrangesProjects()
             .tracksLoading()
             .task {
                 while !Task.isCancelled {
@@ -61,10 +127,10 @@ struct ProjectName: View {
     let project: Project
 
     @Environment(ProjectStore.self) private var store
-    @Environment(ServerRunner.self) private var runner
+    @Environment(\.arrangement) private var arrangement
 
     var body: some View {
-        if store.isPinned(project), runner.group(of: project) != .pinned {
+        if store.isPinned(project), arrangement.group(of: project) != .pinned {
             // Part of the text, so a long name is shortened before the pin.
             Text("\(project.name) \(pin)")
         } else {

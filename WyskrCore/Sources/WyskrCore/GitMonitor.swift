@@ -12,6 +12,9 @@ public final class GitMonitor {
         case notInstalled, notSignedIn
     }
 
+    /// Whether every project was read once. One that's added later doesn't change that.
+    public private(set) var hasReadAll = false
+
     public private(set) var gitHubProblem: GitHubProblem?
 
     /// What Wyskr is busy with, when it takes long enough to notice.
@@ -109,6 +112,7 @@ public final class GitMonitor {
                 readNext()
             }
         }
+        if !hasReadAll { hasReadAll = true }
     }
 
     private func noticeSlowReading(of project: Project) -> Task<Void, Never> {

@@ -228,6 +228,12 @@ final class ServerRunnerTests {
         #expect(runner.group(of: project) == .idle)
     }
 
+    private func groups(
+        by grouping: ProjectGrouping = .activity, _ states: [String: GitState] = [:]
+    ) -> [(kind: ProjectGroup, projects: [Project])] {
+        runner.arrangement(of: store.projects, by: grouping, isReady: true) { states[$0.name] }.groups(of: store.projects)
+    }
+
     @Test func putsPinnedProjectsBetweenRunningAndTheRest() async throws {
         try write(["dev": Self.listen()])
         let folders = ["alpha", "beta", "gamma"].map { root.appending(path: $0, directoryHint: .isDirectory) }
@@ -237,21 +243,52 @@ final class ServerRunnerTests {
         for project in store.projects where project.name != "alpha" { store.setPinned(true, for: project) }
 
         func names(_ kind: ProjectGroup) -> [String]? {
-            runner.groups(of: store.projects).first { $0.kind == kind }?.projects.map(\.name)
+            groups().first { $0.kind == kind }?.projects.map(\.name)
         }
-        #expect(runner.groups(of: store.projects).map(\.kind) == [.pinned, .idle])
+        #expect(groups().map(\.kind) == [.pinned, .idle])
         #expect(names(.pinned) == ["beta", "gamma", project.name])
         #expect(names(.idle) == ["alpha"])
 
         // Running goes first, pinned or not, and the pin is still there once it stops.
         let run = try startApproved()
-        #expect(runner.groups(of: store.projects).map(\.kind) == [.running, .pinned, .idle])
+        #expect(groups().map(\.kind) == [.running, .pinned, .idle])
         #expect(names(.running) == [project.name])
         await runner.stop(run)
         try await waitUntil { names(.pinned) == ["beta", "gamma", project.name] }
 
         for project in store.projects { store.setPinned(false, for: project) }
-        #expect(runner.groups(of: store.projects).map(\.kind) == [.idle])
+        #expect(groups().map(\.kind) == [.idle])
+    }
+
+    @Test func groupsByGitStatusWithWhatNeedsAttentionFirst() async throws {
+        try write(["dev": Self.listen(), "dev:bad": "exit 3"])
+        let folders = ["alpha", "beta", "gamma"].map { root.appending(path: $0, directoryHint: .isDirectory) }
+        for folder in folders { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        store.add(folders)
+        await monitor.look()
+        var changed = GitStatus()
+        changed.changes = 2
+        // Its name sorts last, so only a running server puts it first under its heading.
+        let states: [String: GitState] = ["alpha": .status(changed), "beta": .notGit, project.name: .status(changed)]
+        func names() -> [[String]] { groups(by: .gitStatus, states).map { $0.projects.map(\.name) } }
+
+        #expect(groups(by: .gitStatus, states).map(\.kind) == [.changes, .notGit, .reading])
+        #expect(names() == [["alpha", project.name], ["beta"], ["gamma"]])
+
+        let run = try startApproved("dev")
+        #expect(names() == [[project.name, "alpha"], ["beta"], ["gamma"]])
+        store.setPinned(true, for: store.projects.first { $0.name == "beta" }!)
+        #expect(groups(by: .gitStatus, states).map(\.kind) == [.pinned, .changes, .reading])
+
+        await runner.stop(run)
+        let failed = try startApproved("dev:bad")
+        try await waitUntil { failed.hasEnded && self.runner.group(of: self.project) == .closed }
+        #expect(groups(by: .gitStatus, states).map(\.kind) == [.closed, .pinned, .changes, .reading])
+
+        // Before everything is read, there's one heading, so nothing moves from one to another.
+        let early = runner.arrangement(of: store.projects, by: .gitStatus, isReady: false) { states[$0.name] }
+        #expect(!early.isSettled)
+        #expect(early.groups(of: store.projects).map(\.kind) == [.reading])
     }
 
     @Test func showsAProjectsOnlyServerOnceWhenItRunsOutside() async throws {

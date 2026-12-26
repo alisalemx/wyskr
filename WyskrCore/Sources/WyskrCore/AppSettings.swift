@@ -16,15 +16,26 @@ public enum AppPlace: String, CaseIterable, Sendable {
     }
 }
 
+/// What the headings in the list of projects are about.
+public enum ProjectGrouping: String, CaseIterable, Sendable {
+    case activity, gitStatus
+}
+
 /// What the person picked in Settings.
 @MainActor
 @Observable
 public final class AppSettings {
     static let placeKey = "place"
+    static let groupingKey = "grouping"
     static let checksGitHubKey = "checksGitHub"
 
     public var place: AppPlace {
         didSet { if place != oldValue { defaults.set(place.rawValue, forKey: Self.placeKey) } }
+    }
+
+    /// How the panel and the window group the projects.
+    public var grouping: ProjectGrouping {
+        didSet { if grouping != oldValue { defaults.set(grouping.rawValue, forKey: Self.groupingKey) } }
     }
 
     /// Whether Wyskr may go online to ask GitHub for new commits. Off until the person turns it on.
@@ -37,6 +48,7 @@ public final class AppSettings {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
+        grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
     }
 }

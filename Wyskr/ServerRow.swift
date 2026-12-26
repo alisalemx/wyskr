@@ -183,6 +183,20 @@ struct ClosedLabel: View {
     }
 }
 
+/// Says that a project has a server running, with the accent colour that a running server's button has.
+struct RunningLabel: View {
+    /// Increased on a selected row that's filled with the accent colour.
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "play.circle.fill")
+                .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+            Text("Running")
+        }
+    }
+}
+
 /// The servers' addresses, each a link that opens in the browser.
 private struct ServerAddresses: View {
     let servers: [DevServer]

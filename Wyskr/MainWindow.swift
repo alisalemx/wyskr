@@ -28,7 +28,7 @@ private struct ProjectSplit: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
     @Environment(ServerMonitor.self) private var servers
-    @Environment(ServerRunner.self) private var runner
+    @Environment(\.arrangement) private var arrangement
     @Environment(\.loadingPhase) private var phase
 
     @State private var selection: Project.ID?
@@ -55,12 +55,17 @@ private struct ProjectSplit: View {
                 DetailPlaceholder()
             }
         }
-        .onChange(of: isSettled, initial: true) { if isSettled { hasSettled = true } }
+        .onChange(of: isSettled, initial: true) {
+            guard isSettled else { return }
+            hasSettled = true
+            // From here on it stays open, also when another project becomes the first in the list.
+            if selection == nil { selection = selected?.id }
+        }
     }
 
     /// Whether the first project in the list is known. A running one goes first, so opening one any earlier could swap it for another.
     private var isSettled: Bool {
-        store.hasSearched && store.projects.allSatisfy(servers.hasLooked) || phase == .slow
+        store.hasSearched && store.projects.allSatisfy(servers.hasLooked) && arrangement.isSettled || phase == .slow
     }
 
     private var shown: [Project] {
@@ -71,7 +76,7 @@ private struct ProjectSplit: View {
     private var selected: Project? {
         if let picked = store.projects.first(where: { $0.id == selection }) { return picked }
         guard isSettled || hasSettled else { return nil }
-        return runner.groups(of: store.projects).first?.projects.first
+        return arrangement.groups(of: store.projects).first?.projects.first
     }
 }
 
@@ -80,7 +85,7 @@ struct Sidebar: View {
     @Binding var selection: Project.ID?
 
     @Environment(ProjectStore.self) private var store
-    @Environment(ServerRunner.self) private var runner
+    @Environment(\.arrangement) private var arrangement
 
     private var placeholders: some View {
         ProjectPlaceholders { nameWidth in
@@ -95,7 +100,7 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach(runner.groups(of: projects), id: \.kind) { group in
+            ForEach(arrangement.groups(of: projects), id: \.kind) { group in
                 Section {
                     ForEach(group.projects) { project in
                         SidebarRow(project: project).tag(project.id)
@@ -117,6 +122,7 @@ struct Sidebar: View {
                 }
             }
         }
+        .holdsProjectsUnderPointer()
     }
 }
 
@@ -125,6 +131,7 @@ private struct SidebarRow: View {
 
     @Environment(GitMonitor.self) private var git
     @Environment(ServerRunner.self) private var runner
+    @Environment(\.arrangement) private var arrangement
 
     var body: some View {
         // Redraws every minute, so "5m ago" and the marks stay true.
@@ -139,6 +146,9 @@ private struct SidebarRow: View {
                         // Beside the name, so the status keeps the whole line under it.
                         if runner.items(in: project).contains(where: \.hasClosed) {
                             ClosedLabel("Closed").font(.subheadline).fixedSize()
+                        } else if arrangement.grouping == .gitStatus, runner.group(of: project) == .running {
+                            // The heading only says so when the projects are grouped by what's running.
+                            RunningLabel().font(.subheadline).fixedSize()
                         }
                     }
                     StatusLine(state: state).font(.subheadline).foregroundStyle(.secondary)

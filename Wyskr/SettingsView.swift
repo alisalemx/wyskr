@@ -21,6 +21,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             OpenAtLogin()
+            Section { GroupProjects() }
             Section { CheckGitHub() }
             WatchedFolders()
         }
@@ -32,6 +33,28 @@ struct SettingsView: View {
 
     /// Scrolls when there are many folders, so the window never gets taller than the screen.
     private var isLong: Bool { store.parentFolders.count > 6 }
+}
+
+/// How the panel and the window group the projects.
+struct GroupProjects: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Picker("Group projects by", selection: $settings.grouping) {
+            ForEach(ProjectGrouping.allCases, id: \.self) { Text($0.title) }
+        }
+        .pickerStyle(.radioGroup)
+    }
+}
+
+private extension ProjectGrouping {
+    var title: String {
+        switch self {
+        case .activity: "What’s running"
+        case .gitStatus: "Git status"
+        }
+    }
 }
 
 /// The folders whose new projects show up by themselves. It's the one place that can remove a folder with none in it,
