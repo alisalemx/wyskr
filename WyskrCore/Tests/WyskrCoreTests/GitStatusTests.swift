@@ -625,7 +625,7 @@ struct SyncMarkTests {
         #expect(words(status(ahead: 2, changes: 4), .shortest) == "4 changes · ↑2 · 2h ago")
         #expect(words(status(ahead: 1, fetched: 0), .shortest) == "↑1 · just now")
         #expect(words(status(ahead: 1, fetched: nil), .shortest) == "↑1 · last fetch unknown")
-        #expect(GitState.status(status(ahead: 2, changes: 4)).fullText(now: now) == "4 changes · 2 to push · fetched 2h ago")
+        #expect(GitState.status(status(ahead: 2, changes: 4)).fullText(now: now) == "main\n4 changes · 2 to push · fetched 2h ago")
         #expect(GitState.notGit.fullText() == "Not a Git project")
         #expect(status(ahead: 2, changes: 4).words(now: now).map(\.needsAttention) == [true, true, false])
         #expect(status(ahead: 1).headline(now: now) == "1 commit to push")

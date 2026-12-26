@@ -2,10 +2,10 @@ import Foundation
 
 /// The words for a status, kept out of the views so tests can check them.
 extension GitState {
-    /// Everything the line under a project's name can say, for its tooltip, because that line may be shortened.
+    /// The branch, then everything the line under a project's name can say. It's for the tooltip, because both may be shortened.
     public func fullText(now: Date = .now) -> String {
         guard case .status(let status) = self else { return summary }
-        return status.words(now: now).map(\.text).joined(separator: " · ")
+        return status.headText + "\n" + status.words(now: now).map(\.text).joined(separator: " · ")
     }
 
     /// The branch and its uncommitted changes, or why there's no status.

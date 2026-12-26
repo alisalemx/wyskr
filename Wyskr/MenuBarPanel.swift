@@ -227,12 +227,14 @@ private struct ProjectTitle: View {
             let state = git.state(of: project)
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(project.name).layoutPriority(1)
+                    NameAndBranch(spacing: 6) {
+                        Text(project.name)
                         if case .status(let status)? = state {
-                            Text(status.headText).modifier(Quiet()).truncationMode(.middle)
+                            Text(status.headText).modifier(Quiet())
                         }
                     }
+                    // The end often tells two long names apart, so the middle goes first.
+                    .truncationMode(.middle)
                     StatusLine(state: state).modifier(Quiet())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -249,6 +251,49 @@ private struct ProjectTitle: View {
             content.font(.subheadline).fontWeight(.regular).foregroundStyle(.secondary)
         }
     }
+}
+
+/// Puts a branch beside its project's name. When they don't both fit, a short one stays whole and the long one gets the room
+/// that's left. Two long ones share the line, with a little more for the name.
+private struct NameAndBranch: Layout {
+    let spacing: CGFloat
+
+    private static let nameShare = 0.55
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = sizes(in: proposal.width ?? .infinity, subviews)
+        let baseline = baseline(of: subviews, sizes)
+        return CGSize(
+            width: sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(sizes.count - 1, 0)),
+            height: zip(subviews, sizes).map { baseline - $0[.firstTextBaseline, $1] + $1.height }.max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = sizes(in: bounds.width, subviews)
+        let baseline = baseline(of: subviews, sizes)
+        var x = bounds.minX
+        for (view, size) in zip(subviews, sizes) {
+            view.place(at: CGPoint(x: x, y: bounds.minY + baseline - view[.firstTextBaseline, size]), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+        }
+    }
+
+    private func sizes(in width: CGFloat, _ subviews: Subviews) -> [CGSize] {
+        guard subviews.count == 2 else { return subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)) } }
+        let room = max(width - spacing, 0)
+        let branch = subviews[1].sizeThatFits(.unspecified).width
+        let name = subviews[0].sizeThatFits(ProposedViewSize(width: max(room * Self.nameShare, room - branch), height: nil))
+        // A shortened name can come out narrower than its share, and the branch gets the difference.
+        return [name, subviews[1].sizeThatFits(ProposedViewSize(width: room - name.width, height: nil))]
+    }
+
+    private func baseline(of subviews: Subviews, _ sizes: [CGSize]) -> CGFloat {
+        zip(subviews, sizes).map { $0[.firstTextBaseline, $1] }.max() ?? 0
+    }
+}
+
+private extension LayoutSubview {
+    subscript(guide: VerticalAlignment, size: CGSize) -> CGFloat { dimensions(in: ProposedViewSize(size))[guide] }
 }
 
 /// How many projects need attention, for a heading that's folded away.
