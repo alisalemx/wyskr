@@ -11,6 +11,7 @@ public final class ProjectStore {
     static let parentFoldersKey = "parentFolders"
     static let foundKey = "foundProjects"
     static let startCommandsKey = "startCommands"
+    static let pinnedKey = "pinnedProjects"
 
     /// Sorted by name, the way Finder sorts.
     public private(set) var projects: [Project]
@@ -20,6 +21,10 @@ public final class ProjectStore {
 
     /// What the person set to start a project, by the project's path. It's only ever saved here, never in the project.
     public private(set) var startCommands: [Project.ID: String]
+
+    /// The paths of the pinned projects. Like a start command, a pin stays when its project leaves the list, because a drive
+    /// may only be disconnected for now.
+    private var pinned: Set<Project.ID>
 
     private var searched: Set<ParentFolder> = []
 
@@ -36,6 +41,7 @@ public final class ProjectStore {
         let found = Set((defaults.stringArray(forKey: Self.foundKey) ?? []).map(Project.init(path:)))
             .filter { parents.contains(Self.parent(of: $0)) }
         startCommands = defaults.dictionary(forKey: Self.startCommandsKey) as? [String: String] ?? [:]
+        pinned = Set(defaults.stringArray(forKey: Self.pinnedKey) ?? [])
         self.added = added
         self.found = found
         projects = Self.sorted(added.union(found))
@@ -56,6 +62,16 @@ public final class ProjectStore {
         let line = line?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         startCommands[project.id] = line.isEmpty ? nil : line
         defaults.set(startCommands, forKey: Self.startCommandsKey)
+    }
+
+    public func isPinned(_ project: Project) -> Bool {
+        pinned.contains(project.id)
+    }
+
+    /// Keeps the project near the top of the list, or stops doing that. It's only saved here, never in the project.
+    public func setPinned(_ isPinned: Bool, for project: Project) {
+        if isPinned { pinned.insert(project.id) } else { pinned.remove(project.id) }
+        defaults.set(pinned.sorted(), forKey: Self.pinnedKey)
     }
 
     /// Whether the project was added by itself. One found in a parent folder leaves with that folder.

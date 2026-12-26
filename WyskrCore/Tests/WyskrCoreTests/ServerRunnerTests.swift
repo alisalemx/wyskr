@@ -213,19 +213,45 @@ final class ServerRunnerTests {
         let names = ["dev:a", "dev:b"]
         let ids = runner.items(in: project).map(\.id)
         #expect(runner.items(in: project).map(\.name) == names)
-        #expect(runner.activity(of: project) == .idle)
+        #expect(runner.group(of: project) == .idle)
 
         let first = try startApproved("dev:a"), second = try startApproved("dev:b")
         #expect(runner.items(in: project).map(\.id) == ids)
-        #expect(runner.activity(of: project) == .running)
+        #expect(runner.group(of: project) == .running)
 
         try await waitUntil { second.hasEnded }
-        #expect(runner.activity(of: project) == .running)
+        #expect(runner.group(of: project) == .running)
         await runner.stop(first)
-        try await waitUntil { runner.activity(of: project) == .closed }
+        try await waitUntil { runner.group(of: project) == .closed }
         #expect(runner.items(in: project).map(\.id) == ids)
         runner.dismiss(second)
-        #expect(runner.activity(of: project) == .idle)
+        #expect(runner.group(of: project) == .idle)
+    }
+
+    @Test func putsPinnedProjectsBetweenRunningAndTheRest() async throws {
+        try write(["dev": Self.listen()])
+        let folders = ["alpha", "beta", "gamma"].map { root.appending(path: $0, directoryHint: .isDirectory) }
+        for folder in folders { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        store.add(folders)
+        await monitor.look()
+        for project in store.projects where project.name != "alpha" { store.setPinned(true, for: project) }
+
+        func names(_ kind: ProjectGroup) -> [String]? {
+            runner.groups(of: store.projects).first { $0.kind == kind }?.projects.map(\.name)
+        }
+        #expect(runner.groups(of: store.projects).map(\.kind) == [.pinned, .idle])
+        #expect(names(.pinned) == ["beta", "gamma", project.name])
+        #expect(names(.idle) == ["alpha"])
+
+        // Running goes first, pinned or not, and the pin is still there once it stops.
+        let run = try startApproved()
+        #expect(runner.groups(of: store.projects).map(\.kind) == [.running, .pinned, .idle])
+        #expect(names(.running) == [project.name])
+        await runner.stop(run)
+        try await waitUntil { names(.pinned) == ["beta", "gamma", project.name] }
+
+        for project in store.projects { store.setPinned(false, for: project) }
+        #expect(runner.groups(of: store.projects).map(\.kind) == [.idle])
     }
 
     @Test func showsAProjectsOnlyServerOnceWhenItRunsOutside() async throws {
@@ -233,7 +259,7 @@ final class ServerRunnerTests {
         _ = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
         try await waitUntil { !monitor.servers(in: project).isEmpty }
         #expect(runner.items(in: project).map(\.name) == ["node"])
-        #expect(runner.activity(of: project) == .running)
+        #expect(runner.group(of: project) == .running)
     }
 
     /// The rows' names, with how many servers each running one has.

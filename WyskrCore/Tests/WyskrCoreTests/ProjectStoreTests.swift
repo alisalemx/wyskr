@@ -102,6 +102,20 @@ final class ProjectStoreTests {
         #expect(ProjectStore(defaults: defaults).projects.map(\.name) == ["alpha"])
     }
 
+    @Test func remembersPinsNextTimeWithoutTouchingTheProject() throws {
+        let store = ProjectStore(defaults: defaults)
+        store.add([try makeFolder("alpha"), try makeFolder("beta")])
+        let alpha = store.projects[0], beta = store.projects[1]
+        store.setPinned(true, for: alpha)
+        store.setPinned(true, for: beta)
+        store.setPinned(false, for: alpha)
+
+        let reopened = ProjectStore(defaults: defaults)
+        #expect(!reopened.isPinned(alpha))
+        #expect(reopened.isPinned(beta))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: beta.path).isEmpty)
+    }
+
     @Test func leavesTheProjectFolderAlone() throws {
         let folder = try makeFolder("alpha")
         try Data("hello".utf8).write(to: folder.appending(path: "file.txt"))

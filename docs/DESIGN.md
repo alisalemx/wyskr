@@ -12,15 +12,18 @@ The system typeface and Apple's text styles.
 
 ## Layout and components
 
-Both group projects the same way: **Closed by itself**, because that needs attention first, then **Running**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place, except the ones that fold into **Start…**.
+Both group projects the same way: **Closed by itself**, because that needs attention first, then **Running**, then **Pinned**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place, except the ones that fold into **Start…**.
 
 - **Menu bar panel:** for a quick look and for starting or stopping a server. It follows the Mac's own Wi-Fi menu: the system's material behind it, a bold title row, grey section headings, dividers between sections, round icons, and plain menu items at the end.
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
-  - "Not running" folds away, like "Other Networks", and Wyskr remembers it.
+  - "Not running" folds away and the pinned projects stay, like "Other Networks", and Wyskr remembers it.
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
+- **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
+  - Pinned projects have a heading of their own above "Not running", so they need no icon. Without any pins, there's no heading.
+  - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
 - **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, whether it checks GitHub, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
