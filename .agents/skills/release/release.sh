@@ -36,11 +36,16 @@ mkdir "$work/source" "$work/opened"
 git archive "$commit" | tar -x -C "$work/source"
 
 echo "Testing and building $version ($build)…"
-swift test --package-path "$work/source/WyskrCore" >"$work/tests.log" 2>&1 &
+(cd "$work/source" && xcodegen --quiet) || fail "xcodegen didn't work"
+(
+    swift test --package-path "$work/source/WyskrCore" || exit 1
+    # In a folder of its own, because the build below runs at the same time.
+    cd "$work/source" && xcodebuild -project Wyskr.xcodeproj -scheme Wyskr -derivedDataPath build-tests -quiet test
+) >"$work/tests.log" 2>&1 &
 tests=$!
 built=yes
 (
-    cd "$work/source" && xcodegen --quiet || exit 1
+    cd "$work/source" || exit 1
     # Without the entitlement Xcode adds for debugging, which Apple refuses to notarize, and without debug symbols.
     xcodebuild -project Wyskr.xcodeproj -scheme Wyskr -configuration Release -derivedDataPath build \
         -destination 'generic/platform=macOS' -quiet \

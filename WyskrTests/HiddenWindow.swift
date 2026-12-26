@@ -1,0 +1,85 @@
+import AppKit
+import SwiftUI
+@testable import WyskrCore
+
+/// The app's own type isn't here, because it would open real windows. The views only need the window's name from it.
+enum WyskrApp {
+    static let windowID = "main"
+}
+
+/// Shows a view in a window that's see-through and lets clicks pass, and uses it the way VoiceOver does.
+@MainActor
+final class HiddenWindow {
+    let window: NSWindow
+
+    init(_ content: some View, size: NSSize = .init(width: 900, height: 620)) {
+        let app = NSApplication.shared
+        // Never in the Dock and never in front.
+        app.setActivationPolicy(.prohibited)
+        // SwiftUI only describes its views when something like VoiceOver asks.
+        app.perform(Selector(("accessibilitySetValue:forAttribute:")), with: true, with: "AXEnhancedUserInterface")
+        window = SeeThroughWindow(contentRect: .init(origin: .zero, size: size), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentViewController = NSHostingController(rootView: content)
+        window.setContentSize(size)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
+        window.ignoresMouseEvents = true
+        window.orderBack(nil)
+    }
+
+    func close() {
+        window.attachedSheet.map(window.endSheet)
+        window.close()
+    }
+
+    /// Everything that can be read or pressed, in the sheet when there is one.
+    private var elements: [NSObject] {
+        func all(in element: Any) -> [NSObject] {
+            guard let element = element as? NSObject else { return [] }
+            return [element] + ((element as AnyObject).accessibilityChildren?() ?? []).flatMap(all)
+        }
+        guard let content = (window.attachedSheet ?? window).contentView else { return [] }
+        return all(in: content)
+    }
+
+    private static func text(of element: NSObject) -> String {
+        // Looked up by name, because SwiftUI's own elements answer these without saying that they're an `NSAccessibilityProtocol`.
+        let element = element as AnyObject
+        return [element.accessibilityLabel?(), element.accessibilityTitle?(), (element.accessibilityValue as (() -> Any?)?)?() as? String]
+            .compactMap(\.self).joined(separator: " ")
+    }
+
+    /// What it says, from top to bottom.
+    var texts: [String] { elements.map(Self.text) }
+
+    func shows(_ text: String) -> Bool { texts.contains { $0.contains(text) } }
+
+    /// Presses the button once it's there. False when it never comes.
+    func press(_ label: String) async -> Bool {
+        await eventually {
+            self.elements.contains {
+                let button = $0 as AnyObject
+                return button.accessibilityRole?() == .button && Self.text(of: $0).contains(label) && button.accessibilityPerformPress?() == true
+            }
+        }
+    }
+}
+
+/// Hides its sheets too, because macOS can put those on screen.
+private final class SeeThroughWindow: NSWindow {
+    override func beginSheet(_ sheet: NSWindow, completionHandler: ((NSApplication.ModalResponse) -> Void)?) {
+        sheet.alphaValue = 0
+        sheet.ignoresMouseEvents = true
+        super.beginSheet(sheet, completionHandler: completionHandler)
+    }
+}
+
+/// Waits up to eight seconds for something to become true.
+@MainActor
+func eventually(_ isTrue: () -> Bool) async -> Bool {
+    for _ in 0..<80 {
+        if isTrue() { return true }
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+    return isTrue()
+}

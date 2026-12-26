@@ -176,8 +176,8 @@ struct AppMenu: View {
 }
 
 extension AppPlace {
-    /// Shows or hides the Dock icon. macOS puts an app's windows away when its icon leaves the Dock, so this brings
-    /// back the ones that were open, like the Settings window the person is using.
+    /// Shows or hides the Dock icon. macOS puts an app's windows behind the others when its icon leaves the Dock, so this
+    /// brings back the ones that were open, like the Settings window the person is using.
     @MainActor func apply() {
         let policy: NSApplication.ActivationPolicy = isInDock ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
@@ -185,11 +185,20 @@ extension AppPlace {
         let open = NSApp.orderedWindows.filter { $0.isVisible && $0.styleMask.contains(.titled) }
         NSApp.setActivationPolicy(policy)
         guard wasActive else { return }
-        // On the next turn, because macOS puts them away after this one.
-        DispatchQueue.main.async {
-            NSApp.activate()
-            for window in open.reversed() { window.orderFrontRegardless() }
-            open.first?.makeKey()
+        Task {
+            if !isInDock {
+                // Wyskr stops being the app in front a moment after its icon goes, and its windows go behind then. Bringing
+                // them back any sooner gets undone.
+                for _ in 0..<50 where NSApp.isActive { try? await Task.sleep(for: .milliseconds(20)) }
+            }
+            // Twice at most, because macOS can turn down the first try while it's still changing over.
+            for _ in 0..<2 {
+                NSApp.activate()
+                for window in open.reversed() { window.orderFrontRegardless() }
+                open.first?.makeKey()
+                try? await Task.sleep(for: .milliseconds(250))
+                if NSApp.isActive { break }
+            }
         }
     }
 }

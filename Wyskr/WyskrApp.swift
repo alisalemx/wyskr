@@ -6,39 +6,21 @@ import WyskrCore
 struct WyskrApp: App {
     static let windowID = "main"
 
-    @State private var settings: AppSettings
-    @State private var store: ProjectStore
-    @State private var servers: ServerMonitor
-    @State private var git: GitMonitor
-    @State private var runner: ServerRunner
+    @State private var model: AppModel
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     init() {
-        let settings = AppSettings()
-        _settings = State(initialValue: settings)
-        _git = State(initialValue: GitMonitor(settings: settings))
-        let store = ProjectStore()
-        _store = State(initialValue: store)
-        let servers = ServerMonitor(store: store)
-        _servers = State(initialValue: servers)
-        let runner = ServerRunner(monitor: servers)
-        _runner = State(initialValue: runner)
-        delegate.runner = runner
-        delegate.settings = settings
-        delegate.store = store
+        let model = AppModel()
+        _model = State(initialValue: model)
+        delegate.model = model
     }
 
     var body: some Scene {
         Window("Wyskr", id: Self.windowID) {
-            MainWindow()
-                .environment(settings)
-                .environment(store)
-                .environment(git)
-                .environment(servers)
-                .environment(runner)
+            model.window
         }
         .defaultSize(width: 900, height: 620)
-        .onChange(of: settings.place) { settings.place.apply() }
+        .onChange(of: model.settings.place) { model.settings.place.apply() }
         .commands {
             CommandGroup(replacing: .appInfo) { AboutButton() }
         }
@@ -54,31 +36,23 @@ struct WyskrApp: App {
             .commandsRemoved()
 
         Settings {
-            SettingsView().environment(settings).environment(git).environment(store)
+            model.settingsWindow
         }
 
-        MenuBarExtra(isInserted: Binding { settings.place.isInMenuBar } set: { settings.place = settings.place.withMenuBarIcon($0) }) {
-            MenuBarPanel()
-                .environment(settings)
-                .environment(store)
-                .environment(git)
-                .environment(servers)
-                .environment(runner)
+        MenuBarExtra(isInserted: Binding { model.settings.place.isInMenuBar } set: { model.settings.place = model.settings.place.withMenuBarIcon($0) }) {
+            model.panel
         } label: {
-            MenuBarIcon()
-                .environment(servers)
+            model.menuBarIcon
         }
         .menuBarExtraStyle(.window)
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var runner: ServerRunner?
-    var settings: AppSettings?
-    var store: ProjectStore?
+    var model: AppModel?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        settings?.place.apply()
+        model?.settings.place.apply()
     }
 
     /// Opening at login is quiet. The window stays closed until the person asks for it.
@@ -92,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Folders dropped on the Dock icon. It takes them all at once, so there's one message about them.
     func application(_ application: NSApplication, open urls: [URL]) {
         let folders = urls.filter(ProjectStore.canAdd)
-        guard let store, !folders.isEmpty else { return }
+        guard let store = model?.store, !folders.isEmpty else { return }
         FolderChooser.add(folders, to: store)
     }
 
@@ -101,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Stops the servers Wyskr started before it quits, because their output has nowhere to go after that.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let runner, runner.isRunningAny else { return .terminateNow }
+        guard let runner = model?.runner, runner.isRunningAny else { return .terminateNow }
         Task {
             await runner.stopAll()
             sender.reply(toApplicationShouldTerminate: true)
