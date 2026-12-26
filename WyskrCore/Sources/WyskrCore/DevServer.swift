@@ -37,25 +37,30 @@ extension DevServer {
     /// The innermost project that holds the folder, so a project inside another one gets its own servers.
     static func project(for folder: String, in projects: [Project]) -> Project? {
         projects
-            .filter { folder == $0.path || folder.hasPrefix($0.path.hasSuffix("/") ? $0.path : $0.path + "/") }
+            .filter { $0.contains(folder) }
             .max { $0.path.utf8.count < $1.path.utf8.count }
     }
 
     static func match(_ listeners: [Listener], to projects: [Project]) -> [Project.ID: [DevServer]] {
-        var found: [Project.ID: [Listener]] = [:]
+        var found: [Project: [Listener]] = [:]
         for listener in listeners {
             guard let project = project(for: listener.folder, in: projects) else { continue }
-            found[project.id, default: []].append(listener)
+            found[project, default: []].append(listener)
         }
-        return found.mapValues { servers(from: $0) }
+        // Projects with nothing but tools have no servers.
+        return found.reduce(into: [:]) { result, entry in
+            let servers = servers(from: entry.value, in: entry.key)
+            if !servers.isEmpty { result[entry.key.id] = servers }
+        }
     }
 
-    private static func servers(from listeners: [Listener]) -> [DevServer] {
+    private static func servers(from listeners: [Listener], in project: Project) -> [DevServer] {
         let byPID = Dictionary(listeners.map { ($0.id.pid, $0) }) { first, _ in first }
         // Tools like Wrangler open extra ports for their own parts. Programs started together share a process group.
         let groupsWithMainPort = Set(listeners.filter { $0.sockets.contains { !$0.isHelper } }.map(\.group))
 
         return listeners.compactMap { listener in
+            if listener.isTool(in: project) { return nil }
             let inherited = Set(byPID[listener.parent]?.sockets.map(\.handle) ?? [])
             let addresses = listener.sockets
                 .filter { !inherited.contains($0.handle) }
@@ -64,7 +69,7 @@ extension DevServer {
             guard !addresses.isEmpty else { return nil }
             return DevServer(
                 id: listener.id,
-                program: listener.program,
+                program: listener.program.name,
                 folder: listener.folder,
                 addresses: Set(addresses).sorted { ($0.port, $0.host) < ($1.port, $1.host) }
             )

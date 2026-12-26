@@ -14,7 +14,9 @@ struct Listener {
     let id: DevServer.ID
     let parent: Int32
     let group: UInt32
-    let program: String
+    let program: Program
+    /// The program that leads its process group, like the terminal command or the app that started it.
+    let leader: Program?
     let folder: String
     let sockets: [Socket]
 }
@@ -31,7 +33,8 @@ extension Listener {
                 id: info.id,
                 parent: info.parent,
                 group: info.group,
-                program: program(of: pid) ?? "Unknown program",
+                program: Program(of: pid),
+                leader: info.group == UInt32(pid) ? nil : Program(of: pid_t(info.group)),
                 folder: folder,
                 sockets: sockets
             )
@@ -44,13 +47,6 @@ extension Listener {
         guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
         let path = withUnsafeBytes(of: &info.pvi_cdir.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         return path.isEmpty ? nil : path
-    }
-
-    private static func program(of pid: pid_t) -> String? {
-        var buffer = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
-        guard length > 0 else { return nil }
-        return String(decoding: buffer.prefix(Int(length)), as: UTF8.self).split(separator: "/").last.map(String.init)
     }
 
     private static func sockets(of pid: pid_t) -> [Socket] {

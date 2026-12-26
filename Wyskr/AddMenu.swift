@@ -5,11 +5,12 @@ import WyskrCore
 struct AddMenu: View {
     @Environment(ProjectStore.self) private var store
     @Environment(\.ask) private var ask
+    @Environment(\.closePanel) private var closePanel
 
     var body: some View {
         Menu("Add Projects", systemImage: "plus") {
-            Button("Add Project…") { FolderChooser.addProjects(to: store) }
-            Button("Add Parent Folder…") { FolderChooser.addParentFolder(to: store) }
+            Button("Add Project…") { closePanel?(); FolderChooser.addProjects(to: store) }
+            Button("Add Parent Folder…") { closePanel?(); FolderChooser.addParentFolder(to: store) }
 
             if !store.parentFolders.isEmpty {
                 Section("Parent Folders") {

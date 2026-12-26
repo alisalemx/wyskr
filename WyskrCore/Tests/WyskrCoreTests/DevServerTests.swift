@@ -9,10 +9,11 @@ struct DevServerMatchingTests {
 
     private func listener(
         _ pid: Int32, parent: Int32 = 1, group: UInt32 = 1, in folder: String = "/work/site",
+        running program: Program = Program(path: "/opt/homebrew/bin/node", arguments: ["node"]), ledBy leader: Program? = nil,
         _ sockets: (handle: UInt64, port: UInt16)...
     ) -> Listener {
         Listener(
-            id: .init(pid: pid, started: 0), parent: parent, group: group, program: "node", folder: folder,
+            id: .init(pid: pid, started: 0), parent: parent, group: group, program: program, leader: leader, folder: folder,
             sockets: sockets.map { .init(handle: $0.handle, address: ServerAddress(host: "localhost", port: $0.port)) }
         )
     }
@@ -58,6 +59,44 @@ struct DevServerMatchingTests {
     @Test func showsARandomPortWhenItIsTheOnlyOne() {
         #expect(addresses([listener(10, group: 5, (1, 54681)), listener(11, group: 6, (2, 3000))])
             == [["localhost:3000"], ["localhost:54681"]])
+    }
+
+    @Test(arguments: [
+        Program(path: "/Users/me/Library/claude.app/Contents/MacOS/claude", arguments: ["/Users/me/Library/claude.app/Contents/MacOS/claude"]),
+        Program(path: "/Users/me/.local/share/claude/versions/2.1.0", arguments: ["claude", "--resume"]),
+        Program(path: "/opt/homebrew/bin/node", arguments: ["node", "/opt/homebrew/bin/gemini"]),
+        Program(path: "/opt/homebrew/bin/node", arguments: ["node", "/opt/homebrew/lib/node_modules/@openai/codex/bin/codex.js"]),
+    ])
+    func leavesOutCodingAgentsOnAnyPort(agent: Program) {
+        #expect(DevServer.match([listener(10, running: agent, (1, 56254)), listener(11, running: agent, (2, 4096))], to: [site]).isEmpty)
+    }
+
+    @Test func leavesOutAnAppAndTheHelpersItRuns() {
+        let editor = Program(path: "/Applications/Editor.app/Contents/MacOS/Editor", arguments: [])
+        #expect(addresses([listener(10, running: editor, (1, 56254)), listener(11, ledBy: editor, (2, 56255))]).isEmpty)
+        // A port somebody chose is most likely a server.
+        #expect(addresses([listener(11, ledBy: editor, (2, 3000))]) == [["localhost:3000"]])
+    }
+
+    @Test func showsAServerThatAnAgentStarted() {
+        let agent = Program(path: "/opt/homebrew/bin/claude", arguments: ["claude"])
+        let shell = Program(path: "/bin/zsh", arguments: ["/bin/zsh", "-c", "npm run dev"])
+        #expect(addresses([
+            listener(10, group: 10, running: agent, (1, 56254)),
+            listener(11, parent: 10, group: 11, ledBy: shell, (2, 5173)),
+            listener(12, parent: 10, group: 12, ledBy: shell, (3, 56300)),
+        ]) == [["localhost:5173"], ["localhost:56300"]])
+    }
+
+    @Test(arguments: [
+        Program(path: "/work/site/bin/claude", arguments: ["bin/claude"]),
+        Program(path: "/opt/homebrew/bin/node", arguments: ["node", "/work/site/gemini.js"]),
+        Program(path: "/opt/homebrew/bin/node", arguments: ["node", "server.js", "claude"]),
+        Program(path: "/work/site/dist/Site.app/Contents/MacOS/Site", arguments: []),
+        Program(path: "/Library/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python", arguments: ["python3", "-m", "http.server", "0"]),
+    ])
+    func showsServersThatOnlyLookLikeTools(server: Program) {
+        #expect(addresses([listener(10, running: server, (1, 56254))]) == [["localhost:56254"]])
     }
 
     @Test func writesAnIPv6AddressSoABrowserCanOpenIt() {

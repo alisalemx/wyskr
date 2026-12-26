@@ -27,6 +27,13 @@ enum RunningProcess {
         )
     }
 
+    /// Where the program's file is.
+    static func path(of pid: pid_t) -> String? {
+        var buffer = [UInt8](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        return length > 0 ? String(decoding: buffer.prefix(Int(length)), as: UTF8.self) : nil
+    }
+
     /// The words the program was started with. The same buffer holds its environment, which can contain secrets and is never read.
     static func arguments(of pid: pid_t) -> [String] {
         var name = [CTL_KERN, KERN_PROCARGS2, pid]

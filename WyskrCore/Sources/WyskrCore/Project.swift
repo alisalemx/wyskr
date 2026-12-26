@@ -6,6 +6,11 @@ public protocol Folder: Identifiable, Hashable, Sendable {
 }
 
 extension Folder {
+    /// Whether the path is this folder or something inside it.
+    func contains(_ other: String) -> Bool {
+        other == path || other.hasPrefix(path.hasSuffix("/") ? path : path + "/")
+    }
+
     public var id: String { path }
     public var folder: URL { URL(filePath: path, directoryHint: .isDirectory) }
     public var name: String { folder.lastPathComponent }
