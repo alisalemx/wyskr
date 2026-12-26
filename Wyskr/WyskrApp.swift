@@ -37,6 +37,19 @@ struct WyskrApp: App {
         }
         .defaultSize(width: 900, height: 620)
         .onChange(of: settings.place) { settings.place.apply() }
+        .commands {
+            CommandGroup(replacing: .appInfo) { AboutButton() }
+        }
+
+        // It opens only when asked, and isn't listed in the Window menu.
+        Window("About Wyskr", id: AboutView.windowID) { AboutView() }
+            .windowStyle(.hiddenTitleBar)
+            .windowResizability(.contentSize)
+            .windowBackgroundDragBehavior(.enabled)
+            .defaultPosition(.center)
+            .defaultLaunchBehavior(.suppressed)
+            .restorationBehavior(.disabled)
+            .commandsRemoved()
 
         Settings {
             SettingsView().environment(settings)
