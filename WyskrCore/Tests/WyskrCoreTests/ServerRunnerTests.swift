@@ -45,9 +45,13 @@ final class ServerRunnerTests {
     }
 
     private func startOutside(_ code: String) throws -> Process {
+        try startOutside("node", "-e", code)
+    }
+
+    private func startOutside(_ words: String...) throws -> Process {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/zsh")
-        process.arguments = ["-l", "-i", "-c", "cd \"$1\" && exec node -e \"$2\"", "zsh", project.path, code]
+        process.arguments = ["-l", "-i", "-c", "cd \"$1\" && shift && exec \"$@\"", "zsh", project.path] + words
         process.standardInput = Pipe()
         process.standardOutput = Pipe()
         process.standardError = Pipe()
@@ -146,6 +150,57 @@ final class ServerRunnerTests {
         #expect(runner.activity(of: project) == .running)
     }
 
+    /// The rows' names, with how many servers each running one has.
+    private var rows: [String] {
+        runner.items(in: project).map { item in
+            switch item {
+            case .outside(let run): "\(run.name) \(run.servers.count)"
+            case .choice(let commands): "Start: " + commands.map(\.name).joined(separator: ", ")
+            case .ready, .run: item.name
+            }
+        }
+    }
+
+    @Test func namesAnOutsideServerAfterItsScript() async throws {
+        try write(["dev:api": Self.listen(), "dev:site": Self.listen()])
+        _ = try startOutside("npm", "run", "dev:api")
+        try await waitUntil { !monitor.servers(in: project).isEmpty }
+        #expect(rows == ["dev:api 1", "dev:site"])
+
+        // One that no script started, so either script could be the one that's running.
+        _ = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { monitor.servers(in: project).count == 2 }
+        #expect(rows == ["dev:api 1", "node 1", "Start: dev:site"])
+    }
+
+    @Test func showsAScriptWithSeveralServersOnceAndStopsThemAll() async throws {
+        try write([
+            "dev": "npm run dev:api & npm run dev:site & wait",
+            "dev:api": Self.listen(), "dev:site": Self.listen(),
+        ])
+        let script = try startOutside("npm", "run", "dev")
+        let other = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { monitor.servers(in: project).count == 3 }
+        #expect(rows == ["dev 2", "node 1", "Start: dev:api, dev:site"])
+
+        let run = try #require(runner.outsideRuns(in: project).first { $0.isScript })
+        #expect(run.id.pid == script.processIdentifier)
+        #expect(await runner.stopOutside(run, in: project) == .stopped)
+        #expect(!script.isRunning)
+        #expect(other.isRunning)
+        #expect(monitor.servers(in: project).map(\.id.pid) == [other.processIdentifier])
+        #expect(await runner.stopOutside(run, in: project) == .changed)
+    }
+
+    @Test func doesNotNameAServerAfterTheWrongFoldersScript() async throws {
+        try write(["dev": Self.listen()], extra: ["name": "root", "workspaces": ["web"]])
+        try write(["dev": Self.listen()], extra: ["name": "web"], in: "web")
+        // npm shows up as "npm run dev" in the project's folder, but this is the script in "web".
+        _ = try startOutside("npm", "run", "dev", "-w", "web")
+        try await waitUntil { !monitor.servers(in: project).isEmpty }
+        #expect(rows == ["node 1", "Start: dev, web"])
+    }
+
     @Test func showsAllServersThatOneCommandStarts() async throws {
         try write(["dev": Self.listen(then: "require('net').createServer().listen(0,'127.0.0.1')") + " & " + Self.listen()])
         let run = try startApproved()
@@ -211,7 +266,7 @@ final class ServerRunnerTests {
         let server = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
         let other = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
         try await waitUntil { runner.outsideServers(in: project).count == 2 }
-        let shown = try #require(runner.outsideServers(in: project).first { $0.id.pid == server.processIdentifier })
+        let shown = try #require(runner.outsideRuns(in: project).first { $0.id.pid == server.processIdentifier })
 
         #expect(await runner.stopOutside(shown, in: project) == .stopped)
         #expect(!server.isRunning)
@@ -223,7 +278,7 @@ final class ServerRunnerTests {
     @Test func neverForcesAnOutsideServer() async throws {
         let server = try startOutside("process.on('SIGTERM',()=>{});require('net').createServer().listen(0,'127.0.0.1')")
         try await waitUntil { !runner.outsideServers(in: project).isEmpty }
-        let shown = try #require(runner.outsideServers(in: project).first)
+        let shown = try #require(runner.outsideRuns(in: project).first)
         #expect(await runner.stopOutside(shown, in: project) == .stillRunning)
         #expect(server.isRunning)
         kill(server.processIdentifier, SIGKILL)

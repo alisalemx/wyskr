@@ -12,7 +12,7 @@ The system typeface and Apple's text styles.
 
 ## Layout and components
 
-Both group projects the same way: **Closed by itself**, because that needs attention first, then **Running**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place.
+Both group projects the same way: **Closed by itself**, because that needs attention first, then **Running**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place, except the ones that fold into **Start…**.
 
 - **Menu bar panel:** for a quick look and for starting or stopping a server. It follows the Mac's own Wi-Fi menu: the system's material behind it, a bold title row, grey section headings, dividers between sections, round icons, and plain menu items at the end.
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
@@ -31,6 +31,8 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.
 - **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel. On a selected row filled with the accent colour, the icon turns white, because red is hard to see there.
 - **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address ends at the right edge, in line with the dividers in the panel, and the button for output sits just before it.
+  - A server started outside Wyskr takes its script's place in the list when Wyskr knows the script. One with several addresses lists them under each other in the same row. (December 26, 2026)
+  - **Start…** is one row at the end that opens a menu of the scripts that aren't running, with a small arrow that sets it apart from a server. It appears while something from outside Wyskr is running and there are several such scripts, or Wyskr can't tell which script that server came from. A play button for each would look like more servers, and could start a second copy of one that's already running.
 - **Sync marks:** every Git project has a mark at the right edge, in the panel and the window's list, so nobody has to open a project to see whether it's synced. The shape says as much as the colour, for people who can't tell the colours apart. (December 26, 2026)
   - **Synced:** a plain green tick, so it stays quiet. It uses GitHub's own green, `#1A7F37` in light mode and `#3FB950` in dark, and turns white on a selected row.
   - **Something to do:** a yellow circle with a pencil for uncommitted changes, an arrow for commits to push or pull, or a crossed-out cloud for no remote branch. A project with changes and something else to do has two.
@@ -86,3 +88,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Make the menu bar panel look like the Mac's own Wi-Fi menu, with dividers. (December 26, 2026, on that layout)
 - Leave no empty space at the end of a server row. Its address lines up with everything else on the right edge. (December 26, 2026, on the panel)
 - Show at a glance what's synced and what isn't, without opening a project. Use yellow for something to do and green for synced. (December 26, 2026, on the panel and the window's list)
+- Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)

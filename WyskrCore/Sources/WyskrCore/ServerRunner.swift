@@ -49,13 +49,26 @@ public final class ServerRunner {
         return monitor.servers(in: project).filter { !own.contains($0.id) }
     }
 
+    /// The same servers as rows, with the ones that one script started together.
+    public func outsideRuns(in project: Project) -> [OutsideRun] {
+        var runs: [OutsideRun] = []
+        for server in outsideServers(in: project) {
+            if let script = server.script, let index = runs.firstIndex(where: { $0.script == script }) {
+                runs[index].servers.append(server)
+            } else {
+                runs.append(OutsideRun(script: server.script, servers: [server]))
+            }
+        }
+        return runs
+    }
+
     /// The servers in a run, which can be several when one command starts them together.
     public func servers(in run: ServerRun) -> [DevServer] {
         monitor.servers(in: run.project).filter { run.members.contains($0.id) }
     }
 
-    public func isClosing(_ server: DevServer) -> Bool {
-        closing.contains(server.id)
+    public func isClosing(_ run: OutsideRun) -> Bool {
+        run.servers.contains { closing.contains($0.id) }
     }
 
     // MARK: Starting
@@ -129,15 +142,17 @@ public final class ServerRunner {
         if run.hasEnded, runs[run.command.id] === run { runs[run.command.id] = nil }
     }
 
-    /// Stops a server from outside Wyskr. Call it only after the person said yes to this exact server.
-    public func stopOutside(_ server: DevServer, in project: Project) async -> StopResult {
-        guard closing.insert(server.id).inserted else { return .changed }
-        defer { closing.remove(server.id) }
+    /// Stops what was started outside Wyskr. Call it only after the person said yes to exactly this.
+    public func stopOutside(_ run: OutsideRun, in project: Project) async -> StopResult {
+        guard !isClosing(run) else { return .changed }
+        let ids = Set(run.servers.map(\.id))
+        closing.formUnion(ids)
+        defer { closing.subtract(ids) }
         // The person may have taken a while to answer, so look again right before stopping it.
         await monitor.look()
-        guard monitor.servers(in: project).contains(server) else { return .changed }
+        guard outsideRuns(in: project).contains(run) else { return .changed }
         // Never forced, because closing it suddenly could lose work.
-        let stopped = await RunningProcess.stop([Self.launcher(of: server.id, in: project)], force: false)
+        let stopped = await RunningProcess.stop([run.script?.id ?? Self.launcher(of: run.id, in: project)], force: false)
         await monitor.look()
         return stopped ? .stopped : .stillRunning
     }
