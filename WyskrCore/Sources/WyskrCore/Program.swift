@@ -28,7 +28,7 @@ struct Program {
             && (path.contains(".app/Contents/MacOS/") || path.contains(".app/Contents/Helpers/"))
     }
 
-    private static func name(_ path: String) -> String? {
+    static func name(_ path: String) -> String? {
         path.split(separator: "/").last.map(String.init)
     }
 }

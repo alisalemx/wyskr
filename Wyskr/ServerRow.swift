@@ -32,6 +32,41 @@ struct StartButton: View {
     }
 }
 
+/// One row for the scripts that aren't running, which opens a menu to pick one.
+struct StartMenu: View {
+    let commands: [StartCommand]
+    let project: Project
+
+    @Environment(ServerRunner.self) private var runner
+    @Environment(\.ask) private var ask
+
+    var body: some View {
+        Menu {
+            ForEach(commands) { command in
+                Button(command.name) { ask.start(command.id, in: project, with: runner) }
+            }
+        } label: {
+            HStack(spacing: 8) {
+                RoundIcon(systemName: "play.fill")
+                Text("Start…")
+                // Tells it apart from a row that starts a server straight away.
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, -3)
+            }
+            .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(minHeight: 26)
+        .help("Start another server")
+        .accessibilityLabel("Start another server in \(project.name)")
+    }
+}
+
 /// One of a project's servers: a round button that starts or stops it, its name, and its address.
 struct ServerRow: View {
     let item: ServerItem
@@ -44,6 +79,14 @@ struct ServerRow: View {
     @Environment(\.ask) private var ask
 
     var body: some View {
+        if case .choice(let commands) = item {
+            StartMenu(commands: commands, project: project)
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 8) {
             button
             Text(item.name)
@@ -64,8 +107,10 @@ struct ServerRow: View {
             StartButton(command: run.command, project: project)
         case .run(let run):
             stopButton(disabled: run.state == .stopping) { Task { await runner.stop(run) } }
-        case .outside(let server):
-            stopButton(disabled: runner.isClosing(server)) { ask(.stop(server, project)) }
+        case .outside(let run):
+            stopButton(disabled: runner.isClosing(run)) { ask(.stop(run, project)) }
+        case .choice:
+            EmptyView()
         }
     }
 
@@ -79,10 +124,10 @@ struct ServerRow: View {
 
     @ViewBuilder private var status: some View {
         switch item {
-        case .ready:
+        case .ready, .choice:
             EmptyView()
-        case .outside(let server):
-            if runner.isClosing(server) { waiting("Stopping…") } else { ServerAddresses(servers: [server]) }
+        case .outside(let run):
+            if runner.isClosing(run) { waiting("Stopping…") } else { ServerAddresses(servers: run.servers) }
         case .run(let run):
             switch run.state {
             case .ended:

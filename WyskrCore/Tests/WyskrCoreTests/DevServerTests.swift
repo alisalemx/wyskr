@@ -10,11 +10,13 @@ struct DevServerMatchingTests {
     private func listener(
         _ pid: Int32, parent: Int32 = 1, group: UInt32 = 1, in folder: String = "/work/site",
         running program: Program = Program(path: "/opt/homebrew/bin/node", arguments: ["node"]), ledBy leader: Program? = nil,
+        startedBy ancestors: [Listener.Ancestor] = [],
         _ sockets: (handle: UInt64, port: UInt16)...
     ) -> Listener {
         Listener(
             id: .init(pid: pid, started: 0), parent: parent, group: group, program: program, leader: leader, folder: folder,
-            sockets: sockets.map { .init(handle: $0.handle, address: ServerAddress(host: "localhost", port: $0.port)) }
+            sockets: sockets.map { .init(handle: $0.handle, address: ServerAddress(host: "localhost", port: $0.port)) },
+            ancestors: ancestors
         )
     }
 
@@ -97,6 +99,62 @@ struct DevServerMatchingTests {
     ])
     func showsServersThatOnlyLookLikeTools(server: Program) {
         #expect(addresses([listener(10, running: server, (1, 56254))]) == [["localhost:56254"]])
+    }
+
+    private let commands = [
+        ("/work/site", "dev", "node both.js"), ("/work/site", "dev:api", "mkdir -p out && wrangler dev"),
+        ("/work/site/web", "dev", "cd . && vite"),
+    ].map { folder, script, text in
+        StartCommand(id: .init(folder: folder, script: script), name: "\(folder) \(script)", line: "npm run \(script)", scripts: [.init(name: script, text: text)])
+    }
+
+    /// The name of the script that a server is matched with, given what started it, the closest one first.
+    private func script(in folder: String = "/work/site", startedBy chain: (arguments: [String], folder: String)...) -> String? {
+        let ancestors = chain.enumerated().map { index, program in
+            Listener.Ancestor(
+                id: .init(pid: Int32(100 + index), started: 0),
+                program: Program(path: "/bin/" + (program.arguments[0].split(separator: "/").last ?? ""), arguments: program.arguments),
+                folder: program.folder
+            )
+        }
+        return listener(10, in: folder, startedBy: ancestors, (1, 3000)).script(from: commands, in: site)?.command.name
+    }
+
+    @Test(arguments: [
+        ["npm run dev --port 4340", "", ""], ["node", "/opt/homebrew/bin/npm", "run", "dev"], ["node", "/opt/homebrew/bin/pnpm", "dev"],
+        ["node", "/work/site/.yarn/releases/yarn-4.1.0.cjs", "dev"], ["/opt/homebrew/bin/bun", "run", "dev"],
+    ])
+    func namesTheScriptAPackageManagerRuns(arguments: [String]) {
+        #expect(script(startedBy: (arguments, "/work/site")) == "/work/site dev")
+    }
+
+    @Test(arguments: [
+        ["npm exec dev"], ["npm install dev"], ["npm", "dev"], ["npm run build"], ["node", "dev"], ["pnpm", "--filter", "web", "dev"],
+        ["vim", "npm run dev"], ["npm", "run"], [""], ["zsh", "-c", "npm run dev"],
+    ])
+    func namesNothingForOtherCommands(arguments: [String]) {
+        #expect(script(startedBy: (arguments, "/work/site")) == nil)
+    }
+
+    @Test func namesTheFirstScriptWhenOneRunsAnother() {
+        #expect(script(startedBy: (["npm run dev:api"], "/work/site"), (["node", "both.js"], "/work/site"), (["npm run dev"], "/work/site"))
+            == "/work/site dev")
+    }
+
+    @Test func doesNotLookPastAnAgentOrAnApp() {
+        #expect(script(startedBy: (["/opt/homebrew/bin/claude"], "/work/site"), (["npm run dev"], "/work/site")) == nil)
+    }
+
+    @Test func needsTheFoldersToAgree() {
+        // `npm run dev -w web`, seen from the project's folder.
+        #expect(script(in: "/work/site/web", startedBy: (["npm run dev"], "/work/site")) == nil)
+        #expect(script(startedBy: (["npm run dev"], "/elsewhere")) == nil)
+        // What the shell was given settles it, also after the script changed folder.
+        #expect(script(in: "/work/site/web", startedBy: (["sh", "-c", "cd . && vite --open"], "/work/site/web"), (["npm run dev"], "/work/site"))
+            == "/work/site/web dev")
+        #expect(script(startedBy: (["sh", "-c", "mkdir -p out && wrangler dev"], "/work/site/out"), (["npm run dev:api"], "/work/site"))
+            == "/work/site dev:api")
+        #expect(script(startedBy: (["sh", "-c", "an older version of it"], "/work/site"), (["npm run dev"], "/work/site")) == nil)
     }
 
     @Test func writesAnIPv6AddressSoABrowserCanOpenIt() {

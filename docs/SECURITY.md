@@ -26,6 +26,7 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 - **A server starts or stops only when the person asks.** Nothing found in a project's files runs by itself.
 - **The person approves a server's command before its first start.** Wyskr shows the command and the project scripts it runs, once for each server, and asks again if any of that changes. A yes for one server doesn't cover another in the same project. It can't tell whether the project's code is safe.
 - **Stopping a server Wyskr didn't start needs a confirmation.** [PRODUCT.md](PRODUCT.md) says how.
+- **Commands of running programs are never shown, saved, or logged,** because they can contain passwords or keys. Wyskr reads them to leave out tools and to find which script started a server. It keeps only the script's name, which it already has from the `package.json`. It never uses a program's environment variables.
 - **Server output is never saved to a file,** because it can contain passwords or keys. Wyskr shows recent output while it's open and forgets it on quit, so errors from before then can't be looked up. Quitting Wyskr also stops the servers it started, because their output has nowhere to go.
 - **Outside code stays at a minimum,** because Wyskr runs without the App Sandbox. [AGENTS.md](../AGENTS.md) says why.
 - **Everything else stays on the Mac.** Wyskr has no account, server, or analytics. With the GitHub check on, GitHub gets the names of repos and branches that are already there.

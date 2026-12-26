@@ -31,8 +31,8 @@ public final class ServerMonitor {
         let thisLook = looks
         let projects = store.projects
         let (servers, commands) = await Task.detached(priority: .utility) {
-            (DevServer.running(in: projects),
-             Dictionary(projects.map { ($0.id, StartCommand.all(in: $0)) }) { first, _ in first })
+            let commands = Dictionary(projects.map { ($0.id, StartCommand.all(in: $0)) }) { first, _ in first }
+            return (DevServer.running(in: projects, commands: commands), commands)
         }.value
         // Two looks can overlap, and the older one mustn't replace the newer one.
         guard thisLook > shownLook else { return }

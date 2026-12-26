@@ -26,12 +26,15 @@ The first version is a public release, downloaded from outside the Mac App Store
   - Tools that work in a project's folder aren't servers, even though many open a port for their own use. Wyskr leaves out AI coding agents it knows by name, like Claude Code and Codex, on any port. It also leaves out Mac apps, and helpers that an app or agent runs for itself, when macOS picked their port at random. (December 26, 2026)
   - A server that an agent or editor starts still shows, and so does an app or program built in the project itself. An agent Wyskr doesn't know by name can still show up as a server.
   - Wyskr never connects to a server to learn about it, so an address always opens as `http`, even when the server uses `https`.
+  - A server started outside Wyskr goes by the name of the script that started it, like `dev:api`, when `npm`, `pnpm`, `yarn`, or `bun` ran that script in this project. A script that starts several servers is one server with several addresses. (December 26, 2026)
+    - Wyskr works this out from the programs that started the server. A port, a program's name, or a similar command isn't enough, because a wrong name could make someone stop the wrong server.
+    - When it isn't certain, the server goes by its program's name, like `node`. That includes one started without a script, and some scripts run from another folder, like `npm run dev -w web`.
 - Starting and stopping dev servers
   - A project can have several servers, like a website and an API, and Wyskr lists each one with its own start and stop. (December 25, 2026)
   - It finds them in the `package.json` files in the project's folder and up to two folders inside it. Each script named `dev`, or starting with `dev:`, is a server, and `start` counts when there's no `dev`. A project without one of those can't be started from Wyskr yet.
   - It runs them through the person's own login shell, because that's where tools like nvm set up their paths.
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
-  - Before stopping one it didn't start, it shows the program and its folder and asks. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
+  - Before stopping one it didn't start, it shows the program and its folder and asks. When it knows the script, it stops the script with everything it started, because stopping only one part could leave the rest running or bring it back. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
 - A menu bar panel and a full window
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
   - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.

@@ -4,7 +4,7 @@ import WyskrCore
 /// Something the person has to answer or read before going on.
 enum Question {
     case approve(StartCommand, Project)
-    case stop(DevServer, Project)
+    case stop(OutsideRun, Project)
     case output(ServerRun)
     case problem(title: String, detail: String)
     case removeParentFolder(ParentFolder)
@@ -132,7 +132,7 @@ struct QuestionView: View {
     private var title: String {
         switch question {
         case .approve(let command, let project): "Start \(command.name) in \(project.name)?"
-        case .stop(let server, _): "Stop \(server.program)?"
+        case .stop(let run, let project): run.isScript ? "Stop \(run.name) in \(project.name)?" : "Stop \(run.name)?"
         case .output(let run):
             run.hasEnded ? run.closedText(in: run.project) : "\(run.command.name) in \(run.project.name)"
         case .problem(let title, _): title
@@ -154,16 +154,22 @@ struct QuestionView: View {
                 .foregroundStyle(.secondary)
                 Text("This runs the project’s own code. Wyskr asks again if the command changes.")
             }
-        case .stop(let server, _):
+        case .stop(let run, _):
             VStack(alignment: .leading, spacing: 8) {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 6) {
-                    GridRow {
-                        Text("Folder").foregroundStyle(.secondary)
-                        Text((server.folder as NSString).abbreviatingWithTildeInPath)
+                    if run.isScript {
+                        GridRow {
+                            Text(programs(in: run).count == 1 ? "Program" : "Programs").foregroundStyle(.secondary)
+                            Text(programs(in: run), format: .list(type: .and))
+                        }
                     }
                     GridRow {
-                        Text("Address").foregroundStyle(.secondary)
-                        Text(server.addresses.map(\.text), format: .list(type: .and))
+                        Text("Folder").foregroundStyle(.secondary)
+                        Text((run.folder as NSString).abbreviatingWithTildeInPath)
+                    }
+                    GridRow {
+                        Text(addresses(of: run).count == 1 ? "Address" : "Addresses").foregroundStyle(.secondary)
+                        Text(addresses(of: run), format: .list(type: .and))
                     }
                 }
                 Text("Wyskr didn’t start this one. Stopping it also closes everything it started, and any unsaved work in it is lost.")
@@ -184,10 +190,10 @@ struct QuestionView: View {
             cancel
             Button("Start server") { ask.start(command.id, in: project, with: runner, approving: command) }
                 .keyboardShortcut(.defaultAction)
-        case .stop(let server, let project):
+        case .stop(let run, let project):
             cancel
             // Not the default, so pressing Return can't stop a server by accident.
-            Button("Stop server", role: .destructive) { stop(server, in: project) }
+            Button("Stop server", role: .destructive) { stop(run, in: project) }
         case .output(let run):
             if run.hasEnded {
                 Button("Start server") { ask.start(run.command.id, in: run.project, with: runner) }
@@ -213,15 +219,24 @@ struct QuestionView: View {
         Button("Cancel") { ask(nil) }.keyboardShortcut(.cancelAction)
     }
 
-    private func stop(_ server: DevServer, in project: Project) {
+    /// Each program once, in the order of their addresses.
+    private func programs(in run: OutsideRun) -> [String] {
+        run.servers.map(\.program).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
+    private func addresses(of run: OutsideRun) -> [String] {
+        run.servers.flatMap(\.addresses).map(\.text)
+    }
+
+    private func stop(_ run: OutsideRun, in project: Project) {
         ask(nil)
         Task {
-            switch await runner.stopOutside(server, in: project) {
+            switch await runner.stopOutside(run, in: project) {
             case .stopped: break
             case .changed:
-                ask(.problem(title: "Nothing was stopped", detail: "\(server.program) already closed or changed. Check the list again."))
+                ask(.problem(title: "Nothing was stopped", detail: "\(run.name) already closed or changed. Check the list again."))
             case .stillRunning:
-                ask(.problem(title: "\(server.program) is still running", detail: "It didn’t close when asked. Stop it from where you started it."))
+                ask(.problem(title: "\(run.name) is still running", detail: "It didn’t close when asked. Stop it from where you started it."))
             }
         }
     }

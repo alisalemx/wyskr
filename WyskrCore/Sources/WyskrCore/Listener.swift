@@ -11,6 +11,13 @@ struct Listener {
         var isHelper: Bool { address.port >= 49152 || (9229...9239).contains(address.port) }
     }
 
+    /// A program that started this one, or that started the one that did.
+    struct Ancestor {
+        let id: DevServer.ID
+        let program: Program
+        let folder: String
+    }
+
     let id: DevServer.ID
     let parent: Int32
     let group: UInt32
@@ -19,6 +26,8 @@ struct Listener {
     let leader: Program?
     let folder: String
     let sockets: [Socket]
+    /// The closest one first.
+    let ancestors: [Ancestor]
 }
 
 extension Listener {
@@ -36,9 +45,21 @@ extension Listener {
                 program: Program(of: pid),
                 leader: info.group == UInt32(pid) ? nil : Program(of: pid_t(info.group)),
                 folder: folder,
-                sockets: sockets
+                sockets: sockets,
+                ancestors: ancestors(of: info)
             )
         }
+    }
+
+    /// Ends at the first one that macOS doesn't describe, like the login program behind a terminal.
+    private static func ancestors(of process: RunningProcess.Info) -> [Ancestor] {
+        var ancestors: [Ancestor] = []
+        var next = process.parent
+        while next > 1, let info = RunningProcess.info(of: next), let folder = folder(of: next) {
+            ancestors.append(Ancestor(id: info.id, program: Program(of: next), folder: folder))
+            next = info.parent
+        }
+        return ancestors
     }
 
     private static func folder(of pid: pid_t) -> String? {
