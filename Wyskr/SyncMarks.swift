@@ -78,19 +78,27 @@ private struct MarkIcon: View {
     }
 }
 
-/// The status in one line, with what needs attention darker than the rest. The counts turn into arrows when it's too long.
-struct StatusWords: View {
+/// The line under a project's name in the panel and the window's list. There's always one, so the rows stay the same height.
+struct StatusLine: View {
+    let state: GitState?
+
+    var body: some View {
+        if case .status(let status)? = state { StatusWords(status: status) } else { Text(state?.summary ?? "Reading Git…") }
+    }
+}
+
+/// The status in one line, with what needs attention darker than the rest. It uses the longest wording that fits.
+private struct StatusWords: View {
     let status: GitStatus
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            line(short: false)
-            line(short: true)
+            ForEach(GitStatus.Length.allCases, id: \.self) { line($0) }
         }
     }
 
-    private func line(short: Bool) -> Text {
-        let parts = status.words(short: short).map { Text($0.text).foregroundStyle($0.needsAttention ? .primary : .secondary) }
+    private func line(_ length: GitStatus.Length) -> Text {
+        let parts = status.words(length).map { Text($0.text).foregroundStyle($0.needsAttention ? .primary : .secondary) }
         return parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
     }
 }

@@ -2,6 +2,12 @@ import Foundation
 
 /// The words for a status, kept out of the views so tests can check them.
 extension GitState {
+    /// Everything the line under a project's name can say, for its tooltip, because that line may be shortened.
+    public func fullText(now: Date = .now) -> String {
+        guard case .status(let status) = self else { return summary }
+        return status.words(now: now).map(\.text).joined(separator: " · ")
+    }
+
     /// The branch and its uncommitted changes, or why there's no status.
     public var summary: String {
         switch self {
@@ -53,7 +59,8 @@ extension GitStatus {
 
     /// The same with arrows, for where there's little room.
     public var shortRemoteText: String {
-        guard hasCommits, case .compared(_, let ahead, let behind) = remote, ahead + behind > 0 else { return remoteText }
+        guard hasCommits, case .compared(_, let ahead, let behind) = remote else { return remoteText }
+        if ahead + behind == 0 { return hasNewCommits ? (changes > 0 ? "↓" : "New commits") : remoteText }
         let new = hasNewCommits ? (behind > 0 ? "↓\(behind)+" : "↓") : behind > 0 ? "↓\(behind)" : nil
         return [ahead > 0 ? "↑\(ahead)" : nil, new].compactMap(\.self).joined(separator: " ")
     }
@@ -66,11 +73,21 @@ extension GitStatus {
     /// When the project was last fetched or checked on GitHub, for next to `remoteText`. Nothing when there's no comparison to date.
     public func fetchText(now: Date = .now, short: Bool = false) -> String? {
         guard hasCommits, case .compared = remote else { return nil }
-        guard let lastCompared else { return "last fetch unknown" }
-        // New commits come from the check, so its date goes with them even when another branch was fetched after it.
-        let check = gitHubCheck.flatMap { $0.hasNewCommits || $0.date == lastCompared ? $0.date : nil }
-        let word = (short ? "" : "last ") + (check == nil ? "fetched" : "checked")
-        return "\(word) \(Self.age(of: check ?? lastCompared, now: now, short: short) ?? "just now")"
+        guard let (date, isCheck) = shownComparison else { return "last fetch unknown" }
+        let word = (short ? "" : "last ") + (isCheck ? "checked" : "fetched")
+        return "\(word) \(Self.age(of: date, now: now, short: short) ?? "just now")"
+    }
+
+    /// Only how long ago that was, for where there's no room for more.
+    func fetchAge(now: Date) -> String? {
+        guard hasCommits, case .compared = remote, let date = shownComparison?.date else { return nil }
+        return Self.age(of: date, now: now, short: true) ?? "just now"
+    }
+
+    /// New commits come from the check, so its date goes with them even when another branch was fetched after it.
+    private var shownComparison: (date: Date, isCheck: Bool)? {
+        if let check = gitHubCheck, check.hasNewCommits || check.date == lastCompared { return (check.date, true) }
+        return lastCompared.map { ($0, false) }
     }
 
     /// Like "3 hours ago" or "3h ago". Nothing in the first minute.

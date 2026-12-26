@@ -530,8 +530,8 @@ struct SyncMarkTests {
         return status
     }
 
-    private func words(_ status: GitStatus, short: Bool = false) -> String {
-        status.words(now: now, short: short).map(\.text).joined(separator: " · ")
+    private func words(_ status: GitStatus, _ length: GitStatus.Length = .full) -> String {
+        status.words(now: now, length).map(\.text).joined(separator: " · ")
     }
 
     @Test func aRecentFetchIsNeededToBeSynced() {
@@ -554,7 +554,12 @@ struct SyncMarkTests {
         #expect(status(changes: 5, fetched: 72).marks(now: now) == [.changes])
         #expect(status(ahead: 2, changes: 4).marks(now: now) == [.changes, .ahead])
         #expect(words(status(ahead: 2, changes: 4)) == "4 changes · 2 to push · fetched 2h ago")
-        #expect(words(status(ahead: 2, changes: 4), short: true) == "4 changes · ↑2 · fetched 2h ago")
+        #expect(words(status(ahead: 2, changes: 4), .short) == "4 changes · ↑2 · fetched 2h ago")
+        #expect(words(status(ahead: 2, changes: 4), .shortest) == "4 changes · ↑2 · 2h ago")
+        #expect(words(status(ahead: 1, fetched: 0), .shortest) == "↑1 · just now")
+        #expect(words(status(ahead: 1, fetched: nil), .shortest) == "↑1 · last fetch unknown")
+        #expect(GitState.status(status(ahead: 2, changes: 4)).fullText(now: now) == "4 changes · 2 to push · fetched 2h ago")
+        #expect(GitState.notGit.fullText() == "Not a Git project")
         #expect(status(ahead: 2, changes: 4).words(now: now).map(\.needsAttention) == [true, true, false])
         #expect(status(ahead: 1).headline(now: now) == "1 commit to push")
         #expect(status(ahead: 2, behind: 3, changes: 1).headline(now: now) == "1 change, 2 commits to push, 3 to pull")
@@ -578,10 +583,12 @@ struct SyncMarkTests {
         #expect(checked(status(ahead: 1), new: true).marks(now: now) == [.aheadAndBehind])
         #expect(checked(status(changes: 1), new: true).marks(now: now) == [.changes, .behind])
         #expect(words(checked(status(), new: true)) == "New commits to pull · checked 6m ago")
+        #expect(words(checked(status(), new: true), .short) == "New commits · checked 6m ago")
+        #expect(words(checked(status(changes: 4), new: true), .short) == "4 changes · ↓ · checked 6m ago")
         #expect(words(checked(status(ahead: 1), new: true)) == "1 to push, new commits to pull · checked 6m ago")
         #expect(words(checked(status(behind: 2), new: true)) == "2 to pull, more on GitHub · checked 6m ago")
-        #expect(words(checked(status(ahead: 1, behind: 2), new: true), short: true) == "↑1 ↓2+ · checked 6m ago")
-        #expect(words(checked(status(ahead: 1), new: true), short: true) == "↑1 ↓ · checked 6m ago")
+        #expect(words(checked(status(ahead: 1, behind: 2), new: true), .short) == "↑1 ↓2+ · checked 6m ago")
+        #expect(words(checked(status(ahead: 1), new: true), .short) == "↑1 ↓ · checked 6m ago")
         #expect(checked(status(), new: true).headline(now: now) == "New commits to pull")
         #expect(checked(status(behind: 1, changes: 1), new: true).headline(now: now) == "1 change, 1 commit to pull, more on GitHub")
     }
