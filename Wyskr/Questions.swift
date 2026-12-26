@@ -66,7 +66,13 @@ struct Questions<Content: View>: View {
     let place: Place
     @ViewBuilder let content: Content
 
-    @State private var question: Question?
+    @Environment(ServerRunner.self) private var runner
+    @State private var asked: Question?
+
+    /// Nothing once a closed server's output was cleared or the server started again, which can happen in another place.
+    private var question: Question? {
+        if case .closed(let run) = asked, runner.run(of: run.command.id) !== run { nil } else { asked }
+    }
 
     var body: some View {
         Group {
@@ -74,12 +80,14 @@ struct Questions<Content: View>: View {
             case .panel:
                 if let question { QuestionView(question: question) } else { content }
             case .window:
-                content.sheet(isPresented: Binding { question != nil } set: { if !$0 { question = nil } }) {
+                content.sheet(isPresented: Binding { question != nil } set: { if !$0 { asked = nil } }) {
                     if let question { QuestionView(question: question).frame(width: 400) }
                 }
             }
         }
-        .environment(\.ask, Ask { question = $0 })
+        .environment(\.ask, Ask { asked = $0 })
+        // Forgets it too, because the output can contain passwords or keys.
+        .onChange(of: question == nil) { if question == nil { asked = nil } }
     }
 }
 

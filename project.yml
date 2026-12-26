@@ -36,10 +36,30 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         # A sandboxed app can't read other projects' folders freely or run their dev servers.
         ENABLE_APP_SANDBOX: NO
+  # Opens the screens in windows nobody can see. It leaves out the app itself, because that would open real ones.
+  WyskrTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Wyskr
+        excludes: [WyskrApp.swift, Info.plist, AppIcon.icon]
+      - WyskrTests
+    dependencies:
+      - package: WyskrCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ca.fluffypixel.wyskr.tests
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
 schemes:
   Wyskr:
     build:
       targets:
         Wyskr: all
+        WyskrTests: [test]
+    test:
+      targets: [WyskrTests]
     run:
       config: Debug
