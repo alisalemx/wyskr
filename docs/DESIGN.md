@@ -18,9 +18,9 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
   - "Not running" folds away, like "Other Networks", and Wyskr remembers it.
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
-  - The branch is beside the project's name and is shortened when there's no room.
+  - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
-- **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. The output fills the room that's left, and everything scrolls when there isn't enough.
+- **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, whether it checks GitHub, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
@@ -45,7 +45,7 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - **On a selected row:** the symbol turns white, because its own colour is hard to see there. The yellow mark keeps a pale yellow circle with dark arrows, because a see-through yellow looks green over the teal.
   - Red stays for a server that closed by itself, because having a commit to push is normal.
 - **Status lines:** the line under a project's name has the same words in the panel and the window's list. What there is to do is darker than the rest, so a project that needs attention stands out. (December 26, 2026)
-  - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the whole status. The list is at least 250 points wide, because less than that cuts off the age.
+  - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the full path, the branch, and the whole status. The list is at least 250 points wide, because less than that cuts off the age.
 - **Loading:** grey bars and circles stand in for what Wyskr hasn't read yet, in the same places and row heights as the real content, so nothing moves when it arrives. They only cover a first reading, because a later refresh or GitHub check keeps the real content in place. (December 26, 2026)
   - What Wyskr knows shows right away. It remembers the names of the projects it found last time, so only the first search of a watched folder shows whole rows of placeholders.
   - They stay hidden for the first 0.3 seconds, because loading usually takes less and a flash is worse than a short blank. Then they fade in, and slowly dim and brighten together. With Reduce Motion on, they stay still.

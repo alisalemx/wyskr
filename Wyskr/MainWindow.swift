@@ -133,7 +133,7 @@ private struct SidebarRow: View {
                 // Always two lines, so every row is the same height.
                 VStack(alignment: .leading, spacing: 1) {
                     HStack {
-                        Text(project.name)
+                        Text(project.name).truncationMode(.middle)
                         Spacer(minLength: 0)
                         // Beside the name, so the status keeps the whole line under it.
                         if runner.items(in: project).contains(where: \.hasClosed) {
