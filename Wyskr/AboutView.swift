@@ -27,6 +27,7 @@ struct AboutView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 12)
             Link("View on GitHub", destination: source)
+                .foregroundStyle(Color(.linkTeal))
                 .help(source.absoluteString)
                 .padding(.top, 12)
 
@@ -43,6 +44,7 @@ struct AboutView: View {
                 }
                 .contentShape(.rect)
             }
+            .foregroundStyle(Color(.linkTeal))
             .help(company.absoluteString)
         }
         .padding(.horizontal, 32)
