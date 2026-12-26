@@ -117,6 +117,35 @@ final class ServerRunnerTests {
         await runner.stop(site)
     }
 
+    @Test func listsAServerOnceAndKeepsItsPlace() async throws {
+        try write(["dev:a": Self.listen(), "dev:b": Self.listen(then: "setTimeout(()=>process.exit(3),600)")])
+        await monitor.look()
+        let names = ["dev:a", "dev:b"]
+        let ids = runner.items(in: project).map(\.id)
+        #expect(runner.items(in: project).map(\.name) == names)
+        #expect(runner.activity(of: project) == .idle)
+
+        let first = try startApproved("dev:a"), second = try startApproved("dev:b")
+        #expect(runner.items(in: project).map(\.id) == ids)
+        #expect(runner.activity(of: project) == .running)
+
+        try await waitUntil { second.hasEnded }
+        #expect(runner.activity(of: project) == .running)
+        await runner.stop(first)
+        try await waitUntil { runner.activity(of: project) == .closed }
+        #expect(runner.items(in: project).map(\.id) == ids)
+        runner.dismiss(second)
+        #expect(runner.activity(of: project) == .idle)
+    }
+
+    @Test func showsAProjectsOnlyServerOnceWhenItRunsOutside() async throws {
+        try write(["dev": Self.listen()])
+        _ = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { !monitor.servers(in: project).isEmpty }
+        #expect(runner.items(in: project).map(\.name) == ["node"])
+        #expect(runner.activity(of: project) == .running)
+    }
+
     @Test func showsAllServersThatOneCommandStarts() async throws {
         try write(["dev": Self.listen(then: "require('net').createServer().listen(0,'127.0.0.1')") + " & " + Self.listen()])
         let run = try startApproved()

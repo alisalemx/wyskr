@@ -12,8 +12,19 @@ The system typeface and Apple's text styles.
 
 ## Layout and components
 
-- **Menu bar panel:** for a quick look and for starting or stopping a server. Layout: TBD.
-- **Window:** more room for each project's details. Layout: TBD.
+Both group projects the same way: **Closed by itself**, because that needs attention first, then **Running**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place.
+
+- **Menu bar panel:** for a quick look and for starting or stopping a server. It follows the Mac's own Wi-Fi menu: the system's material behind it, a bold title row, grey section headings, dividers between sections, round icons, and plain menu items at the end.
+  - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
+  - "Not running" folds away, like "Other Networks", and Wyskr remembers it.
+  - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
+  - When the Git status is too long for its line, the ahead and behind counts turn into arrows, and after that the branch name is shortened.
+- **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line only when it has changes or is ahead or behind. The output fills the room that's left, and everything scrolls when there isn't enough.
+- **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address and the button for output are on the right.
+- **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel.
+- **Status lines:** changes and ahead or behind counts are darker than the rest, so a project that needs attention stands out.
+- **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
+- **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
 
 ## Icons
 
@@ -54,3 +65,5 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Make the brand about a cat, shown as a face. (December 25, 2026, choosing the direction)
 - Keep the cat realistic. Big round eyes, a pink nose, and thick whiskers look too cartoonish. (December 25, 2026, on the first drawing)
 - Design the app icon using Liquid Glass. (December 26, 2026, on the first icon in the app)
+- Put running projects first, with a list beside one project's details in the window. (December 26, 2026, choosing between three layouts)
+- Make the menu bar panel look like the Mac's own Wi-Fi menu, with dividers. (December 26, 2026, on that layout)
