@@ -68,17 +68,27 @@ extension GitStatus {
         }
     }
 
+    /// How much of the status fits on its line.
+    public enum Length: CaseIterable, Sendable {
+        case full
+        /// Arrows for what there is to push or pull.
+        case short
+        /// Arrows, and only the age of the last fetch or check.
+        case shortest
+    }
+
     /// The status in a few words, and which of them need attention.
-    public func words(now: Date = .now, short: Bool = false) -> [(text: String, needsAttention: Bool)] {
+    public func words(now: Date = .now, _ length: Length = .full) -> [(text: String, needsAttention: Bool)] {
         let marks = marks(now: now)
         if marks == [.synced], let lastCompared {
             return [("Synced as of \(Self.age(of: lastCompared, now: now, short: true) ?? "now")", false)]
         }
         let isEven = if case .compared(_, 0, 0) = remote { !hasNewCommits } else { false }
+        let fetch = fetchText(now: now, short: true)
         return [
             changes > 0 || (isEven && hasCommits) ? (changesText, changes > 0) : nil,
-            isEven && hasCommits ? nil : (short ? shortRemoteText : remoteText, marks.contains { $0 != .changes && $0.needsAttention }),
-            fetchText(now: now, short: true).map { ($0, false) },
+            isEven && hasCommits ? nil : (length == .full ? remoteText : shortRemoteText, marks.contains { $0 != .changes && $0.needsAttention }),
+            (length == .shortest ? fetchAge(now: now) ?? fetch : fetch).map { ($0, false) },
         ].compactMap(\.self)
     }
 

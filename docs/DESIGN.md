@@ -18,9 +18,9 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
   - "Not running" folds away, like "Other Networks", and Wyskr remembers it.
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
-  - When the Git status is too long for its line, the counts to push and pull turn into arrows. The branch is beside the project's name and is shortened when there's no room.
+  - The branch is beside the project's name and is shortened when there's no room.
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
-- **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line when it needs attention or can't be read. The others say when they were last fetched beside the name. The output fills the room that's left, and everything scrolls when there isn't enough.
+- **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, and whether it checks GitHub. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
@@ -41,7 +41,8 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - **Can't tell:** a soft grey circle with a clock when the last fetch or check is over a day old, or a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch or a check, because Wyskr can't see anything newer.
   - **On a selected row:** the symbol turns white, because its own colour is hard to see there. The yellow mark keeps a pale yellow circle with dark arrows, because a see-through yellow looks green over the teal.
   - Red stays for a server that closed by itself, because having a commit to push is normal.
-- **Status lines:** what there is to do is darker than the rest, so a project that needs attention stands out.
+- **Status lines:** the line under a project's name has the same words in the panel and the window's list. What there is to do is darker than the rest, so a project that needs attention stands out. (December 26, 2026)
+  - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the whole status. The list is at least 250 points wide, because less than that cuts off the age.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
 - **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
@@ -92,4 +93,5 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Show at a glance what's synced and what isn't, without opening a project. (December 26, 2026, on the panel and the window's list)
 - Use green, yellow, and red only for what they normally mean, and grey for the rest. Yellow on everyday work makes it feel like it wants attention. (December 26, 2026, on the sync marks in the app)
 - Use soft circles for every sync mark, even the yellow one. (December 26, 2026, on the grey marks)
+- Make every row in the window's list the same height. (December 26, 2026, on a list that mixed one and two lines)
 - Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)

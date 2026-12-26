@@ -214,10 +214,7 @@ private struct ProjectTitle: View {
                             Text(status.headText).modifier(Quiet()).truncationMode(.middle)
                         }
                     }
-                    Group {
-                        if case .status(let status)? = state { StatusWords(status: status) } else { Text(state?.summary ?? "Reading Git…") }
-                    }
-                    .modifier(Quiet())
+                    StatusLine(state: state).modifier(Quiet())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 SyncMarks(state: state)
@@ -225,7 +222,7 @@ private struct ProjectTitle: View {
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)
-        .help(project.path)
+        .help([project.path, git.state(of: project)?.fullText()].compactMap(\.self).joined(separator: "\n"))
     }
 
     private struct Quiet: ViewModifier {

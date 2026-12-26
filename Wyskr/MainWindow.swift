@@ -36,7 +36,7 @@ struct MainWindow: View {
                 if shown.isEmpty { ContentUnavailableView.search(text: search) }
             }
             .searchable(text: $search, placement: .sidebar)
-            .navigationSplitViewColumnWidth(min: 200, ideal: 250, max: 360)
+            .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
             .toolbar { AddMenu() }
         } detail: {
             if let project = selected {
@@ -89,45 +89,24 @@ private struct SidebarRow: View {
         TimelineView(.everyMinute) { _ in
             let state = git.state(of: project)
             HStack(spacing: 6) {
-                title(state).frame(maxWidth: .infinity, alignment: .leading)
-                if runner.items(in: project).contains(where: \.hasClosed) {
-                    ClosedLabel("Closed").font(.subheadline).fixedSize()
+                // Always two lines, so every row is the same height.
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack {
+                        Text(project.name)
+                        Spacer(minLength: 0)
+                        // Beside the name, so the status keeps the whole line under it.
+                        if runner.items(in: project).contains(where: \.hasClosed) {
+                            ClosedLabel("Closed").font(.subheadline).fixedSize()
+                        }
+                    }
+                    StatusLine(state: state).font(.subheadline).foregroundStyle(.secondary)
                 }
                 SyncMarks(state: state, size: 16)
             }
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)
-        .help(project.path)
-    }
-
-    /// Two lines when the project needs attention. The others say when they were last fetched beside the name, if it fits.
-    @ViewBuilder private func title(_ state: GitState?) -> some View {
-        switch state {
-        case .status(let status)? where status.marks().contains(where: \.needsAttention):
-            twoLines { StatusWords(status: status) }
-        case .status(let status)?:
-            let text = status.fetchText(short: true) ?? status.remoteText
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text(project.name)
-                    Spacer(minLength: 8)
-                    Text(text).font(.subheadline).foregroundStyle(.secondary)
-                }
-                twoLines { Text(text) }
-            }
-        case .notGit?, nil:
-            Text(project.name)
-        case let state?:
-            twoLines { Text(state.summary) }
-        }
-    }
-
-    private func twoLines(@ViewBuilder _ second: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(project.name)
-            second().font(.subheadline).foregroundStyle(.secondary)
-        }
+        .help([project.path, git.state(of: project)?.fullText()].compactMap(\.self).joined(separator: "\n"))
     }
 }
 
