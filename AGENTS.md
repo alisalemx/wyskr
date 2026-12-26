@@ -11,11 +11,12 @@ Wyskr is a Mac app that shows the Git status of your projects and which dev serv
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Who it's for, what's in scope, and the product principles. Read it before deciding what to build. |
 | [docs/DESIGN.md](docs/DESIGN.md) | How it looks and why, and Ali's feedback as rules. Read it before designing anything. |
 | [docs/SECURITY.md](docs/SECURITY.md) | What needs protecting and how. Read it before a choice about access, data, keys, or publishing. The risks are kept privately, so ask Ali before a choice that depends on one. |
+| [docs/RELEASING.md](docs/RELEASING.md) | What the version numbers mean and how a release is made. Read it before changing the version or anything about releases. |
 | `Wyskr/` | The app's screens, in Swift and SwiftUI. |
 | `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. `GitHub` is the only place that goes online, and only when its setting is on. |
 | `docs/pictures/` | The README's pictures, and `draw.sh`, which draws them from the app's own views with made-up projects. The README shows the dark ones to everyone, because Ali prefers them. Run it after a change to how the window or the panel looks, and check that nothing private is in them before committing. It needs npm and never opens a window anyone can see. |
 | `project.yml` | The source of the Xcode project. XcodeGen makes `Wyskr.xcodeproj` from it, and Git ignores that file so parallel branches don't conflict over it. |
-| `.agents/skills/` | The project's own skills. Use `verify` to check that a change works, and `explainer` when Ali asks how something here works or wants it explained to someone else. `.claude/skills` links here for Claude Code. |
+| `.agents/skills/` | The project's own skills. Use `verify` to check that a change works, `release` when Ali asks for a release, and `explainer` when Ali asks how something here works or wants it explained to someone else. `.claude/skills` links here for Claude Code. |
 
 ## Run it
 
@@ -26,7 +27,7 @@ It needs Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - **Test:** `swift test --package-path WyskrCore`. It doesn't open the app or need `xcodegen`.
 - **Run `xcodegen` again** in a new worktree, and after changing `project.yml` or adding, moving, or deleting a file in `Wyskr/`.
 
-The build is signed for the Mac that made it, so it needs no Apple account. A release will need Apple's paid developer membership.
+The build needs no Apple account. A release is made with the `release` skill, and [RELEASING.md](docs/RELEASING.md) says how it's signed. The first one also puts the download section, which waits in the skill's `first-release/` folder, in the README.
 
 ## Tasks
 
