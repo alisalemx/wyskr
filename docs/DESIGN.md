@@ -17,7 +17,7 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Grouping by Git status:** the headings are **Closed by itself**, **Pinned**, **Uncommitted changes**, **Commits to push or pull**, **No remote branch**, **Can't tell if synced**, **Synced**, and **Not a Git project**, without the ones that have no projects. What there is to do comes first. (December 26, 2026)
   - A project's first sync mark decides its heading, so one with changes and commits to push is under Uncommitted changes.
   - A closed server still goes to the top, because it needs attention first, and pinned projects are next, because a pin means "near the top" in either grouping.
-  - Running projects come first under their heading. In the panel they show their servers as always, and in the window's list they say "Running" beside the name, because no heading says it there. When one of a project's servers closed, "Closed" takes that place.
+  - Running projects come first under their heading. In the panel they show their servers as always, and in the window's list they say "Running" beside the name, with a dot in the accent colour, because no heading says it there. When one of a project's servers closed, "Closed" takes that place.
   - In the panel, the headings with nothing to do fold away like "Not running", and Wyskr remembers each one. A project that's running stays when its heading folds, so its servers can still be stopped, and the heading says how many are hidden.
   - Projects keep their places while the pointer is over the list, and only their marks and words change, because a GitHub check or a saved file could otherwise move a row away from a click. They move when the pointer leaves. Pinning is the exception, because the person asked for that move.
   - Everything waits under one heading until every project was read once, so projects don't move from heading to heading while Wyskr loads.
@@ -71,6 +71,7 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Adding projects:** **+** opens the folder dialog right away, because Wyskr works out what was picked, as [PRODUCT.md](PRODUCT.md) says. (December 26, 2026)
   - A message says how many projects were added, or that there were none, and offers what's left to choose. It's a Mac alert, because the panel is closed by then.
   - There's no message when every folder picked was a new project itself, because the list already shows it.
+  - Dropping folders on the window or the Dock icon does the same as **+**. While folders are over the window, an accent outline and a label like "Add “driftwood”" show that it takes them. Nothing shows for a file, because the window doesn't take one. The panel doesn't take drops, because it closes when you click in Finder. (December 26, 2026)
 - **Removing a project:** Control-click it. One found in a watched folder says which folder and offers to remove that, with a question that says how many projects leave the list. Settings lists every watched folder with the same way to remove it, because one with no projects has nothing to Control-click. (December 26, 2026)
 
 ## Icons

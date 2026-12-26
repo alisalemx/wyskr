@@ -17,6 +17,7 @@ The first version is a public release, downloaded from outside the Mac App Store
   - **A folder with no projects** isn't added, but the person can add it anyway, for a project that uses neither Git nor a `package.json`.
   - **A folder that's already covered** isn't added twice, and several folders can be picked at once.
   - **A very big folder** is searched for up to 5 seconds or 20,000 folders. Wyskr adds what it found and says it stopped. From the home folder it skips personal folders, like Desktop and Documents, because opening them makes macOS ask for permission one after another.
+  - **Dropping folders** on the window or the Dock icon does the same as picking them. Files are left out. macOS also lists Wyskr under **Open With** for a folder in Finder, because an app has to say it opens folders before the Dock lets it take one. (December 26, 2026)
   - Searching only reads the names of files and folders. It never runs anything, and never follows a link inside the picked folder.
 - The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.

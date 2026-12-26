@@ -41,10 +41,15 @@ struct GroupProjects: View {
 
     var body: some View {
         @Bindable var settings = settings
-        Picker("Group projects by", selection: $settings.grouping) {
-            ForEach(ProjectGrouping.allCases, id: \.self) { Text($0.title) }
+        // The form would put two choices beside the label, and this lines them up like the ones for where Wyskr shows.
+        VStack(alignment: .leading) {
+            Text("Group projects by").accessibilityHidden(true)
+            Picker("Group projects by", selection: $settings.grouping) {
+                ForEach(ProjectGrouping.allCases, id: \.self) { Text($0.title) }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
         }
-        .pickerStyle(.radioGroup)
     }
 }
 

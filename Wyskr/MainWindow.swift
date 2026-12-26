@@ -11,6 +11,8 @@ struct MainWindow: View {
             if store.projects.isEmpty, store.hasSearched {
                 NoProjects()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Its background would cover the top of the outline that `DropCue` draws.
+                    .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                     .toolbar {
                         AddButton()
                         if !settings.place.isInDock { AppMenu() }
@@ -21,6 +23,7 @@ struct MainWindow: View {
         }
         .frame(minWidth: 640, minHeight: 400)
         .keepsProjectsCurrent()
+        .addsDroppedFolders()
     }
 }
 

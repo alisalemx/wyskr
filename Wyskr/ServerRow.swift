@@ -190,7 +190,9 @@ struct RunningLabel: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "play.circle.fill")
+            Image(systemName: "circle.fill")
+                // Only a dot, because a play sign would look like the button that starts a server.
+                .font(.system(size: 7))
                 .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
             Text("Running")
         }

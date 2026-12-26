@@ -149,10 +149,15 @@ private struct PanelGroup: View {
                 .padding(.bottom, shown.first.map(isActive) ?? false ? 0 : 8)
         } else {
             foldingHeading(hidden: projects.count - shown.count)
-                .padding(.bottom, shown.first.map(isActive) ?? false ? -3 : 0)
+                .padding(.bottom, shown.first.map(isActive) ?? false ? -8 : 0)
         }
         ForEach(Array(zip(shown, [nil] + shown)), id: \.0.id) { project, previous in
-            if let previous, isActive(project) || isActive(previous) { PanelDivider() }
+            if let previous, isActive(project) || isActive(previous) {
+                // Only a project with its servers has room of its own on the side of the line.
+                if !isActive(previous) { Color.clear.frame(height: 6) }
+                PanelDivider()
+                if !isActive(project) { Color.clear.frame(height: 6) }
+            }
             if isActive(project) { ActiveProject(project: project) } else { IdleProject(project: project) }
         }
         if let last = shown.last, !isActive(last) { Color.clear.frame(height: 6) }

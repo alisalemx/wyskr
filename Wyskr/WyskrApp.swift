@@ -25,6 +25,7 @@ struct WyskrApp: App {
         _runner = State(initialValue: runner)
         delegate.runner = runner
         delegate.settings = settings
+        delegate.store = store
     }
 
     var body: some Scene {
@@ -74,6 +75,7 @@ struct WyskrApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var runner: ServerRunner?
     var settings: AppSettings?
+    var store: ProjectStore?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         settings?.place.apply()
@@ -85,6 +87,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard event?.eventID == kAEOpenApplication,
               event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem else { return }
         for window in NSApp.windows where window.styleMask.contains(.titled) { window.close() }
+    }
+
+    /// Folders dropped on the Dock icon. It takes them all at once, so there's one message about them.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        let folders = urls.filter(ProjectStore.canAdd)
+        guard let store, !folders.isEmpty else { return }
+        FolderChooser.add(folders, to: store)
     }
 
     /// Closing the window never quits Wyskr, because quitting stops the servers it started.

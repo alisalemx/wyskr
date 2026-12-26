@@ -102,6 +102,11 @@ public final class ProjectStore {
         updateProjects()
     }
 
+    /// Whether it's a folder, and not a file or something that only looks like one in Finder, like an app.
+    public nonisolated static func canAdd(_ url: URL) -> Bool {
+        FolderSearch.path(of: url) != nil && (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage != true
+    }
+
     /// Works out what each picked folder is and adds it: a project by itself, or every folder that holds Git projects.
     public func addWhatever(isIn folders: [URL]) async -> AddResult {
         var looks: [(path: String, result: FolderSearch.Result)] = []

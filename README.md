@@ -8,7 +8,7 @@ Wyskr is still at an early stage, and there's no download yet, so for now you [b
 
 ## What it does
 
-Add a project, or a folder that holds several, and Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves. To keep a project near the top of the list, Control-click it and choose **Pin project**.
+Drop a project, or a folder that holds several, on the window or the Dock icon, or pick it with the **+** button. Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves. To keep a project near the top of the list, Control-click it and choose **Pin project**.
 
 The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. Quitting Wyskr stops the servers it started.
 
