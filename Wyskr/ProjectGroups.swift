@@ -167,7 +167,6 @@ struct RemoveProjectMenu: View {
     let project: Project
 
     @Environment(ProjectStore.self) private var store
-    @Environment(\.ask) private var ask
 
     var body: some View {
         if store.canRemove(project) {
@@ -176,9 +175,25 @@ struct RemoveProjectMenu: View {
             Button("Remove from Wyskr") { store.remove(project) }
         }
         if let parent = store.parentFolder(of: project) {
-            Section("Found in \(parent.displayPath)") {
-                Button("Remove “\(parent.displayPath)”…") { ask(.removeParentFolder(parent)) }
-            }
+            RemoveParentFolderSection(parent: parent)
+        }
+    }
+}
+
+/// Removes a watched folder, from the menu of the projects that were found in it.
+struct RemoveParentFolderSection: View {
+    let parent: ParentFolder
+    /// Says how many projects leave with the folder, because that can be more than the selected ones.
+    var saysHowMany = false
+
+    @Environment(ProjectStore.self) private var store
+    @Environment(\.ask) private var ask
+
+    var body: some View {
+        let count = store.projectsLeaving(with: parent).count
+        let also = saysHowMany ? count == 1 ? " and its project" : " and its \(count) projects" : ""
+        Section("Found in \(parent.displayPath)") {
+            Button("Remove “\(parent.displayPath)”\(also)…") { ask(.removeParentFolder(parent)) }
         }
     }
 }

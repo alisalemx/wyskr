@@ -138,6 +138,28 @@ final class ProjectStoreTests {
         #expect(FileManager.default.fileExists(atPath: folder.path))
     }
 
+    @Test func pinsAndRemovesSeveralAtOnce() async throws {
+        let parent = try makeFolder("work"), found = try makeFolder("work/found/.git").deletingLastPathComponent()
+        let store = ProjectStore(defaults: defaults)
+        store.add([try makeFolder("alpha"), try makeFolder("beta"), try makeFolder("gamma"), found])
+        await store.addParentFolder(parent)
+        let some = store.projects.filter { $0.name != "gamma" }
+        #expect(some.map(\.name) == ["alpha", "beta", "found"])
+
+        store.setPinned(true, for: some)
+        #expect(ProjectStore(defaults: defaults).projects.filter(store.isPinned) == some)
+        store.setPinned(false, for: Array(some.prefix(2)))
+        #expect(store.projects.filter(store.isPinned).map(\.name) == ["found"])
+
+        // The watched folder still shows this one, so it isn't counted as leaving.
+        let removable = store.removable(of: some)
+        #expect(removable.map(\.name) == ["alpha", "beta"])
+        store.remove(removable)
+        #expect(store.projects.map(\.name) == ["found", "gamma"])
+        #expect(ProjectStore(defaults: defaults).projects.map(\.name) == ["found", "gamma"])
+        #expect(removable.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+    }
+
     // MARK: Parent folders
 
     @Test func findsOnlyGitProjectsDirectlyInside() async throws {

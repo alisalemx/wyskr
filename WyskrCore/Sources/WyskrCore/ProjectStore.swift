@@ -70,7 +70,11 @@ public final class ProjectStore {
 
     /// Keeps the project near the top of the list, or stops doing that. It's only saved here, never in the project.
     public func setPinned(_ isPinned: Bool, for project: Project) {
-        if isPinned { pinned.insert(project.id) } else { pinned.remove(project.id) }
+        setPinned(isPinned, for: [project])
+    }
+
+    public func setPinned(_ isPinned: Bool, for projects: [Project]) {
+        if isPinned { pinned.formUnion(projects.map(\.id)) } else { pinned.subtract(projects.map(\.id)) }
         defaults.set(pinned.sorted(), forKey: Self.pinnedKey)
     }
 
@@ -95,9 +99,19 @@ public final class ProjectStore {
         projects.filter { !added.contains($0) && parentFolder(of: $0) == parent }
     }
 
+    /// The ones that leave the list when they're removed. One that a watched folder also shows would stay.
+    public func removable(of projects: [Project]) -> [Project] {
+        projects.filter { canRemove($0) && parentFolder(of: $0) == nil }
+    }
+
     /// Takes a project off the list. Its folder isn't touched.
     public func remove(_ project: Project) {
-        guard added.remove(project) != nil else { return }
+        remove([project])
+    }
+
+    public func remove(_ projects: [Project]) {
+        guard !added.isDisjoint(with: projects) else { return }
+        added.subtract(projects)
         save()
         updateProjects()
     }

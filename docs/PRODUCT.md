@@ -47,6 +47,9 @@ The first version is a public release, downloaded from outside the Mac App Store
   - Before stopping one it didn't start, it shows the program and its folder and asks. When it knows the script, it stops the script with everything it started, because stopping only one part could leave the rest running or bring it back. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
 - Pinning projects, so the ones a person uses most stay near the top of a long list (December 26, 2026)
   - Pins are saved in Wyskr's own settings, never in the project. A project that leaves the list and comes back is still pinned.
+- Selecting several projects in the window, to pin, unpin, or remove them or stop their servers together (December 26, 2026)
+  - Before stopping several servers, it shows the program and folder of each one it didn't start, in one question. When Wyskr started them all, it doesn't ask, the same as for one.
+  - It can't start several at once, because each one may need its command approved first.
 - A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
 - A menu bar panel and a full window
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
