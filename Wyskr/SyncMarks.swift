@@ -1,9 +1,9 @@
 import SwiftUI
 import WyskrCore
 
-/// Shows at a glance whether a project is synced: a plain green tick when it is, a grey circle for everyday work, and
-/// a grey symbol without a circle when Wyskr can't tell. Yellow is only for a branch and its remote that have gone separate
-/// ways, and red stays for a server that closed.
+/// Shows at a glance whether a project is synced. A green tick for synced and a grey symbol for everyday work each sit in a
+/// grey circle, and a grey symbol without one means Wyskr can't tell. Yellow is only for a branch and its remote that have
+/// gone separate ways, and red stays for a server that closed.
 struct SyncMarks: View {
     let state: GitState?
     var size: CGFloat = 18
@@ -48,7 +48,7 @@ private struct MarkIcon: View {
     /// The symbols fill their boxes differently, so each gets the size that looks even.
     private var scale: CGFloat {
         switch mark {
-        case .synced: 0.66
+        case .synced: 0.6
         case .aheadAndBehind: 0.5
         case .noRemoteBranch: 0.58
         case .changes: 0.62
@@ -71,8 +71,8 @@ private struct MarkIcon: View {
     private var fill: AnyShapeStyle {
         switch mark {
         case .aheadAndBehind: AnyShapeStyle(.yellow)
-        case .changes, .ahead, .behind, .noRemoteBranch: AnyShapeStyle(.quaternary)
-        case .synced, .oldFetch, .unknown: AnyShapeStyle(.clear)
+        case .synced, .changes, .ahead, .behind, .noRemoteBranch: AnyShapeStyle(.quaternary)
+        case .oldFetch, .unknown: AnyShapeStyle(.clear)
         }
     }
 }
