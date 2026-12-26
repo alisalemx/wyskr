@@ -1,8 +1,9 @@
 import SwiftUI
 import WyskrCore
 
-/// Shows at a glance whether a project is synced: a plain green tick when it is, a yellow circle for something to do, and
-/// a grey one when Wyskr can't tell. Red stays for a server that closed.
+/// Shows at a glance whether a project is synced: a plain green tick when it is, a grey circle for everyday work, and
+/// a grey symbol without a circle when Wyskr can't tell. Yellow is only for a branch and its remote that have gone separate
+/// ways, and red stays for a server that closed.
 struct SyncMarks: View {
     let state: GitState?
     var size: CGFloat = 18
@@ -18,7 +19,7 @@ private struct MarkIcon: View {
     let mark: SyncMark
     let size: CGFloat
 
-    /// Increased on a selected row that's filled with the accent colour, where green is hard to see.
+    /// Increased on a selected row that's filled with the accent colour, where green and grey are hard to see.
     @Environment(\.backgroundProminence) private var backgroundProminence
 
     var body: some View {
@@ -50,19 +51,29 @@ private struct MarkIcon: View {
         case .synced: 0.66
         case .aheadAndBehind: 0.5
         case .noRemoteBranch: 0.58
+        case .changes: 0.62
+        // Without a circle, these are the whole mark.
+        case .oldFetch: 0.74
+        case .unknown: 0.68
         default: 0.56
         }
     }
 
     private var ink: AnyShapeStyle {
-        if mark.needsAttention { return AnyShapeStyle(.black) }
-        if mark == .synced { return backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(Color(.synced)) }
-        return AnyShapeStyle(.secondary)
+        switch mark {
+        case .synced: backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(Color(.synced))
+        case .aheadAndBehind: AnyShapeStyle(.black)
+        case .changes, .ahead, .behind, .noRemoteBranch: AnyShapeStyle(.primary.opacity(backgroundProminence == .increased ? 1 : 0.7))
+        case .oldFetch, .unknown: AnyShapeStyle(.secondary)
+        }
     }
 
     private var fill: AnyShapeStyle {
-        if mark.needsAttention { return AnyShapeStyle(.yellow) }
-        return mark == .synced ? AnyShapeStyle(.clear) : AnyShapeStyle(.quaternary)
+        switch mark {
+        case .aheadAndBehind: AnyShapeStyle(.yellow)
+        case .changes, .ahead, .behind, .noRemoteBranch: AnyShapeStyle(.quaternary)
+        case .synced, .oldFetch, .unknown: AnyShapeStyle(.clear)
+        }
     }
 }
 

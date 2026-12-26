@@ -4,7 +4,7 @@ Wyskr looks native to the Mac and feels calm. It uses Apple's own controls and t
 
 ## Colour
 
-The accent colour is teal, from the app icon's background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status. macOS uses it when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour.
+The accent colour is teal, from the app icon's background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status, and those three are only for what they normally mean: green is fine, yellow is a warning, and red is something that went wrong. Everyday work is grey. macOS uses the teal when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour.
 
 ## Typography
 
@@ -35,9 +35,10 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - **Start…** is one row at the end that opens a menu of the scripts that aren't running, with a small arrow that sets it apart from a server. It appears while something from outside Wyskr is running and there are several such scripts, or Wyskr can't tell which script that server came from. A play button for each would look like more servers, and could start a second copy of one that's already running.
 - **Sync marks:** every Git project has a mark at the right edge, in the panel and the window's list, so nobody has to open a project to see whether it's synced. The shape says as much as the colour, for people who can't tell the colours apart. (December 26, 2026)
   - **Synced:** a plain green tick, so it stays quiet. It uses GitHub's own green, `#1A7F37` in light mode and `#3FB950` in dark, and turns white on a selected row.
-  - **Something to do:** a yellow circle with a pencil for uncommitted changes, an arrow for commits to push or pull, or a crossed-out cloud for no remote branch. A project with changes and something else to do has two.
+  - **Something to do:** a grey circle with a pencil for uncommitted changes, an arrow for commits to push or pull, or a crossed-out cloud for no remote branch. It's grey because this is everyday work. A project with changes and something else to do has two marks.
+  - **Commits to push and pull:** a yellow circle with both arrows, because the branch and its remote have gone separate ways and a plain push won't work. It's the only yellow mark.
   - **Checked on GitHub:** a check counts like a fetch, and the line says "checked" where it would say "fetched". New commits on GitHub get the arrow for something to pull, without a number.
-  - **Can't tell:** a grey circle with a clock when the last fetch or check is over a day old, or a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch or a check, because Wyskr can't see anything newer.
+  - **Can't tell:** a grey symbol without a circle, so it looks different from something to do. It's a clock when the last fetch or check is over a day old, and a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch or a check, because Wyskr can't see anything newer.
   - Red stays for a server that closed by itself, because having a commit to push is normal.
 - **Status lines:** what there is to do is darker than the rest, so a project that needs attention stands out.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
@@ -87,5 +88,6 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Put running projects first, with a list beside one project's details in the window. (December 26, 2026, choosing between three layouts)
 - Make the menu bar panel look like the Mac's own Wi-Fi menu, with dividers. (December 26, 2026, on that layout)
 - Leave no empty space at the end of a server row. Its address lines up with everything else on the right edge. (December 26, 2026, on the panel)
-- Show at a glance what's synced and what isn't, without opening a project. Use yellow for something to do and green for synced. (December 26, 2026, on the panel and the window's list)
+- Show at a glance what's synced and what isn't, without opening a project. (December 26, 2026, on the panel and the window's list)
+- Use green, yellow, and red only for what they normally mean, and grey for the rest. Yellow on everyday work makes it feel like it wants attention. (December 26, 2026, on the sync marks in the app)
 - Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)

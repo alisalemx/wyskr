@@ -244,10 +244,7 @@ private struct NotSyncedCount: View {
     var body: some View {
         let count = projects.count { git.state(of: $0)?.marks().contains(where: \.needsAttention) ?? false }
         if count > 0 {
-            HStack(spacing: 6) {
-                Text("\(count) not synced").font(.subheadline)
-                Circle().fill(.yellow).frame(width: 8, height: 8)
-            }
+            Text("\(count) not synced").font(.subheadline)
         }
     }
 }
