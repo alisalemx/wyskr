@@ -6,21 +6,57 @@ import WyskrCore
 /// The Settings window.
 struct SettingsView: View {
     @Environment(AppSettings.self) private var settings
+    @Environment(ProjectStore.self) private var store
 
     var body: some View {
+        // The question about removing a folder is a sheet here, like in the window.
+        Questions(place: .window) { form }
+    }
+
+    private var form: some View {
         @Bindable var settings = settings
-        Form {
+        return Form {
             Picker("Show Wyskr in", selection: $settings.place) {
                 ForEach(AppPlace.allCases, id: \.self) { Text($0.title) }
             }
             .pickerStyle(.radioGroup)
             OpenAtLogin()
             Section { CheckGitHub() }
+            WatchedFolders()
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(width: 420)
+        .scrollDisabled(!isLong)
+        .fixedSize(horizontal: false, vertical: !isLong)
+        .frame(width: 420, height: isLong ? 600 : nil)
+    }
+
+    /// Scrolls when there are many folders, so the window never gets taller than the screen.
+    private var isLong: Bool { store.parentFolders.count > 6 }
+}
+
+/// The folders whose new projects show up by themselves. It's the one place that can remove a folder with none in it,
+/// because the list has no project to Control-click then.
+struct WatchedFolders: View {
+    @Environment(ProjectStore.self) private var store
+    @Environment(\.ask) private var ask
+
+    var body: some View {
+        if !store.parentFolders.isEmpty {
+            Section {
+                // By path, so a folder comes right before the ones inside it.
+                ForEach(store.parentFolders.sorted { $0.path < $1.path }) { parent in
+                    LabeledContent {
+                        Button("Remove…") { ask(.removeParentFolder(parent)) }
+                            .accessibilityLabel("Remove \(parent.displayPath)…")
+                    } label: {
+                        Text(parent.displayPath).lineLimit(1).truncationMode(.middle).help(parent.path)
+                    }
+                }
+            } header: {
+                Text("Watched folders")
+                Text("New Git projects in these show up by themselves.")
+            }
+        }
     }
 }
 

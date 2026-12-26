@@ -257,4 +257,194 @@ final class ProjectStoreTests {
         await store.refresh()
         #expect(store.projects.map(\.name) == ["alpha"])
     }
+
+    // MARK: Adding whatever is picked
+
+    private func makeProject(_ path: String) throws -> URL {
+        _ = try makeFolder(path + "/.git")
+        return try makeFolder(path)
+    }
+
+    private func makePackage(_ path: String) throws -> URL {
+        let folder = try makeFolder(path)
+        try Data("{}".utf8).write(to: folder.appending(path: "package.json"))
+        return folder
+    }
+
+    @Test func addsAPickedProjectByItself() async throws {
+        let store = ProjectStore(defaults: defaults)
+        let result = await store.addWhatever(isIn: [try makeProject("site"), try makePackage("no-git")])
+
+        #expect(store.projects.map(\.name) == ["no-git", "site"])
+        #expect(store.projects.allSatisfy(store.canRemove))
+        #expect(store.parentFolders.isEmpty)
+        #expect(result.speaksForItself)
+    }
+
+    @Test func addsAndWatchesAFolderOfProjects() async throws {
+        _ = try makeProject("work/alpha")
+        _ = try makeProject("work/beta")
+        _ = try makePackage("work/no-git")
+        let store = ProjectStore(defaults: defaults)
+        let result = await store.addWhatever(isIn: [try makeFolder("work")])
+
+        #expect(store.projects.map(\.name) == ["alpha", "beta"])
+        #expect(!store.projects.contains(where: store.canRemove))
+        #expect(result.title == "Added 2 projects")
+        #expect(result.details.count == 1)
+        #expect(!result.speaksForItself)
+
+        _ = try makeProject("work/later")
+        await store.refresh()
+        #expect(store.projects.count == 3)
+    }
+
+    @Test func findsProjectsInGroupsButNotInsideProjects() async throws {
+        _ = try makeProject("dev/top")
+        _ = try makeProject("dev/top/copy")
+        _ = try makeProject("dev/clients/one/site")
+        _ = try makeProject("dev/clients/one/two/too-deep")
+        _ = try makePackage("dev/plain")
+        _ = try makeProject("dev/plain/inside")
+        _ = try makeProject("dev/node_modules/dependency")
+        _ = try makeProject("dev/Tool.app/bundled")
+        let store = ProjectStore(defaults: defaults)
+        _ = await store.addWhatever(isIn: [try makeFolder("dev")])
+
+        #expect(store.projects.map(\.name) == ["site", "top"])
+        #expect(store.parentFolders.map(\.name) == ["dev", "one"])
+    }
+
+    @Test func neverFollowsALinkInside() async throws {
+        let outside = try makeProject("outside/secret")
+        let picked = try makeFolder("picked")
+        _ = try makeProject("picked/real")
+        let files = FileManager.default
+        try files.createSymbolicLink(at: picked.appending(path: "link"), withDestinationURL: outside)
+        try files.createSymbolicLink(at: picked.appending(path: "group"), withDestinationURL: root.appending(path: "outside"))
+        let store = ProjectStore(defaults: defaults)
+        _ = await store.addWhatever(isIn: [picked])
+        await store.refresh()
+
+        #expect(store.projects.map(\.name) == ["real"])
+        #expect(store.parentFolders.map(\.name) == ["picked"])
+    }
+
+    @Test func offersTheProjectsInsideAProject() async throws {
+        let outer = try makeProject("outer")
+        _ = try makeProject("outer/own")
+        try Data("gitdir: elsewhere".utf8).write(to: makeFolder("outer/submodule").appending(path: ".git"))
+        let store = ProjectStore(defaults: defaults)
+        let result = await store.addWhatever(isIn: [outer])
+
+        #expect(store.projects.map(\.name) == ["outer"])
+        guard case .projectsInside(let folders, 2)? = result.offer else { Issue.record("No offer"); return }
+        for folder in folders { await store.addParentFolder(folder.folder) }
+        #expect(store.projects.map(\.name) == ["outer", "own", "submodule"])
+        #expect(await store.addWhatever(isIn: [outer]).offer == nil)
+    }
+
+    @Test func leavesSubmodulesToTheirProject() async throws {
+        let outer = try makeProject("outer")
+        try Data("gitdir: elsewhere".utf8).write(to: makeFolder("outer/submodule").appending(path: ".git"))
+        let result = await ProjectStore(defaults: defaults).addWhatever(isIn: [outer])
+        #expect(result.speaksForItself)
+    }
+
+    @Test func offersToAddAFolderWithNoProjects() async throws {
+        let empty = try makeFolder("empty")
+        let store = ProjectStore(defaults: defaults)
+        let result = await store.addWhatever(isIn: [empty])
+
+        #expect(store.projects.isEmpty && store.parentFolders.isEmpty)
+        #expect(result.title == "No projects found")
+        guard case .emptyFolders(let folders)? = result.offer else { Issue.record("No offer"); return }
+        store.add(folders.map(\.folder))
+        #expect(store.projects.map(\.name) == ["empty"])
+        #expect(await store.addWhatever(isIn: [empty]).title == "“empty” is already in the list")
+    }
+
+    @Test func saysWhatWasAlreadyListed() async throws {
+        let alpha = try makeProject("work/alpha")
+        let work = try makeFolder("work")
+        let store = ProjectStore(defaults: defaults)
+        _ = await store.addWhatever(isIn: [work])
+
+        // Inside a watched folder, so it isn't added a second way.
+        let again = await store.addWhatever(isIn: [alpha])
+        #expect(again.title == "“alpha” is already in the list")
+        #expect(!store.canRemove(try #require(store.projects.first)))
+
+        _ = try makeProject("work/beta")
+        let more = await store.addWhatever(isIn: [work])
+        #expect(more.title == "Added “beta”")
+        #expect(more.details.first == "1 more was already in the list.")
+        #expect(store.parentFolders.count == 1)
+    }
+
+    @Test func keepsAProjectWithoutGitThatSitsInAWatchedFolder() async throws {
+        _ = try makeProject("work/alpha")
+        let plain = try makePackage("work/plain")
+        let store = ProjectStore(defaults: defaults)
+        _ = await store.addWhatever(isIn: [try makeFolder("work"), plain])
+
+        #expect(store.projects.map(store.canRemove) == [false, true])
+        #expect(ProjectStore(defaults: defaults).projects.map(\.name) == ["alpha", "plain"])
+    }
+
+    @Test func addsSeveralKindsAtOnce() async throws {
+        _ = try makeProject("work/alpha")
+        let picked = [try makeFolder("work"), try makeProject("work/alpha"), try makeProject("solo"), try makeFolder("empty")]
+        let store = ProjectStore(defaults: defaults)
+        let result = await store.addWhatever(isIn: picked)
+
+        #expect(store.projects.map(\.name) == ["alpha", "solo"])
+        #expect(result.title == "Added 2 projects")
+        #expect(result.empty.map(\.name) == ["empty"])
+    }
+
+    @Test func givesUpOnAFolderThatIsTooBig() async throws {
+        for number in 1...5 { _ = try makeFolder("big/\(number)") }
+        let path = try #require(FolderSearch.path(of: root.appending(path: "big")))
+
+        #expect(await FolderSearch.look(at: path, limits: .init(folders: 3)).stoppedEarly)
+        #expect(await FolderSearch.look(at: path, limits: .init(time: .zero)).stoppedEarly)
+        #expect(await !FolderSearch.look(at: path).stoppedEarly)
+    }
+
+    @Test func leavesPersonalFoldersInTheHomeFolderAlone() async throws {
+        let home = try makeFolder("home")
+        _ = try makeProject("home/Documents/private")
+        _ = try makeProject("home/Developer/projects/site")
+        _ = try makeProject("home/Developer/Documents/fine")
+        let path = try #require(FolderSearch.path(of: home))
+        let result = await FolderSearch.look(at: path, home: home)
+
+        #expect(Set(result.holders.values.joined().map(\.name)) == ["site", "fine"])
+        #expect(result.leftOutPersonalFolders)
+
+        let documents = try #require(FolderSearch.path(of: home.appending(path: "Documents")))
+        #expect(await FolderSearch.look(at: documents, home: home).holders.count == 1)
+    }
+
+    @Test func saysWhenAFolderCannotBeOpened() async throws {
+        let locked = try makeFolder("locked")
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: locked.path) }
+        let result = await ProjectStore(defaults: defaults).addWhatever(isIn: [locked])
+
+        #expect(result.title.hasPrefix("Couldn’t open"))
+        #expect(result.offer == nil)
+    }
+
+    @Test func changesNothingInTheFoldersItSearches() async throws {
+        let site = try makeProject("work/site")
+        let marker = root.appending(path: "ran").path
+        try Data(#"{"scripts":{"preinstall":"touch \#(marker)","dev":"touch \#(marker)"}}"#.utf8).write(to: site.appending(path: "package.json"))
+        let before = try FileManager.default.subpathsOfDirectory(atPath: root.appending(path: "work").path)
+        _ = await ProjectStore(defaults: defaults).addWhatever(isIn: [try makeFolder("work")])
+
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: root.appending(path: "work").path) == before)
+        #expect(!FileManager.default.fileExists(atPath: marker))
+    }
 }
