@@ -134,7 +134,8 @@ private struct PanelGroup: View {
     init(kind: ProjectGroup, projects: [Project]) {
         self.kind = kind
         self.projects = projects
-        _isOpen = AppStorage(wrappedValue: true, kind.openKey ?? "")
+        // The others never read or change theirs, but an empty key crashes.
+        _isOpen = AppStorage(wrappedValue: true, kind.openKey ?? "showsProjects")
     }
 
     var body: some View {
@@ -148,6 +149,7 @@ private struct PanelGroup: View {
                 .padding(.bottom, shown.first.map(isActive) ?? false ? 0 : 8)
         } else {
             foldingHeading(hidden: projects.count - shown.count)
+                .padding(.bottom, shown.first.map(isActive) ?? false ? -3 : 0)
         }
         ForEach(Array(zip(shown, [nil] + shown)), id: \.0.id) { project, previous in
             if let previous, isActive(project) || isActive(previous) { PanelDivider() }
@@ -165,7 +167,7 @@ private struct PanelGroup: View {
                     if kind == .idle {
                         NotSyncedCount(projects: projects)
                     } else if hidden > 0 {
-                        Text("\(hidden) hidden").font(.subheadline)
+                        Text("\(hidden) hidden").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Image(systemName: "chevron.right")

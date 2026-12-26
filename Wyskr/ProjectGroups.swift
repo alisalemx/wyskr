@@ -43,8 +43,12 @@ struct GroupTitle: View {
 extension EnvironmentValues {
     /// Where every project goes in the panel or the window.
     @Entry var arrangement = ProjectArrangement()
-    /// Tells the panel or the window whether the pointer is over its list.
-    @Entry fileprivate var holdProjects: @MainActor (Bool) -> Void = { _ in }
+}
+
+/// Whether the pointer is over the list, for the panel or the window around it.
+private struct IsPointerOverList: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 extension View {
@@ -57,11 +61,14 @@ extension View {
 }
 
 private struct HoldsProjects: ViewModifier {
-    @Environment(\.holdProjects) private var hold
+    @State private var isHovered = false
 
     func body(content: Content) -> some View {
-        // The panel can close under the pointer.
-        content.onHover { hold($0) }.onDisappear { hold(false) }
+        content
+            .onHover { isHovered = $0 }
+            // The panel can close under the pointer.
+            .onDisappear { isHovered = false }
+            .preference(key: IsPointerOverList.self, value: isHovered)
     }
 }
 
@@ -83,7 +90,7 @@ private struct ArrangesProjects: ViewModifier {
         let shown = held.map(latest.holding) ?? latest
         content
             .environment(\.arrangement, shown)
-            .environment(\.holdProjects) { held = $0 ? shown : nil }
+            .onPreferenceChange(IsPointerOverList.self) { held = $0 ? shown : nil }
             // Projects that were read after the pointer came stay where they went too.
             .onChange(of: shown) { if held != nil { held = shown } }
             // A project stops counting as synced a day after its last fetch, even when nothing else changes.

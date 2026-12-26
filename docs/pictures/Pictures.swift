@@ -42,7 +42,7 @@ struct Pictures {
             app.appearance = NSAppearance(named: appearance)
             let window = hidden(MainWindow(), .init(width: 900, height: 620))
             let running = store.projects.first { $0.name == "driftwood" }
-            let list = hidden(Sidebar(projects: store.projects, selection: .constant(running?.id)).listStyle(.sidebar).environment(\.controlActiveState, .key), .init(width: 250, height: 522))
+            let list = hidden(Sidebar(projects: store.projects, selection: .constant(running?.id)).arrangesProjects().listStyle(.sidebar).environment(\.controlActiveState, .key), .init(width: 250, height: 522))
             let panel = hidden(MenuBarPanel(), .init(width: MenuBarPanel.width, height: 615), hasTitleBar: false)
             try await Task.sleep(for: .seconds(3))
 
