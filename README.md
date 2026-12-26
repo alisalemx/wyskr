@@ -2,10 +2,7 @@
 
 Wyskr is a Mac app that shows the Git status of your projects and which dev servers are running, and lets you start and stop those servers. You can use it from the menu bar or in a full window.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/window-dark.png">
-  <img src="docs/pictures/window-light.png" width="964" alt="The Wyskr window. On the left is a list of seven projects, two with servers running and five without, each with its Git status and an icon that shows whether it's synced. On the right is the open project, driftwood, which is synced, with its two running servers, their addresses, and the output of one of them.">
-</picture>
+<img src="docs/pictures/window-dark.png" width="964" alt="The Wyskr window. On the left is a list of seven projects, two with servers running and five without, each with its Git status and an icon that shows whether it's synced. On the right is the open project, driftwood, which is synced, with its two running servers, their addresses, and the output of one of them.">
 
 Wyskr is still at an early stage, and there's no download yet, so for now you [build it yourself](#build-it). You can follow the work in [Issues](https://github.com/alisalemx/wyskr/issues).
 
@@ -17,10 +14,7 @@ The servers come from each project's `package.json`. Wyskr lists every script na
 
 A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/panel-dark.png">
-  <img src="docs/pictures/panel-light.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. The others are under them, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">
-</picture>
+<img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. The others are under them, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">
 
 ## What it leaves alone
 
