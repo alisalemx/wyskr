@@ -19,6 +19,6 @@ Then press Run in Xcode. You don't need an Apple developer account.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The Wyskr name and icon aren't part of it, so please give your own version a different name and icon.
+The code is under the [MIT licence](LICENSE). The Wyskr name and icon and the Fluffy Pixel logo aren't part of it, so please give your own version a different name and icon, and leave the logo out.
 
 Made by [Fluffy Pixel](https://fluffypixel.ca).
