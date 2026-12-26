@@ -60,14 +60,14 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the full path, the branch, and the whole status. The list is at least 250 points wide, because less than that cuts off the age.
 - **Loading:** grey bars and circles stand in for what Wyskr hasn't read yet, in the same places and row heights as the real content, so nothing moves when it arrives. They only cover a first reading, because a later refresh or GitHub check keeps the real content in place. (December 26, 2026)
   - What Wyskr knows shows right away. It remembers the names of the projects it found last time, so only the first search of a watched folder shows whole rows of placeholders.
-  - They stay hidden for the first 0.3 seconds, because loading usually takes less and a flash is worse than a short blank. Then they fade in, and slowly dim and brighten together. With Reduce Motion on, they stay still.
+  - They stay hidden for the first 0.3 seconds, because loading usually takes less and a flash is worse than a short blank. Then they fade in, and dim and brighten together a little every four seconds. With Reduce Motion on, they stay still.
   - After about 5 seconds, words like "Reading Git…" take their place, so a slow drive doesn't look like a frozen app. The rows keep their places, and when no project is known yet, only the heading changes to words. When Git gives up, the row says "Git couldn't read this project".
   - A group's heading waits until Wyskr has looked for servers, and so does the window before it opens the first project, because a project with a running server goes first.
-- **Busy:** when Wyskr is getting something for a project that's already on screen, a grey line circles its mark, in the panel, the window's list, and the project's details. The mark and the words stay as they were until the answer comes, and nothing moves. (December 26, 2026)
+- **Busy:** when Wyskr is getting something for a project that's already on screen, its marks fade to half strength, in the panel, the window's list, and the project's details. They come back when the answer does, and nothing moves. Don't add spinners or circling lines, because a check covers most of the list at once and that many moving marks pull the eye. (December 26, 2026)
   - Words say what it's doing, "Checking GitHub…" or "Reading Git…", in the panel's title row and beside the open project's status in the window, where there's always room.
-  - A GitHub check shows from start to end, because it takes 2 to 3 seconds with about 20 projects. Only the projects it asks about get the line, so it's clear which ones are on GitHub.
+  - A GitHub check shows every time, because it takes 2 to 3 seconds with about 20 projects. Only the projects it asks about fade, all at the same moment, so it's clear which ones are on GitHub.
   - Reading Git again shows only after a second. It usually takes less than half of one and happens every few seconds, so showing each one would flicker all day.
-  - The line is grey, because being busy is neither good nor bad. With Reduce Motion on, it's a dotted ring that stays still, because a solid one looks like another kind of mark.
+  - The marks and the words fade over 0.6 seconds, so a short check is one soft dip and not a flicker. It's the same with Reduce Motion on.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
 - **Adding projects:** **+** opens the folder dialog right away, because Wyskr works out what was picked, as [PRODUCT.md](PRODUCT.md) says. (December 26, 2026)
@@ -126,5 +126,6 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)
 - Show a skeleton while everything loads, not blank space or a list that says "Not running" too early. (December 26, 2026, asking for a loading state)
 - Show when Wyskr is getting something, on the projects it's about. (December 26, 2026, on a GitHub check that showed nothing)
+- Keep loading subtle. (December 26, 2026, asking for a calmer loading state)
 - Give people one way to add, and let Wyskr work out what the folder is. Don't make them choose between a project and a parent folder. (December 26, 2026, on the panel's + menu)
 - Make the localhost addresses teal, not the Mac's link blue. (December 26, 2026, on the panel in light and dark)
