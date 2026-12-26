@@ -19,7 +19,7 @@ The system typeface and Apple's text styles.
 
 The brand is a black cat lit from behind, calm and a little aloof.
 
-- **App icon:** `Wyskr/AppIcon.icon`, with a light and a dark version. macOS makes the tinted and clear ones from them. Each version is drawn in `design/`, and the icon holds the cat and its background as separate 1024-pixel images exported from there.
+- **App icon:** `Wyskr/AppIcon.icon`, made in Apple's Liquid Glass. The cat is separate vector shapes, and macOS adds the highlights, shadow, and depth to the head and eyes. The whiskers, nose, and background stay plain, because glass makes the whiskers look thick. The glow behind the cat is part of the background drawing. In the clear and tinted versions the cat turns light, so it stands out. Edit it in Icon Composer, which comes with Xcode.
 - **Menu bar icon:** the same head and whiskers in one colour, which macOS sets to suit the menu bar. The cat is an outline with closed eyes when nothing is running, and solid with open eyes when a server is.
 - **Not in either icon:** orange, a letter W, or a W-shaped mouth, because another cat app's icon already looks like that.
 - **Inside the app:** SF Symbols.
@@ -53,3 +53,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Give Wyskr a light brand on a native Mac look, and don't build a full brand with its own type and colours across the app. (December 25, 2026, choosing the brand at setup)
 - Make the brand about a cat, shown as a face. (December 25, 2026, choosing the direction)
 - Keep the cat realistic. Big round eyes, a pink nose, and thick whiskers look too cartoonish. (December 25, 2026, on the first drawing)
+- Design the app icon using Liquid Glass. (December 26, 2026, on the first icon in the app)
