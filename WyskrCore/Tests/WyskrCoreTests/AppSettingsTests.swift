@@ -33,6 +33,13 @@ final class AppSettingsTests {
         #expect(AppSettings(defaults: defaults).checksGitHub)
     }
 
+    @Test func groupsByWhatIsRunningUntilSomeonePicksAnother() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.grouping == .activity)
+        settings.grouping = .gitStatus
+        #expect(AppSettings(defaults: defaults).grouping == .gitStatus)
+    }
+
     @Test func aSavedPlaceItDoesNotKnowMeansBoth() {
         defaults.set("moon", forKey: AppSettings.placeKey)
         #expect(AppSettings(defaults: defaults).place == .menuBarAndDock)

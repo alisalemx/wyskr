@@ -40,16 +40,6 @@ public enum ServerItem: Identifiable {
     }
 }
 
-/// Which part of the list a project belongs in, in the order they're shown.
-public enum ProjectGroup: CaseIterable, Sendable {
-    /// A server closed by itself, and nothing else is running.
-    case closed
-    case running
-    /// Pinned, with nothing running.
-    case pinned
-    case idle
-}
-
 extension ServerRunner {
     /// Every server the project has, each once.
     public func items(in project: Project) -> [ServerItem] {
@@ -80,17 +70,11 @@ extension ServerRunner {
         return items
     }
 
-    /// A pin only counts while nothing is running, because what's running always goes first.
+    /// The project's group by what's running. A pin only counts while nothing is, because what's running always goes first.
     public func group(of project: Project) -> ProjectGroup {
         let runs = runs(in: project)
         if runs.contains(where: { !$0.hasEnded }) || !outsideServers(in: project).isEmpty { return .running }
         guard runs.isEmpty else { return .closed }
         return monitor.store.isPinned(project) ? .pinned : .idle
-    }
-
-    /// The projects in their groups, without the groups that have none.
-    public func groups(of projects: [Project]) -> [(kind: ProjectGroup, projects: [Project])] {
-        let groups = Dictionary(grouping: projects, by: group)
-        return ProjectGroup.allCases.compactMap { kind in groups[kind].map { (kind, $0) } }
     }
 }

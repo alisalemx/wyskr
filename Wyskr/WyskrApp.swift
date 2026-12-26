@@ -59,6 +59,7 @@ struct WyskrApp: App {
 
         MenuBarExtra(isInserted: Binding { settings.place.isInMenuBar } set: { settings.place = settings.place.withMenuBarIcon($0) }) {
             MenuBarPanel()
+                .environment(settings)
                 .environment(store)
                 .environment(git)
                 .environment(servers)

@@ -10,6 +10,7 @@ struct MenuBarPanel: View {
     var body: some View {
         Questions(place: .panel) { PanelList() }
             .environment(\.closePanel, dismiss)
+            .holdsProjectsUnderPointer()
             .frame(width: Self.width)
             .keepsProjectsCurrent()
     }
@@ -21,12 +22,11 @@ struct MenuBarPanel: View {
 private struct PanelList: View {
     @Environment(ProjectStore.self) private var store
     @Environment(GitMonitor.self) private var git
-    @Environment(ServerRunner.self) private var runner
+    @Environment(\.arrangement) private var arrangement
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
     @Environment(\.closePanel) private var closePanel
 
-    @AppStorage("showsIdleProjects") private var showsIdle = true
     @State private var listHeight: CGFloat = 0
 
     var body: some View {
@@ -86,47 +86,14 @@ private struct PanelList: View {
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
             if store.projects.isEmpty {
-                heading(.idle, [])
+                PanelHeading(kind: .idle, projects: [])
                     .padding(.horizontal, MenuBarPanel.inset)
                     .padding(.vertical, 8)
             }
-            ForEach(runner.groups(of: store.projects), id: \.kind) { group in
-                if group.kind != runner.groups(of: store.projects).first?.kind { PanelDivider() }
-                if group.kind == .idle {
-                    Button { showsIdle.toggle() } label: {
-                        HStack {
-                            heading(group.kind, group.projects)
-                            Spacer()
-                            if !showsIdle { NotSyncedCount(projects: group.projects) }
-                            Image(systemName: "chevron.right")
-                                .fontWeight(.semibold)
-                                .foregroundStyle(.secondary)
-                                .rotationEffect(.degrees(showsIdle ? 90 : 0))
-                        }
-                    }
-                    .buttonStyle(MenuItemStyle())
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 3)
-                    .accessibilityValue(showsIdle ? "Expanded" : "Collapsed")
-                    if showsIdle {
-                        ForEach(group.projects) { IdleProject(project: $0) }
-                        Color.clear.frame(height: 6)
-                    }
-                } else if group.kind == .pinned {
-                    heading(group.kind, group.projects)
-                        .padding(.horizontal, MenuBarPanel.inset)
-                        .padding(.vertical, 8)
-                    ForEach(group.projects) { IdleProject(project: $0) }
-                    Color.clear.frame(height: 6)
-                } else {
-                    heading(group.kind, group.projects)
-                        .padding(.horizontal, MenuBarPanel.inset)
-                        .padding(.top, 8)
-                    ForEach(group.projects) { project in
-                        if project != group.projects.first { PanelDivider() }
-                        ActiveProject(project: project)
-                    }
-                }
+            let groups = arrangement.groups(of: store.projects)
+            ForEach(groups, id: \.kind) { group in
+                if group.kind != groups.first?.kind { PanelDivider() }
+                PanelGroup(kind: group.kind, projects: group.projects)
             }
             ProjectPlaceholders { nameWidth in
                 HStack(spacing: 8) {
@@ -142,12 +109,95 @@ private struct PanelList: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
 
-    private func heading(_ kind: ProjectGroup, _ projects: [Project]) -> some View {
+private struct PanelHeading: View {
+    let kind: ProjectGroup
+    let projects: [Project]
+
+    var body: some View {
         GroupTitle(kind: kind, projects: projects)
             .fontWeight(.semibold)
             .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A heading with its projects. A group with nothing to do folds away, except for its projects with something running.
+private struct PanelGroup: View {
+    let kind: ProjectGroup
+    let projects: [Project]
+
+    @Environment(ServerRunner.self) private var runner
+    @AppStorage private var isOpen: Bool
+
+    init(kind: ProjectGroup, projects: [Project]) {
+        self.kind = kind
+        self.projects = projects
+        // The others never read or change theirs, but an empty key crashes.
+        _isOpen = AppStorage(wrappedValue: true, kind.openKey ?? "showsProjects")
+    }
+
+    var body: some View {
+        let isActive = { (project: Project) in [.running, .closed].contains(runner.group(of: project)) }
+        let shown = kind.openKey == nil || isOpen ? projects : projects.filter(isActive)
+        if kind.openKey == nil {
+            PanelHeading(kind: kind, projects: projects)
+                .padding(.horizontal, MenuBarPanel.inset)
+                .padding(.top, 8)
+                // A project with its servers has room of its own above it.
+                .padding(.bottom, shown.first.map(isActive) ?? false ? 0 : 8)
+        } else {
+            foldingHeading(hidden: projects.count - shown.count)
+                .padding(.bottom, shown.first.map(isActive) ?? false ? -8 : 0)
+        }
+        ForEach(Array(zip(shown, [nil] + shown)), id: \.0.id) { project, previous in
+            if let previous, isActive(project) || isActive(previous) {
+                // Only a project with its servers has room of its own on the side of the line.
+                if !isActive(previous) { Color.clear.frame(height: 6) }
+                PanelDivider()
+                if !isActive(project) { Color.clear.frame(height: 6) }
+            }
+            if isActive(project) { ActiveProject(project: project) } else { IdleProject(project: project) }
+        }
+        if let last = shown.last, !isActive(last) { Color.clear.frame(height: 6) }
+    }
+
+    private func foldingHeading(hidden: Int) -> some View {
+        Button { isOpen.toggle() } label: {
+            HStack {
+                PanelHeading(kind: kind, projects: projects)
+                Spacer()
+                if !isOpen {
+                    if kind == .idle {
+                        NotSyncedCount(projects: projects)
+                    } else if hidden > 0 {
+                        Text("\(hidden) hidden").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                Image(systemName: "chevron.right")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+            }
+        }
+        .buttonStyle(MenuItemStyle())
+        .padding(.horizontal, 5)
+        .padding(.vertical, 3)
+        .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+    }
+}
+
+private extension ProjectGroup {
+    /// Where Wyskr remembers whether the group is open. Only the groups with nothing to do fold away.
+    var openKey: String? {
+        switch self {
+        case .idle: "showsIdleProjects"
+        case .unsure: "showsUnsureProjects"
+        case .synced: "showsSyncedProjects"
+        case .notGit: "showsOtherProjects"
+        default: nil
+        }
     }
 }
 
