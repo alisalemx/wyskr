@@ -39,7 +39,7 @@ What should happen:
 - The window and the panel group the same projects under Closed by itself, Running, Pinned, and Not running, and leave out a heading that has none. "Not running" folds away in the panel and stays that way the next time it opens.
 - Starting a server moves its project to Running. Inside a project, each server keeps its place when it starts or stops.
 - Control-clicking a project in either list starts with **Pin project**, or **Unpin project** when it's pinned. A pinned project moves under Pinned in both, and stays there after a restart. While it's running or closed, it's under that heading with a small grey pin after its name.
-- A running server has a filled round button and its address, like `localhost:5173`, which goes away within about three seconds of the server stopping.
+- A running server has a filled round button and its address in teal, like `localhost:5173`, which goes away within about three seconds of the server stopping.
 - An open Claude Code session, or another coding agent, isn't in the list and doesn't wake the cat. A server it starts is, and does.
 - The first start of each server shows its command and asks. Changing the script makes it ask again.
 - A project with no `dev` or `start` script says "No servers" in the window, with **Set start command…**, which is also in its Control-click menu in the list. It opens a sheet with the project's scripts, or only a field when there are none. Saving starts nothing, gives the project a start button in the window and the panel, and turns the button into **Change start command…**, which can also remove it. The first start still shows the command and asks.

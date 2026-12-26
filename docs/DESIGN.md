@@ -4,7 +4,9 @@ Wyskr looks native to the Mac and feels calm. It uses Apple's own controls and t
 
 ## Colour
 
-The accent colour is teal, inspired by the app icon’s background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status, and those three are only for what they normally mean: green is fine, yellow is a warning, and red is something that went wrong. Everyday work is grey. macOS uses the teal when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour.
+The accent colour is teal, inspired by the app icon’s background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status, and those three are only for what they normally mean: green is fine, yellow is a warning, and red is something that went wrong. Everyday work is grey. macOS uses the teal when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour, except the teal for links.
+
+Links, like a server's address, are a teal made for small text: `#096C6E` in light mode, a little darker than the accent, and `#45BDBF` in dark, much lighter. The accent has to be dark enough for white text on it, which makes it too dark to read as text itself in dark mode. Links stay teal when a person picks their own accent colour, because some of those, like yellow, are hard to read as text. (December 26, 2026)
 
 ## Typography
 
@@ -117,3 +119,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Show a skeleton while everything loads, not blank space or a list that says "Not running" too early. (December 26, 2026, asking for a loading state)
 - Show when Wyskr is getting something, on the projects it's about. (December 26, 2026, on a GitHub check that showed nothing)
 - Give people one way to add, and let Wyskr work out what the folder is. Don't make them choose between a project and a parent folder. (December 26, 2026, on the panel's + menu)
+- Make the localhost addresses teal, not the Mac's link blue. (December 26, 2026, on the panel in light and dark)
