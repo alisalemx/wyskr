@@ -1,36 +1,43 @@
 /// The projects picked in the window's list. It goes by their paths, so it stays the same wherever they move in the list.
 public struct ProjectSelection: Equatable, Sendable {
     private var picked: Set<Project.ID> = []
-    /// The project that was last picked alone, which is the one to go back to after picking several.
-    private var last: Project.ID?
+    /// The one whose details are open. It stays open while others join it.
+    private var open: Project.ID?
 
     public init() {}
 
     public var isEmpty: Bool { picked.isEmpty }
 
-    /// Picks exactly these. The list says there are none after a click on its empty part, or when the only one is
-    /// Command-clicked. One stays then, because the window always shows something.
-    public mutating func pick(_ ids: Set<Project.ID>, in list: [Project]) {
-        guard !ids.isEmpty else { return keepOne(in: list) }
+    /// Picks exactly these. `current` is the project on screen, which stays open when it's one of them, and otherwise the
+    /// first of them in the list opens. The list says there are none after a click on its empty part, or when the only one
+    /// is Command-clicked. The one on screen stays then, because the window always shows something.
+    public mutating func pick(_ ids: Set<Project.ID>, current: Project?, in list: [Project]) {
+        guard !ids.isEmpty else { return keep(current) }
         picked = ids
-        if ids.count == 1 { last = ids.first }
+        open = current.map(\.id).flatMap { ids.contains($0) ? $0 : nil } ?? list.first { ids.contains($0.id) }?.id
     }
 
-    /// Goes back to one of them: the one that was open before the others joined it, or else the first in the list.
-    public mutating func keepOne(in list: [Project]) {
-        guard picked.count > 1 else { return }
-        let picked = list.map(\.id).filter(picked.contains)
-        guard let one = picked.first(where: { $0 == last }) ?? picked.first else { return }
-        self.picked = [one]
-        last = one
+    /// Goes back to only the project on screen.
+    public mutating func keep(_ current: Project?) {
+        guard let current else { return }
+        picked = [current.id]
+        open = current.id
     }
 
-    /// The picked projects that still exist. A search leaves out the ones it hides, so nothing happens to a project that's
-    /// out of sight, and they're back when it ends. One project alone stays open while a search hides it.
-    public func projects(in all: [Project], shown: [Project]) -> [Project] {
+    /// Remembers which picked project is on screen, so it stays there when the projects move in the list.
+    public mutating func opened(_ current: Project?) {
+        if let current, picked.contains(current.id) { open = current.id }
+    }
+
+    /// The project to show details of: the open one, or the first picked one in the list when that's gone.
+    public func openProject(in all: [Project], list: [Project]) -> Project? {
         let existing = all.filter { picked.contains($0.id) }
-        guard existing.count > 1 else { return existing }
-        let visible = shown.filter { picked.contains($0.id) }
-        return visible.isEmpty ? [existing.first { $0.id == last } ?? existing[0]] : visible
+        return existing.first { $0.id == open } ?? list.first { picked.contains($0.id) } ?? existing.first
+    }
+
+    /// The picked projects in the list. A search leaves out the ones it hides, so nothing happens to a project that's out of
+    /// sight, and they're back when it ends.
+    public func projects(in list: [Project]) -> [Project] {
+        list.filter { picked.contains($0.id) }
     }
 }

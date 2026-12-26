@@ -5,46 +5,67 @@ struct ProjectSelectionTests {
     private let list = ["a", "b", "c", "d"].map { Project(path: "/" + $0) }
     private var selection = ProjectSelection()
 
-    private func names(shown: [Project]? = nil, all: [Project]? = nil) -> String {
-        selection.projects(in: all ?? list, shown: shown ?? all ?? list).map(\.name).joined()
+    /// Picks these in the list, the way the window does.
+    private mutating func pick(_ names: String, in list: [Project]? = nil) {
+        let list = list ?? self.list
+        selection.pick(Set(names.map { "/\($0)" }), current: selection.openProject(in: self.list, list: list), in: list)
     }
 
-    @Test mutating func goesBackToTheOneThatWasOpen() {
-        selection.pick(["/c"], in: list)
-        selection.pick(["/a", "/b", "/c"], in: list)
+    private func names(in list: [Project]? = nil) -> String {
+        selection.projects(in: list ?? self.list).map(\.name).joined()
+    }
+
+    private func open(in all: [Project]? = nil, list: [Project]? = nil) -> String? {
+        selection.openProject(in: all ?? self.list, list: list ?? all ?? self.list)?.name
+    }
+
+    @Test mutating func keepsTheOpenProjectWhileOthersJoinIt() {
+        pick("c")
+        pick("abc")
         #expect(names() == "abc")
-        selection.keepOne(in: list)
+        #expect(open() == "c")
+        selection.keep(selection.openProject(in: list, list: list))
         #expect(names() == "c")
+        #expect(open() == "c")
     }
 
-    @Test mutating func goesBackToTheFirstInTheListWhenThatOneIsGone() {
-        selection.pick(["/a"], in: list)
-        selection.pick(["/b", "/d"], in: list)
+    @Test mutating func opensTheFirstInTheListWhenTheOpenOneIsLeftOut() {
+        pick("a")
+        pick("ab")
         // As the list has them, not by name.
-        selection.pick([], in: list.reversed())
-        #expect(names() == "d")
+        pick("bd", in: list.reversed())
+        #expect(open() == "d")
+        // It stays on that one when the projects move.
+        #expect(open(list: list) == "d")
     }
 
     @Test mutating func alwaysKeepsOne() {
-        selection.pick(["/b"], in: list)
-        selection.pick([], in: list)
+        pick("b")
+        pick("")
+        #expect(names() == "b")
+        pick("ab")
+        pick("")
         #expect(names() == "b")
     }
 
     @Test mutating func leavesOutWhatASearchHides() {
-        selection.pick(["/b"], in: list)
-        #expect(names(shown: [list[0]]) == "b")
-        selection.pick(["/a", "/b", "/c"], in: list)
-        #expect(names(shown: Array(list[..<2])) == "ab")
-        #expect(names(shown: [list[3]]) == "b")
+        pick("c")
+        pick("abc")
+        #expect(names(in: Array(list[..<2])) == "ab")
+        #expect(open(list: Array(list[..<2])) == "c")
         #expect(names() == "abc")
     }
 
     @Test mutating func survivesMovesAndProjectsThatLeave() {
-        selection.pick(["/a", "/b", "/c"], in: list)
-        #expect(names(all: list.reversed()) == "cba")
-        #expect(names(all: Array(list[1...])) == "bc")
-        #expect(names(all: [list[2], list[3]]) == "c")
-        #expect(names(all: [list[3]]) == "")
+        pick("a")
+        pick("abc")
+        #expect(names(in: list.reversed()) == "cba")
+        #expect(open(list: list.reversed()) == "a")
+
+        let left = Array(list[1...])
+        #expect(open(in: left) == "b")
+        selection.opened(selection.openProject(in: left, list: left))
+        #expect(open(in: left, list: left.reversed()) == "b")
+        #expect(open(in: [list[3]]) == nil)
     }
 }

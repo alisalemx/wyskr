@@ -41,9 +41,9 @@ private struct ProjectSplit: View {
 
     var body: some View {
         NavigationSplitView {
-            Sidebar(projects: shown, selection: Binding { Set(open.map(\.id)) } set: { selection.pick($0, in: listed) })
-            // Without an action when one is open, so Escape still does what macOS does with it.
-            .onExitCommand(perform: open.count > 1 ? { selection.keepOne(in: listed) } : nil)
+            Sidebar(projects: shown, selection: Binding { highlighted } set: { selection.pick($0, current: open, in: listed) })
+            // Without an action when one is selected, so Escape still does what macOS does with it.
+            .onExitCommand(perform: highlighted.count > 1 ? { selection.keep(open) } : nil)
             .overlay {
                 if shown.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
             }
@@ -51,23 +51,22 @@ private struct ProjectSplit: View {
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
             .toolbar { AddButton() }
         } detail: {
-            if open.isEmpty {
-                DetailPlaceholder()
+            if let project = open {
+                ProjectDetail(project: project).id(project.id)
+                    .toolbar {
+                        if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
+                    }
             } else {
-                Group {
-                    if open.count > 1 { SelectionDetail(projects: open) } else { ProjectDetail(project: open[0]).id(open[0].id) }
-                }
-                .toolbar {
-                    if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
-                }
+                DetailPlaceholder()
             }
         }
         .onChange(of: isSettled, initial: true) {
             guard isSettled else { return }
             hasSettled = true
             // From here on it stays open, also when another project becomes the first in the list.
-            if selection.isEmpty { selection.pick(Set(open.map(\.id)), in: listed) }
+            if selection.isEmpty { selection.keep(open) }
         }
+        .onChange(of: open) { selection.opened(open) }
     }
 
     /// Whether the first project in the list is known. A running one goes first, so opening one any earlier could swap it for another.
@@ -82,12 +81,17 @@ private struct ProjectSplit: View {
     /// The projects in the order the list has them.
     private var listed: [Project] { arrangement.groups(of: shown).flatMap(\.projects) }
 
-    /// What the right side is about: the picked projects, or the first in the list until the person picks one, or when the
-    /// ones they picked are gone.
-    private var open: [Project] {
-        let picked = selection.projects(in: store.projects, shown: shown)
-        guard picked.isEmpty, isSettled || hasSettled else { return picked }
-        return Array(arrangement.groups(of: store.projects).first?.projects.prefix(1) ?? [])
+    /// The project on the right. It's the first in the list until the person picks one, or when all they picked are gone.
+    private var open: Project? {
+        if let picked = selection.openProject(in: store.projects, list: listed) { return picked }
+        guard isSettled || hasSettled else { return nil }
+        return arrangement.groups(of: store.projects).first?.projects.first
+    }
+
+    /// The selected rows in the list.
+    private var highlighted: Set<Project.ID> {
+        let picked = Set(selection.projects(in: listed).map(\.id))
+        return picked.isEmpty ? Set([open?.id].compactMap(\.self)) : picked
     }
 }
 

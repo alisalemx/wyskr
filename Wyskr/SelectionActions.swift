@@ -64,29 +64,3 @@ private struct StopSelectionButton: View {
         }
     }
 }
-
-/// Takes the place of a project's details while several are selected.
-struct SelectionDetail: View {
-    let projects: [Project]
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("\(projects.count) projects selected").font(.title2).foregroundStyle(.secondary)
-            // Under each other when the window is too narrow for one line.
-            ViewThatFits(in: .horizontal) {
-                HStack { buttons }
-                VStack { buttons }.buttonSizing(.flexible).fixedSize(horizontal: true, vertical: false)
-            }
-        }
-        .padding(24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("Wyskr")
-        .navigationSubtitle("")
-    }
-
-    /// Removing them is only in the menu, away from these, so nobody does it by accident.
-    @ViewBuilder private var buttons: some View {
-        PinSelectionButtons(projects: projects)
-        StopSelectionButton(projects: projects)
-    }
-}
