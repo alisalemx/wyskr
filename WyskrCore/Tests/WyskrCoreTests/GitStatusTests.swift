@@ -426,6 +426,59 @@ final class GitStatusTests {
         #expect(status()?.gitHubCheck == nil)
     }
 
+    @Test(arguments: [true, false]) @MainActor func showsWhichProjectsAreBeingChecked(isOnline: Bool) async throws {
+        let onGitHub = Project(path: try cloneFromGitHub(try makeRepo("origin"), as: "copy").path)
+        let local = Project(path: try makeRepo("local").path)
+        let settings = try throwawaySettings()
+        settings.checksGitHub = true
+        let (asked, didAsk) = AsyncStream.makeStream(of: Void.self)
+        let (answers, answer) = AsyncStream.makeStream(of: Void.self)
+        let monitor = GitMonitor(settings: settings) { _ in
+            didAsk.yield()
+            for await _ in answers { break }
+            if !isOnline { throw GitHub.Failure.unavailable }
+            return [:]
+        }
+        await monitor.refresh([onGitHub, local])
+        #expect(monitor.work == nil)
+
+        let check = Task { await monitor.checkGitHub([onGitHub, local]) }
+        for await _ in asked { break }
+        #expect(monitor.work == .checkingGitHub)
+        #expect(monitor.work(on: onGitHub) == .checkingGitHub)
+        #expect(monitor.work(on: local) == nil)
+
+        answer.yield()
+        await check.value
+        #expect(monitor.work == nil)
+        #expect(monitor.work(on: onGitHub) == nil)
+    }
+
+    @Test @MainActor func showsAReadingOnlyWhenItTakesLong() async throws {
+        let quick = Project(path: try makeRepo("quick").path)
+        let stuck = Project(path: try makeRepo("stuck").path)
+        // Git waits for a pipe that nothing writes to until the test does.
+        let config = stuck.folder.appending(path: ".git/config")
+        let settings = try Data(contentsOf: config)
+        try FileManager.default.removeItem(at: config)
+        #expect(mkfifo(config.path, 0o600) == 0)
+        let monitor = try offlineMonitor()
+        let reading = Task { await monitor.refresh([quick, stuck]) }
+        while monitor.state(of: quick) == nil { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(monitor.work(on: quick) == nil)
+        // Git gives up after 30 seconds, so this ends even when it never shows.
+        while monitor.work(on: stuck) == nil, monitor.state(of: stuck) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(monitor.work(on: stuck) == .readingGit)
+        #expect(monitor.work == .readingGit)
+
+        try FileManager.default.moveItem(at: config, to: config.appendingPathExtension("pipe"))
+        try settings.write(to: config)
+        // Opening it for writing and closing it again ends Git's wait.
+        close(open(config.path + ".pipe", O_WRONLY | O_NONBLOCK))
+        await reading.value
+        #expect(monitor.work == nil)
+    }
+
     @Test func doesNotCallACommitNewWhenTheProjectHasIt() async throws {
         let origin = try makeRepo("origin")
         let copy = try cloneFromGitHub(origin, as: "copy")
