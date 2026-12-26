@@ -8,9 +8,16 @@ People who work on several coding projects on one Mac and want to see where each
 
 The first version is a public release, downloaded from outside the Mac App Store, for macOS 26 and later. It includes:
 
-- Adding projects in either of two ways, which can be mixed (December 25, 2026)
-  - **A parent folder:** Wyskr shows every Git project directly inside it, and new ones show up by themselves. It doesn't look any deeper, so copies and dependencies inside a project stay out of the list.
-  - **One at a time:** for a project somewhere else, or one that doesn't use Git.
+- Adding projects in one way, where Wyskr works out what each picked folder is (December 26, 2026)
+  - **A project** is added by itself. It uses Git or has a `package.json`.
+  - **A folder that holds Git projects** adds all of them, and new ones show up by themselves. Wyskr looks up to three folders down, and watches each folder that has a Git project directly in it.
+    - It never looks inside a project, so copies and dependencies stay out of the list. A project without Git has to be picked itself, for the same reason.
+    - A new Git project shows up only directly inside a watched folder. For one in a new group of folders, add the folder again.
+  - **A project with other Git projects inside** adds only the outer one, then offers the rest. Submodules and worktrees alone don't bring up the offer, because they belong to that project.
+  - **A folder with no projects** isn't added, but the person can add it anyway, for a project that uses neither Git nor a `package.json`.
+  - **A folder that's already covered** isn't added twice, and several folders can be picked at once.
+  - **A very big folder** is searched for up to 5 seconds or 20,000 folders. Wyskr adds what it found and says it stopped. From the home folder it skips personal folders, like Desktop and Documents, because opening them makes macOS ask for permission one after another.
+  - Searching only reads the names of files and folders. It never runs anything, and never follows a link inside the picked folder.
 - The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
   - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote. When GitHub was checked more recently, it shows that instead.

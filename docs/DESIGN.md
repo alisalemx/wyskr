@@ -21,7 +21,7 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The branch is beside the project's name and is shortened when there's no room.
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. The output fills the room that's left, and everything scrolls when there isn't enough.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, and whether it checks GitHub. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, whether it checks GitHub, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
@@ -44,7 +44,7 @@ Both group projects the same way: **Closed by itself**, because that needs atten
 - **Status lines:** the line under a project's name has the same words in the panel and the window's list. What there is to do is darker than the rest, so a project that needs attention stands out. (December 26, 2026)
   - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the whole status. The list is at least 250 points wide, because less than that cuts off the age.
 - **Loading:** grey bars and circles stand in for what Wyskr hasn't read yet, in the same places and row heights as the real content, so nothing moves when it arrives. They only cover a first reading, because a later refresh or GitHub check keeps the real content in place. (December 26, 2026)
-  - What Wyskr knows shows right away. It remembers the names of the projects it found last time, so only the first search of a parent folder shows whole rows of placeholders.
+  - What Wyskr knows shows right away. It remembers the names of the projects it found last time, so only the first search of a watched folder shows whole rows of placeholders.
   - They stay hidden for the first 0.3 seconds, because loading usually takes less and a flash is worse than a short blank. Then they fade in, and slowly dim and brighten together. With Reduce Motion on, they stay still.
   - After about 5 seconds, words like "Reading Git…" take their place, so a slow drive doesn't look like a frozen app. The rows keep their places, and when no project is known yet, only the heading changes to words. When Git gives up, the row says "Git couldn't read this project".
   - A group's heading waits until Wyskr has looked for servers, and so does the window before it opens the first project, because a project with a running server goes first.
@@ -55,7 +55,10 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The line is grey, because being busy is neither good nor bad. With Reduce Motion on, it's a dotted ring that stays still, because a solid one looks like another kind of mark.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
-- **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
+- **Adding projects:** **+** opens the folder dialog right away, because Wyskr works out what was picked, as [PRODUCT.md](PRODUCT.md) says. (December 26, 2026)
+  - A message says how many projects were added, or that there were none, and offers what's left to choose. It's a Mac alert, because the panel is closed by then.
+  - There's no message when every folder picked was a new project itself, because the list already shows it.
+- **Removing a project:** Control-click it. One found in a watched folder says which folder and offers to remove that, with a question that says how many projects leave the list. Settings lists every watched folder with the same way to remove it, because one with no projects has nothing to Control-click. (December 26, 2026)
 
 ## Icons
 
@@ -107,3 +110,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)
 - Show a skeleton while everything loads, not blank space or a list that says "Not running" too early. (December 26, 2026, asking for a loading state)
 - Show when Wyskr is getting something, on the projects it's about. (December 26, 2026, on a GitHub check that showed nothing)
+- Give people one way to add, and let Wyskr work out what the folder is. Don't make them choose between a project and a parent folder. (December 26, 2026, on the panel's + menu)

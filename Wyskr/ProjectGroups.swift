@@ -97,19 +97,18 @@ struct NoProjects: View {
                 .font(.headline)
             Group {
                 if store.parentFolders.isEmpty {
-                    Text("Add a parent folder to show every Git project in it, or add projects one at a time.")
+                    Text("Add one project, or a folder that holds several. Wyskr finds the Git projects inside.")
                 } else {
                     Text(store.parentFolders.map(\.displayPath), format: .list(type: .and))
                 }
             }
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
-            HStack {
-                Button("Add project…") { closePanel?(); FolderChooser.addProjects(to: store) }
-                Button("Add parent folder…") { closePanel?(); FolderChooser.addParentFolder(to: store) }
-                    .buttonStyle(.borderedProminent)
-            }
-            .padding(.top, 8)
+            // The panel would cut it off after one line.
+            .fixedSize(horizontal: false, vertical: true)
+            Button("Add projects…") { closePanel?(); FolderChooser.addProjects(to: store) }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 8)
         }
         .padding(24)
         .frame(maxWidth: 340)

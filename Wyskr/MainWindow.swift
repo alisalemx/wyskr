@@ -12,7 +12,7 @@ struct MainWindow: View {
                 NoProjects()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .toolbar {
-                        AddMenu()
+                        AddButton()
                         if !settings.place.isInDock { AppMenu() }
                     }
             } else {
@@ -44,7 +44,7 @@ private struct ProjectSplit: View {
             }
             .searchable(text: $search, placement: .sidebar)
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
-            .toolbar { AddMenu() }
+            .toolbar { AddButton() }
         } detail: {
             if let project = selected {
                 ProjectDetail(project: project).id(project.id)

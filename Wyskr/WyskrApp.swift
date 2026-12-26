@@ -53,7 +53,7 @@ struct WyskrApp: App {
             .commandsRemoved()
 
         Settings {
-            SettingsView().environment(settings).environment(git)
+            SettingsView().environment(settings).environment(git).environment(store)
         }
 
         MenuBarExtra(isInserted: Binding { settings.place.isInMenuBar } set: { settings.place = settings.place.withMenuBarIcon($0) }) {

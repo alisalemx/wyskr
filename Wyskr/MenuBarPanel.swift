@@ -35,14 +35,12 @@ private struct PanelList: View {
                 Text("Wyskr").font(.headline)
                 Spacer()
                 WorkNote(work: git.work)
-                AddMenu()
+                AddButton()
                     .labelStyle(.iconOnly)
-                    .menuStyle(.button)
                     .buttonStyle(.borderless)
-                    .menuIndicator(.hidden)
                     .fixedSize()
                     // The button's own edge is wider than its icon, and the icon is what lines up with the dividers.
-                    .padding(.trailing, -5)
+                    .padding(.trailing, -1)
             }
             .padding(.horizontal, MenuBarPanel.inset)
             .padding(.vertical, 10)
