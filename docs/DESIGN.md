@@ -4,7 +4,7 @@ Wyskr looks native to the Mac and feels calm. It uses Apple's own controls and t
 
 ## Colour
 
-The accent colour is teal, from the app icon's background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status, and those three are only for what they normally mean: green is fine, yellow is a warning, and red is something that went wrong. Everyday work is grey. macOS uses the teal when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour.
+The accent colour is teal, inspired by the app icon’s background: `#0B7A7C` in light mode and `#138284` in dark, both with white text on them. It stays apart from the green, yellow, and red that show status, and those three are only for what they normally mean: green is fine, yellow is a warning, and red is something that went wrong. Everyday work is grey. macOS uses the teal when a person's accent colour is set to Multicolour, and their own choice wins otherwise. Everything else is a system colour.
 
 ## Typography
 
@@ -67,8 +67,8 @@ Both group projects the same way: **Closed by itself**, because that needs atten
 
 The brand is a black cat lit from behind, calm and a little aloof.
 
-- **App icon:** `Wyskr/AppIcon.icon`, made in Apple's Liquid Glass. The cat is separate vector shapes, and macOS adds the highlights, shadow, and depth to the head and eyes. The whiskers, nose, and background stay plain, because glass makes the whiskers look thick. The glow behind the cat is part of the background drawing. In the clear and tinted versions the cat turns light, so it stands out. Edit it in Icon Composer, which comes with Xcode.
-- **Menu bar icon:** the same head and whiskers in one colour, which macOS sets to suit the menu bar. The cat is an outline with closed eyes when nothing is running, and solid with open eyes when a server is.
+- **App icon:** In Peek, the black cat looks to the right from the bottom of the icon. Keep the ears and eyes easy to see at Dock size. Edit the layers in `Wyskr/AppIcon.icon` with Apple’s Icon Composer. The head and eyes use Liquid Glass. Keep the whiskers flat because glass makes them look thick. The teal glow sits behind the cat in the default and dark versions. Clear and tinted versions use the system background. (December 26, 2026)
+- **Menu bar icon:** The whole face appears in one colour, which macOS sets to suit the menu bar. The cat is an outline with closed eyes when nothing is running, and solid with open eyes when a server is.
 - **Not in either icon:** orange, a letter W, or a W-shaped mouth, because another cat app's icon already looks like that.
 - **Inside the app:** SF Symbols.
 
