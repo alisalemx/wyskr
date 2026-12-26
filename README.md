@@ -2,19 +2,19 @@
 
 Wyskr is a Mac app that shows the Git status of your projects and which dev servers are running, and lets you start and stop those servers. You can use it from the menu bar or in a full window.
 
-<img src="docs/pictures/window-dark.png" width="964" alt="The Wyskr window. On the left is a list of seven projects, two with servers running and five without, each with its Git status and an icon that shows whether it's synced. On the right is the open project, driftwood, which is synced, with its two running servers, their addresses, and the output of one of them.">
+<img src="docs/pictures/window-dark.png" width="964" alt="The Wyskr window. On the left is a list of seven projects, two with servers running, two pinned, and three others, each with its Git status and an icon that shows whether it's synced. On the right is the open project, driftwood, which is synced, with its two running servers, their addresses, and the output of one of them.">
 
 Wyskr is still at an early stage, and there's no download yet, so for now you [build it yourself](#build-it). You can follow the work in [Issues](https://github.com/alisalemx/wyskr/issues).
 
 ## What it does
 
-Add a project, or a folder that holds several, and Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves.
+Add a project, or a folder that holds several, and Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves. To keep a project near the top of the list, Control-click it and choose **Pin project**.
 
 The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. Quitting Wyskr stops the servers it started.
 
 A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
 
-<img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. The others are under them, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">
+<img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. Two pinned projects are under them, then the others, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">
 
 ## What it leaves alone
 

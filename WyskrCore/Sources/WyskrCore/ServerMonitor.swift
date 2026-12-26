@@ -10,7 +10,7 @@ public final class ServerMonitor {
     private var commands: [Project.ID: [StartCommand]] = [:]
     private var looked: Set<Project.ID> = []
 
-    @ObservationIgnored private let store: ProjectStore
+    @ObservationIgnored let store: ProjectStore
     @ObservationIgnored private var looks = 0
     @ObservationIgnored private var shownLook = 0
     @ObservationIgnored private var loop: Task<Void, Never>?

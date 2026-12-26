@@ -90,12 +90,12 @@ private struct PanelList: View {
                     .padding(.horizontal, MenuBarPanel.inset)
                     .padding(.vertical, 8)
             }
-            ForEach(runner.groups(of: store.projects), id: \.activity) { group in
-                if group.activity != runner.groups(of: store.projects).first?.activity { PanelDivider() }
-                if group.activity == .idle {
+            ForEach(runner.groups(of: store.projects), id: \.kind) { group in
+                if group.kind != runner.groups(of: store.projects).first?.kind { PanelDivider() }
+                if group.kind == .idle {
                     Button { showsIdle.toggle() } label: {
                         HStack {
-                            heading(group.activity, group.projects)
+                            heading(group.kind, group.projects)
                             Spacer()
                             if !showsIdle { NotSyncedCount(projects: group.projects) }
                             Image(systemName: "chevron.right")
@@ -112,8 +112,14 @@ private struct PanelList: View {
                         ForEach(group.projects) { IdleProject(project: $0) }
                         Color.clear.frame(height: 6)
                     }
+                } else if group.kind == .pinned {
+                    heading(group.kind, group.projects)
+                        .padding(.horizontal, MenuBarPanel.inset)
+                        .padding(.vertical, 8)
+                    ForEach(group.projects) { IdleProject(project: $0) }
+                    Color.clear.frame(height: 6)
                 } else {
-                    heading(group.activity, group.projects)
+                    heading(group.kind, group.projects)
                         .padding(.horizontal, MenuBarPanel.inset)
                         .padding(.top, 8)
                     ForEach(group.projects) { project in
@@ -137,8 +143,8 @@ private struct PanelList: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func heading(_ activity: ProjectActivity, _ projects: [Project]) -> some View {
-        GroupTitle(activity: activity, projects: projects)
+    private func heading(_ kind: ProjectGroup, _ projects: [Project]) -> some View {
+        GroupTitle(kind: kind, projects: projects)
             .fontWeight(.semibold)
             .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
@@ -162,7 +168,10 @@ private struct ActiveProject: View {
         .padding(.horizontal, MenuBarPanel.inset)
         .padding(.vertical, 8)
         .contentShape(.rect)
-        .contextMenu { RemoveProjectMenu(project: project) }
+        .contextMenu {
+            PinButton(project: project)
+            RemoveProjectMenu(project: project)
+        }
     }
 }
 
@@ -211,7 +220,10 @@ private struct IdleProject: View {
         .padding(.horizontal, MenuBarPanel.inset)
         .padding(.vertical, 4)
         .contentShape(.rect)
-        .contextMenu { RemoveProjectMenu(project: project) }
+        .contextMenu {
+            PinButton(project: project)
+            RemoveProjectMenu(project: project)
+        }
     }
 }
 
@@ -228,7 +240,7 @@ private struct ProjectTitle: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     NameAndBranch(spacing: 6) {
-                        Text(project.name)
+                        ProjectName(project: project)
                         if case .status(let status)? = state {
                             Text(status.headText).modifier(Quiet())
                         }
