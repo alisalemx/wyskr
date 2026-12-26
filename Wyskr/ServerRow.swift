@@ -123,11 +123,15 @@ struct ServerRow: View {
 struct ClosedLabel: View {
     let text: String
 
+    /// Increased on a selected row that's filled with the accent colour, where red is hard to see.
+    @Environment(\.backgroundProminence) private var backgroundProminence
+
     init(_ text: String) { self.text = text }
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(backgroundProminence == .increased ? AnyShapeStyle(.primary) : AnyShapeStyle(.red))
             Text(text)
         }
     }

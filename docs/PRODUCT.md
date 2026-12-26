@@ -18,6 +18,8 @@ The first version is a public release, downloaded from outside the Mac App Store
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
   - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.
+  - Tools that work in a project's folder aren't servers, even though many open a port for their own use. Wyskr leaves out AI coding agents it knows by name, like Claude Code and Codex, on any port. It also leaves out Mac apps, and helpers that an app or agent runs for itself, when macOS picked their port at random. (December 26, 2026)
+  - A server that an agent or editor starts still shows, and so does an app or program built in the project itself. An agent Wyskr doesn't know by name can still show up as a server.
   - Wyskr never connects to a server to learn about it, so an address always opens as `http`, even when the server uses `https`.
 - Starting and stopping dev servers
   - A project can have several servers, like a website and an API, and Wyskr lists each one with its own start and stop. (December 25, 2026)

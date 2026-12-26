@@ -21,9 +21,10 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - When the Git status is too long for its line, the ahead and behind counts turn into arrows, and after that the branch name is shortened.
 - **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line only when it has changes or is ahead or behind. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address and the button for output are on the right.
-- **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel.
+- **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel. On a selected row filled with the accent colour, the icon turns white, because red is hard to see there.
 - **Status lines:** changes and ahead or behind counts are darker than the rest, so a project that needs attention stands out.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
+- **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
 - **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
 
 ## Icons

@@ -5,8 +5,11 @@ import WyskrCore
 /// The menu bar panel. It follows the Mac's own Wi-Fi menu, so it has the system's material behind it, sections with
 /// dividers between them, round icons, and plain menu items at the end.
 struct MenuBarPanel: View {
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         Questions(place: .panel) { PanelList() }
+            .environment(\.closePanel, dismiss)
             .frame(width: Self.width)
             .keepsProjectsCurrent()
     }
@@ -19,7 +22,7 @@ private struct PanelList: View {
     @Environment(ProjectStore.self) private var store
     @Environment(ServerRunner.self) private var runner
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.closePanel) private var closePanel
 
     @AppStorage("showsIdleProjects") private var showsIdle = true
     @State private var listHeight: CGFloat = 0
@@ -58,8 +61,7 @@ private struct PanelList: View {
 
             VStack(spacing: 0) {
                 Button("Open Wyskr") {
-                    // The panel floats above every window, so it would cover the one it opens.
-                    dismiss()
+                    closePanel?()
                     openWindow(id: WyskrApp.windowID)
                     NSApp.activate()
                 }

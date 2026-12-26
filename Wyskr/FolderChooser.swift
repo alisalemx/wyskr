@@ -1,7 +1,14 @@
 import AppKit
+import SwiftUI
 import WyskrCore
 
-/// The dialog for picking folders. It doesn't belong to a view, because the menu bar panel closes when the dialog opens.
+extension EnvironmentValues {
+    /// Closes the menu bar panel. Call it before opening another window or dialog, because the panel floats above them.
+    /// Nothing in the window.
+    @Entry var closePanel: DismissAction?
+}
+
+/// The dialog for picking folders. It doesn't belong to a view, because the menu bar panel is closed while it's open.
 @MainActor
 enum FolderChooser {
     static func addProjects(to store: ProjectStore) {

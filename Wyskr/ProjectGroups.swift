@@ -80,6 +80,7 @@ struct RemoveProjectMenu: View {
 /// What the panel and the window show when there's nothing to list.
 struct NoProjects: View {
     @Environment(ProjectStore.self) private var store
+    @Environment(\.closePanel) private var closePanel
 
     var body: some View {
         VStack(spacing: 8) {
@@ -100,8 +101,8 @@ struct NoProjects: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             HStack {
-                Button("Add project…") { FolderChooser.addProjects(to: store) }
-                Button("Add parent folder…") { FolderChooser.addParentFolder(to: store) }
+                Button("Add project…") { closePanel?(); FolderChooser.addProjects(to: store) }
+                Button("Add parent folder…") { closePanel?(); FolderChooser.addParentFolder(to: store) }
                     .buttonStyle(.borderedProminent)
             }
             .padding(.top, 8)
