@@ -20,6 +20,7 @@ struct MenuBarPanel: View {
 
 private struct PanelList: View {
     @Environment(ProjectStore.self) private var store
+    @Environment(GitMonitor.self) private var git
     @Environment(ServerRunner.self) private var runner
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
@@ -33,6 +34,7 @@ private struct PanelList: View {
             HStack {
                 Text("Wyskr").font(.headline)
                 Spacer()
+                WorkNote(work: git.work)
                 AddMenu()
                     .labelStyle(.iconOnly)
                     .menuStyle(.button)
@@ -236,7 +238,7 @@ private struct ProjectTitle: View {
                     StatusLine(state: state).modifier(Quiet())
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                SyncMarks(state: state)
+                SyncMarks(state: state, work: git.work(on: project))
             }
         }
         .lineLimit(1)

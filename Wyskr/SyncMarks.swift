@@ -7,15 +7,82 @@ import WyskrCore
 struct SyncMarks: View {
     let state: GitState?
     var size: CGFloat = 18
+    /// What Wyskr is doing for the project, which a ring around the last mark shows.
+    var work: GitMonitor.Work?
 
     var body: some View {
-        HStack(spacing: 4) {
+        // Leaves room for the line around a mark, so two marks don't move apart when it shows.
+        HStack(spacing: 6) {
             if let state {
-                ForEach(state.marks(), id: \.self) { MarkIcon(mark: $0, size: size) }
+                let marks = state.marks()
+                ForEach(marks, id: \.self) { mark in
+                    MarkIcon(mark: mark, size: size).overlay { WorkRing(work: mark == marks.last ? work : nil, size: size) }
+                }
             } else {
                 CirclePlaceholder(size: size)
             }
         }
+    }
+}
+
+extension GitMonitor.Work {
+    var text: String {
+        switch self {
+        case .checkingGitHub: "Checking GitHub…"
+        case .readingGit: "Reading Git…"
+        }
+    }
+}
+
+/// Goes around a mark while Wyskr is busy with its project. It's drawn outside the mark, so the mark stays readable and
+/// nothing moves. With Reduce Motion on, it's a dotted ring that stays still.
+private struct WorkRing: View {
+    let work: GitMonitor.Work?
+    let size: CGFloat
+
+    private static let gap: CGFloat = 2.5
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if let work {
+                // All of them follow the clock, so they turn together.
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+                    let turn = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.4) / 1.4
+                    Circle()
+                        .trim(from: 0, to: reduceMotion ? 1 : 0.3)
+                        .stroke(.primary.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: reduceMotion ? dots : []))
+                        .rotationEffect(.degrees(reduceMotion ? 0 : turn * 360))
+                }
+                .padding(-Self.gap)
+                .help(work.text)
+                .accessibilityElement()
+                .accessibilityLabel(work.text)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: work)
+    }
+
+    /// Twelve of them, evenly around the ring.
+    private var dots: [CGFloat] {
+        let step = (size + 2 * Self.gap) * .pi / 12
+        return [step * 0.2, step * 0.8]
+    }
+}
+
+/// Says what Wyskr is busy with, in room that's empty the rest of the time.
+struct WorkNote: View {
+    let work: GitMonitor.Work?
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            if let work {
+                Text(work.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: work)
     }
 }
 

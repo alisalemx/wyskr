@@ -139,7 +139,7 @@ private struct SidebarRow: View {
                     }
                     StatusLine(state: state).font(.subheadline).foregroundStyle(.secondary)
                 }
-                SyncMarks(state: state, size: 16)
+                SyncMarks(state: state, size: 16, work: git.work(on: project))
             }
         }
         .lineLimit(1)
@@ -272,8 +272,10 @@ struct ProjectDetail: View {
         case .status(let status)?:
             TimelineView(.everyMinute) { _ in
                 HStack(spacing: 8) {
-                    SyncMarks(state: .status(status), size: 22)
+                    SyncMarks(state: .status(status), size: 22, work: git.work(on: project))
                     Text(status.headline()).fontWeight(.semibold)
+                    Spacer(minLength: 8)
+                    WorkNote(work: git.work(on: project))
                 }
             }
             LabeledContent("Branch", value: status.headText)
