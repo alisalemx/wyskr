@@ -67,8 +67,8 @@ Both group projects the same way: **Closed by itself**, because that needs atten
 
 The brand is a black cat lit from behind, calm and a little aloof.
 
-- **App icon:** In Peek, the black cat looks to the right from the bottom of the icon. Keep the ears and eyes easy to see at Dock size. Edit the layers in `Wyskr/AppIcon.icon` with Apple’s Icon Composer. The head and eyes use Liquid Glass. Keep the whiskers flat because glass makes them look thick. The teal glow sits behind the cat in the default and dark versions. Clear and tinted versions use the system background. (December 26, 2026)
-- **Menu bar icon:** The whole face appears in one colour, which macOS sets to suit the menu bar. The cat is an outline with closed eyes when nothing is running, and solid with open eyes when a server is.
+- **App icon:** In Peek, the black cat looks to the right from the bottom of the icon. Keep the ears and eyes easy to see at Dock size. Edit the layers in `Wyskr/AppIcon.icon` with Apple’s Icon Composer. The head, ears and eyes use separate Liquid Glass layers so macOS draws the reflections. Keep the forehead free of painted highlights. Keep the whiskers flat because glass makes them look thick. The teal glow sits behind the cat in the default and dark versions. Clear and tinted versions use the system background. (December 26, 2026)
+- **Menu bar icon:** Peek looks over a line in one colour set by macOS. When no server is running, the cat is an outline with closed eyes. When a server runs, the cat is solid with open eyes. (December 26, 2026)
 - **Not in either icon:** orange, a letter W, or a W-shaped mouth, because another cat app's icon already looks like that.
 - **Inside the app:** SF Symbols.
 

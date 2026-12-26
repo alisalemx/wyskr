@@ -19,7 +19,7 @@
           "glass" : false,
           "image-name" : "whiskers.svg",
           "name" : "Whiskers",
-          "opacity" : 0.74,
+          "opacity" : 0.38,
           "fill-specializations" : [
             {
               "value" : {
@@ -39,20 +39,7 @@
               }
             }
           ]
-        }
-      ],
-      "shadow" : {
-        "kind" : "none",
-        "opacity" : 0.5
-      },
-      "specular" : false,
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
-      }
-    },
-    {
-      "layers" : [
+        },
         {
           "glass" : false,
           "image-name" : "glints.svg",
@@ -154,8 +141,9 @@
       "layers" : [
         {
           "glass" : false,
-          "image-name" : "rim.svg",
-          "name" : "Rim",
+          "image-name" : "muzzle.svg",
+          "name" : "Muzzle glow",
+          "opacity" : 0.1,
           "hidden-specializations" : [
             {
               "value" : false
@@ -166,6 +154,63 @@
             }
           ]
         },
+        {
+          "glass" : true,
+          "image-name" : "head.svg",
+          "name" : "Head",
+          "fill-specializations" : [
+            {
+              "value" : {
+                "linear-gradient" : [
+                  "srgb:0.03529,0.13725,0.15294,1.00000",
+                  "srgb:0.00392,0.00784,0.01961,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  }
+                }
+              }
+            },
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "linear-gradient" : [
+                  "srgb:0.62000,0.62000,0.62000,1.00000",
+                  "srgb:0.20000,0.20000,0.20000,1.00000"
+                ],
+                "orientation" : {
+                  "start" : {
+                    "x" : 0.5,
+                    "y" : 0
+                  },
+                  "stop" : {
+                    "x" : 0.5,
+                    "y" : 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.35
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.12
+      }
+    },
+    {
+      "layers" : [
         {
           "glass" : false,
           "image-name" : "ears.svg",
@@ -212,14 +257,14 @@
         },
         {
           "glass" : true,
-          "image-name" : "head.svg",
-          "name" : "Head",
+          "image-name" : "outer-ears.svg",
+          "name" : "Outer ears",
           "fill-specializations" : [
             {
               "value" : {
                 "linear-gradient" : [
-                  "srgb:0.06275,0.31765,0.35294,1.00000",
-                  "srgb:0.00392,0.00784,0.01961,1.00000"
+                  "srgb:0.055,0.26,0.28,1.00000",
+                  "srgb:0.005,0.032,0.045,1.00000"
                 ],
                 "orientation" : {
                   "start" : {
@@ -261,8 +306,8 @@
       },
       "specular" : true,
       "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
+        "enabled" : true,
+        "value" : 0.12
       }
     },
     {
