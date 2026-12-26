@@ -22,6 +22,7 @@ private struct PanelList: View {
     @Environment(ProjectStore.self) private var store
     @Environment(ServerRunner.self) private var runner
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @Environment(\.closePanel) private var closePanel
 
     @AppStorage("showsIdleProjects") private var showsIdle = true
@@ -64,6 +65,12 @@ private struct PanelList: View {
                     closePanel?()
                     openWindow(id: WyskrApp.windowID)
                     NSApp.activate()
+                }
+                Button("Settings…") {
+                    closePanel?()
+                    // First, because macOS may not open Settings for an app that isn't in front.
+                    NSApp.activate()
+                    openSettings()
                 }
                 Button("Quit") { NSApp.terminate(nil) }
             }

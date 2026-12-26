@@ -3,6 +3,7 @@ import WyskrCore
 
 /// The window: every project on the left, and everything about one of them on the right.
 struct MainWindow: View {
+    @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
     @Environment(ServerRunner.self) private var runner
 
@@ -16,7 +17,10 @@ struct MainWindow: View {
                     if store.hasSearched { NoProjects() } else { Color.clear }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .toolbar { AddMenu() }
+                .toolbar {
+                    AddMenu()
+                    if !settings.place.isInDock { AppMenu() }
+                }
             } else {
                 split
             }
@@ -37,6 +41,9 @@ struct MainWindow: View {
         } detail: {
             if let project = selected {
                 ProjectDetail(project: project).id(project.id)
+                    .toolbar {
+                        if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
+                    }
             }
         }
     }

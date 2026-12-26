@@ -1,0 +1,43 @@
+import Foundation
+import Testing
+@testable import WyskrCore
+
+@MainActor
+final class AppSettingsTests {
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "wyskr-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
+    private let defaults: UserDefaults
+
+    init() throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // A full path keeps the settings file in the test's folder.
+        defaults = try #require(UserDefaults(suiteName: folder.appending(path: "settings").path))
+    }
+
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    @Test func startsInBothPlacesAndRemembersAChoice() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.place == .menuBarAndDock)
+        for place in AppPlace.allCases {
+            settings.place = place
+            #expect(AppSettings(defaults: defaults).place == place)
+        }
+    }
+
+    @Test func aSavedPlaceItDoesNotKnowMeansBoth() {
+        defaults.set("moon", forKey: AppSettings.placeKey)
+        #expect(AppSettings(defaults: defaults).place == .menuBarAndDock)
+    }
+
+    @Test func isAlwaysSomewhere() {
+        for place in AppPlace.allCases {
+            #expect(place.isInMenuBar || place.isInDock)
+            #expect(place.withMenuBarIcon(false) == .dock)
+            #expect(place.withMenuBarIcon(true).isInMenuBar)
+        }
+        #expect(AppPlace.menuBar.withMenuBarIcon(true) == .menuBar)
+        #expect(AppPlace.dock.withMenuBarIcon(true) == .menuBarAndDock)
+    }
+}

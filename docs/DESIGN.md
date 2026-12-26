@@ -20,6 +20,10 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - When the Git status is too long for its line, the ahead and behind counts turn into arrows, and after that the branch name is shortened.
 - **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line only when it has changes or is ahead or behind. The output fills the room that's left, and everything scrolls when there isn't enough.
+- **Settings:** a standard Mac Settings window, with where Wyskr shows and whether it opens at login. (December 26, 2026)
+  - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
+  - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both, in case macOS hides the menu bar icon.
+  - Opening at login leaves the window closed.
 - **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel. On a selected row filled with the accent colour, the icon turns white, because red is hard to see there.
 - **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address ends at the right edge, in line with the dividers in the panel, and the button for output sits just before it.
 - **Status lines:** changes and ahead or behind counts are darker than the rest, so a project that needs attention stands out.
