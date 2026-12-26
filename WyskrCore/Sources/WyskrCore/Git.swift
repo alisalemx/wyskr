@@ -44,41 +44,16 @@ struct Git {
         _ arguments: [String], in folder: String, settings: [(name: String, value: String)] = [],
         timeout: TimeInterval = 30
     ) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            // Its own thread, because it waits, and a slow drive could otherwise hold up the rest of the app.
-            DispatchQueue.global(qos: .utility).async {
-                continuation.resume(with: Result {
-                    try wait(for: arguments, in: folder, settings: settings, timeout: timeout)
-                })
-            }
+        do {
+            let result = try await Command.run(
+                "/usr/bin/sandbox-exec",
+                ["-D", "GIT=\(program)", "-p", Self.sandbox, program, "--no-optional-locks", "-C", folder] + arguments,
+                environment: environment(for: folder, settings: settings), timeout: timeout)
+            guard result.status == 0 else { throw Failure.failed }
+            return String(decoding: result.output, as: UTF8.self)
+        } catch is Command.TookTooLong {
+            throw Failure.tookTooLong
         }
-    }
-
-    private func wait(
-        for arguments: [String], in folder: String, settings: [(name: String, value: String)], timeout: TimeInterval
-    ) throws -> String {
-        let process = Process()
-        process.executableURL = URL(filePath: "/usr/bin/sandbox-exec")
-        process.arguments = ["-D", "GIT=\(program)", "-p", Self.sandbox, program, "--no-optional-locks", "-C", folder]
-            + arguments
-        process.environment = environment(for: folder, settings: settings)
-        process.standardInput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        let output = Pipe()
-        process.standardOutput = output
-        try process.run()
-
-        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
-        timer.setEventHandler { process.terminate() }
-        timer.schedule(deadline: .now() + timeout)
-        timer.resume()
-        defer { timer.cancel() }
-
-        let data = output.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        guard process.terminationReason == .exit else { throw Failure.tookTooLong }
-        guard process.terminationStatus == 0 else { throw Failure.failed }
-        return String(decoding: data, as: UTF8.self)
     }
 
     /// Starts clean, so a variable like `GIT_DIR` that Wyskr was opened with can't point Git somewhere else.

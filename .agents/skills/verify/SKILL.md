@@ -22,7 +22,7 @@ Update what's below in the same change that makes it wrong. When the date is ove
 
 ## What we know about checking this project
 
-Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, reading Git status, finding running servers, and starting and stopping them, use throwaway folders, repos, and settings, and never open the app. The Git ones need `sandbox-exec`, which fails inside another sandbox. The server ones start small `nc` and Node servers on this Mac only and stop them again, so they need Node.
+Run the tests with `swift test --package-path WyskrCore`. They cover the list of projects, reading Git status, checking GitHub, finding running servers, and starting and stopping them, use throwaway folders, repos, and settings, and never open the app. The Git ones need `sandbox-exec`, which fails inside another sandbox. The server ones start small `nc` and Node servers on this Mac only and stop them again, so they need Node.
 
 **Ask Ali before opening the app or its menus, panel, or dialogs.** They can take over the keyboard and mouse even when the app stays in the background, so Ali can't use the Mac. Until Ali says it's a good time, check with the build and the tests, and list what still needs the screen.
 
@@ -47,7 +47,8 @@ What should happen:
 - The **+** menu, in the window and the panel, has **Add Project…** and **Add Parent Folder…**, then a way to remove each parent folder, which asks first. A project added by itself has **Remove from Wyskr** when you Control-click it, and one found in a parent folder names that folder and offers to remove it.
 - A new Git project in a parent folder shows up within about five seconds.
 - With a parent folder that has no Git projects in it, the list says "No Git projects found" and names the folder.
-- **Settings…**, in the panel and the app's menu, opens a window with **Show Wyskr in** and **Open at login**. Changing the place adds or removes the Dock icon and the cat straight away, keeps the Settings window open, and leaves servers running. With only the menu bar, the window has a gear button with **About Wyskr**, **Settings…**, and **Quit**.
+- **Settings…**, in the panel and the app's menu, opens a window with **Show Wyskr in**, **Open at login**, and **Check GitHub for new commits**, which starts off. Changing the place adds or removes the Dock icon and the cat straight away, keeps the Settings window open, and leaves servers running. With only the menu bar, the window has a gear button with **About Wyskr**, **Settings…**, and **Quit**.
+- With the GitHub check on, a project on GitHub says "checked" and when, within about ten seconds of the panel or window opening. One whose branch is behind GitHub says "New commits to pull". No file in the project changes. Turning it off goes back to the last fetch within about five seconds.
 - **About Wyskr**, in the app's menu and that gear button, opens one small window with the version and the Fluffy Pixel logo, which changes colour in dark mode. Asking again doesn't open a second one, it never opens by itself, and its two links open in the browser.
 - Closing every window leaves Wyskr running, also with only the Dock, and clicking its Dock icon or opening it again brings the window back.
 - Opened at login, Wyskr shows no window.
@@ -62,6 +63,7 @@ Good to know:
 - To run the real app without showing it, build a copy outside the repo with its own bundle ID, `INFOPLIST_KEY_LSUIElement: YES`, and `MenuBarExtra` never inserted. At the start of `WyskrApp.init`, swizzle `NSWindow` so every window has an alpha of 0, and `NSApplication` so it can't activate or change its activation policy. Open it with `NSWorkspace` and `activates = false`. It then shows whether windows open, close, and come back, and `cacheDisplay` on a window's frame view draws it with its title bar.
 - In that copy, run a menu item with `performActionForItem(at:)` on its `NSMenu`. The window's toolbar menus are in each toolbar item's `menuFormRepresentation`.
 - To act out a login, set `appleEvent` on that `NSWorkspace.OpenConfiguration` to an open event whose `keyAEPropData` is `keyAELaunchedAsLogInItem`.
+- The tests never contact GitHub. To check the real thing, clone a public repo to a throwaway folder and use `GitMonitor(settings:)` from a small program outside the repo, with its own `UserDefaults(suiteName:)`. Leave its home folder alone, because `gh` finds its sign-in there. To act out new commits, clone with `--depth 6`, then move `refs/remotes/origin/main` and the branch back one commit. Don't turn the setting on in Ali's own copy.
 - `-place menuBarAndDock`, `menuBar`, or `dock` opens a copy with that choice without saving it. Don't turn on **Open at login** in a test copy, because it adds that copy to Ali's login items.
 - An Accessibility press on **Open Wyskr** doesn't bring the app forward, because macOS only allows that after a real click. Post a mouse click to test it.
 - Scroll a project into view before opening its menu through Accessibility, or the menu doesn't open.
@@ -70,7 +72,7 @@ Good to know:
 - The menu bar icon isn't in the app's own list of windows, even when it's showing. `look.swift` finds it through Accessibility, so the app running the check needs that permission.
 - `look.swift` sometimes reports no icon, then finds it a minute later with nothing changed. A crowded menu bar on a MacBook with a notch is the likely cause, because macOS hides icons that don't fit. Try again before calling it a bug.
 - Text in a capture looks pale because the window is in the background.
-- Not checked yet: a Mac running macOS 26, the white cat over a dark desktop picture, and, since the panel and window were redesigned, anything that needs the real app on screen: **Open Wyskr**, **Settings…** in the panel, switching places while Settings is open, dragging the cat out of the menu bar, a real login, the panel's material and how it changes height, the panel closing before the folder dialog opens, the sheets, and hovering.
+- Not checked yet: a Mac running macOS 26, the white cat over a dark desktop picture, and, since the panel and window were redesigned, anything that needs the real app on screen: **Open Wyskr**, **Settings…** in the panel, turning the GitHub check on and off, switching places while Settings is open, dragging the cat out of the menu bar, a real login, the panel's material and how it changes height, the panel closing before the folder dialog opens, the sheets, and hovering.
 - Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Wyskr must not change any.
 - Test starting and stopping on a small server you started yourself. Have it listen on `127.0.0.1`, because one open to the whole network can bring up a macOS firewall question on Ali's screen.
 - One `wrangler dev` opens several ports across several programs, and Wyskr should show only its main one, 8787 by default. Vite and Astro open one each.

@@ -21,10 +21,11 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - When the Git status is too long for its line, the counts to push and pull turn into arrows. The branch is beside the project's name and is shortened when there's no room.
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
 - **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line when it needs attention or can't be read. The others say when they were last fetched beside the name. The output fills the room that's left, and everything scrolls when there isn't enough.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows and whether it opens at login. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, and whether it checks GitHub. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
+  - **Check GitHub for new commits** sits in a group of its own, with a line under it that says whose sign-in it uses, because it's the only setting that takes Wyskr online. When the GitHub CLI is missing or signed out, that line says what to do.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu, or from the window's gear button without the Dock icon. (December 26, 2026)
   - The logo is Fluffy Pixel's own file, never redrawn or recoloured to match Wyskr. In light mode it's the file's dark brown, and in dark mode it has the colours from fluffypixel.ca, because the brown can't be seen there.
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.
@@ -33,7 +34,8 @@ Both group projects the same way: **Closed by itself**, because that needs atten
 - **Sync marks:** every Git project has a mark at the right edge, in the panel and the window's list, so nobody has to open a project to see whether it's synced. The shape says as much as the colour, for people who can't tell the colours apart. (December 26, 2026)
   - **Synced:** a plain green tick, so it stays quiet. It uses GitHub's own green, `#1A7F37` in light mode and `#3FB950` in dark, and turns white on a selected row.
   - **Something to do:** a yellow circle with a pencil for uncommitted changes, an arrow for commits to push or pull, or a crossed-out cloud for no remote branch. A project with changes and something else to do has two.
-  - **Can't tell:** a grey circle with a clock when the last fetch is over a day old, or a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch, because Wyskr never contacts the remote.
+  - **Checked on GitHub:** a check counts like a fetch, and the line says "checked" where it would say "fetched". New commits on GitHub get the arrow for something to pull, without a number.
+  - **Can't tell:** a grey circle with a clock when the last fetch or check is over a day old, or a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch or a check, because Wyskr can't see anything newer.
   - Red stays for a server that closed by itself, because having a commit to push is normal.
 - **Status lines:** what there is to do is darker than the rest, so a project that needs attention stands out.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
@@ -55,7 +57,7 @@ Wyskr sounds like its cat: calm and a little dry. It tells you what's going on i
 
 - **Say the fact first.** "3 changes" or "2 to pull". Leave out "Heads up", "Great news", and exclamation marks.
 - **Use the words developers already use,** like branch, commit, port, and server. Explain only what Wyskr does differently, like never fetching.
-- **Say what Wyskr doesn't know.** A comparison with a remote always says when the project was last fetched, because Wyskr can't see anything newer.
+- **Say what Wyskr doesn't know.** A comparison with a remote always says when the project was last fetched or checked, because Wyskr can't see anything newer.
 - **Name the exact program, project, or folder.** Ask "Stop node?" with its folder under it, because stopping the wrong one could lose work.
 - **Say what happened and what to do next when something fails.** Don't blame the person or say "Oops".
 - **Keep the cat in the pictures.** No meows, paws, or purring in the words. A dry line is fine on an empty screen once the fact is said, but never in an error or a question about stopping a server.

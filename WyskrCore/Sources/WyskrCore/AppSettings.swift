@@ -21,9 +21,15 @@ public enum AppPlace: String, CaseIterable, Sendable {
 @Observable
 public final class AppSettings {
     static let placeKey = "place"
+    static let checksGitHubKey = "checksGitHub"
 
     public var place: AppPlace {
         didSet { if place != oldValue { defaults.set(place.rawValue, forKey: Self.placeKey) } }
+    }
+
+    /// Whether Wyskr may go online to ask GitHub for new commits. Off until the person turns it on.
+    public var checksGitHub: Bool {
+        didSet { if checksGitHub != oldValue { defaults.set(checksGitHub, forKey: Self.checksGitHubKey) } }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -31,5 +37,6 @@ public final class AppSettings {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
+        checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
     }
 }

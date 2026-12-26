@@ -218,7 +218,9 @@ struct ProjectDetail: View {
             TimelineView(.everyMinute) { _ in
                 if case .compared(let upstream, _, _) = status.remote {
                     LabeledContent("Compared with \(upstream)", value: status.fetchText().map { $0.prefix(1).uppercased() + $0.dropFirst() } ?? status.remoteText)
-                        .help("Wyskr never fetches, so commits newer than the last fetch don’t show here.")
+                        .help(status.gitHubCheck == nil
+                            ? "Wyskr never fetches, so commits newer than the last fetch don’t show here."
+                            : "Wyskr asked GitHub for this branch’s latest commit. It never fetches, so it can’t count new ones.")
                 } else {
                     LabeledContent("Remote", value: status.remoteText)
                 }

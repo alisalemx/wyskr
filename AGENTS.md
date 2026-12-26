@@ -12,7 +12,7 @@ Wyskr is a Mac app that shows the Git status of your projects and which dev serv
 | [docs/DESIGN.md](docs/DESIGN.md) | How it looks and why, and Ali's feedback as rules. Read it before designing anything. |
 | [docs/SECURITY.md](docs/SECURITY.md) | What needs protecting and how. Read it before a choice about access, data, keys, or publishing. The risks are kept privately, so ask Ali before a choice that depends on one. |
 | `Wyskr/` | The app's screens, in Swift and SwiftUI. |
-| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. |
+| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. `GitHub` is the only place that goes online, and only when its setting is on. |
 | `project.yml` | The source of the Xcode project. XcodeGen makes `Wyskr.xcodeproj` from it, and Git ignores that file so parallel branches don't conflict over it. |
 | `.agents/skills/` | The project's own skills. Use `verify` to check that a change works, and `explainer` when Ali asks how something here works or wants it explained to someone else. `.claude/skills` links here for Claude Code. |
 
@@ -46,6 +46,7 @@ Tasks and open questions are in [GitHub Issues](https://github.com/alisalemx/wys
 ## Rules
 
 - **Wyskr only reads Git and never changes a project,** until Ali says otherwise. [PRODUCT.md](docs/PRODUCT.md) says what that covers.
+- **Wyskr only goes online to check GitHub for new commits,** and only when the person turns that on in Settings. [SECURITY.md](docs/SECURITY.md) says how. Ask Ali before adding any other connection.
 - **Keep the App Sandbox off.** A sandboxed app can't read other projects' folders freely or run their dev servers.
 - **Check a change for private information before committing.** This covers files, commit messages, and issues, and includes personal details and keys.
 - **Verify before calling it done.** After a change to how something behaves, run the `verify` skill in `.agents/skills/verify/` before telling Ali it works or committing.

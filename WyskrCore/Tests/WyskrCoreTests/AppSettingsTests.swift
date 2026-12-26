@@ -26,6 +26,13 @@ final class AppSettingsTests {
         }
     }
 
+    @Test func checkingGitHubStartsOffAndRemembersAChoice() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.checksGitHub)
+        settings.checksGitHub = true
+        #expect(AppSettings(defaults: defaults).checksGitHub)
+    }
+
     @Test func aSavedPlaceItDoesNotKnowMeansBoth() {
         defaults.set("moon", forKey: AppSettings.placeKey)
         #expect(AppSettings(defaults: defaults).place == .menuBarAndDock)

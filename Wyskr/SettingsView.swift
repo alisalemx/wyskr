@@ -15,11 +15,37 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             OpenAtLogin()
+            Section { CheckGitHub() }
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
         .fixedSize(horizontal: false, vertical: true)
         .frame(width: 420)
+    }
+}
+
+/// The switch for asking GitHub about new commits. It starts off, because Wyskr never goes online otherwise.
+struct CheckGitHub: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(GitMonitor.self) private var git
+
+    var body: some View {
+        @Bindable var settings = settings
+        Toggle(isOn: $settings.checksGitHub) {
+            Text("Check GitHub for new commits")
+            Text(note)
+        }
+    }
+
+    private var note: String {
+        switch git.gitHubProblem {
+        case .notInstalled where settings.checksGitHub:
+            "This needs the GitHub CLI. Install it, then run “gh auth login” in a terminal."
+        case .notSignedIn where settings.checksGitHub:
+            "The GitHub CLI isn’t signed in. Run “gh auth login” in a terminal."
+        default:
+            "Checks every few minutes while the panel or window is open, using your GitHub CLI sign-in. It never fetches."
+        }
     }
 }
 
