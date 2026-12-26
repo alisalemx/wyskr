@@ -10,7 +10,11 @@ struct SyncMarks: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            ForEach(state?.marks() ?? [], id: \.self) { MarkIcon(mark: $0, size: size) }
+            if let state {
+                ForEach(state.marks(), id: \.self) { MarkIcon(mark: $0, size: size) }
+            } else {
+                CirclePlaceholder(size: size)
+            }
         }
     }
 }
@@ -82,8 +86,14 @@ private struct MarkIcon: View {
 struct StatusLine: View {
     let state: GitState?
 
+    static let placeholderWidth: CGFloat = 150
+
     var body: some View {
-        if case .status(let status)? = state { StatusWords(status: status) } else { Text(state?.summary ?? "Reading Git…") }
+        switch state {
+        case .status(let status)?: StatusWords(status: status)
+        case let state?: Text(state.summary)
+        case nil: TextPlaceholder(text: "Reading Git…", width: Self.placeholderWidth)
+        }
     }
 }
 

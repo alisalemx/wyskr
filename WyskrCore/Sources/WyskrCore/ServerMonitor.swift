@@ -8,6 +8,7 @@ public final class ServerMonitor {
     private var servers: [Project.ID: [DevServer]] = [:]
 
     private var commands: [Project.ID: [StartCommand]] = [:]
+    private var looked: Set<Project.ID> = []
 
     @ObservationIgnored private let store: ProjectStore
     @ObservationIgnored private var looks = 0
@@ -40,6 +41,8 @@ public final class ServerMonitor {
         // Setting them only when they changed keeps the views from redrawing every two seconds.
         if servers != self.servers { self.servers = servers }
         if commands != self.commands { self.commands = commands }
+        let looked = Set(projects.map(\.id))
+        if looked != self.looked { self.looked = looked }
     }
 
     deinit {
@@ -49,6 +52,11 @@ public final class ServerMonitor {
     /// Whether any project has a server running.
     public var isAnyRunning: Bool {
         servers.values.contains { !$0.isEmpty }
+    }
+
+    /// Whether the project's servers are known. Until then, having none doesn't mean anything.
+    public func hasLooked(at project: Project) -> Bool {
+        looked.contains(project.id)
     }
 
     /// Lowest port first.

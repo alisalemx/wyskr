@@ -5,35 +5,42 @@ import WyskrCore
 struct MainWindow: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
-    @Environment(ServerRunner.self) private var runner
-
-    @State private var selection: Project.ID?
-    @State private var search = ""
 
     var body: some View {
         Questions(place: .window) {
-            if store.projects.isEmpty {
-                Group {
-                    if store.hasSearched { NoProjects() } else { Color.clear }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .toolbar {
-                    AddMenu()
-                    if !settings.place.isInDock { AppMenu() }
-                }
+            if store.projects.isEmpty, store.hasSearched {
+                NoProjects()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .toolbar {
+                        AddMenu()
+                        if !settings.place.isInDock { AppMenu() }
+                    }
             } else {
-                split
+                ProjectSplit()
             }
         }
         .frame(minWidth: 640, minHeight: 400)
         .keepsProjectsCurrent()
     }
+}
 
-    private var split: some View {
+private struct ProjectSplit: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(ProjectStore.self) private var store
+    @Environment(ServerMonitor.self) private var servers
+    @Environment(ServerRunner.self) private var runner
+    @Environment(\.loadingPhase) private var phase
+
+    @State private var selection: Project.ID?
+    @State private var search = ""
+    /// Stays true, so a project added later doesn't hide the one that's open.
+    @State private var hasSettled = false
+
+    var body: some View {
         NavigationSplitView {
             Sidebar(projects: shown, selection: Binding { selected?.id } set: { selection = $0 })
             .overlay {
-                if shown.isEmpty { ContentUnavailableView.search(text: search) }
+                if shown.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
             }
             .searchable(text: $search, placement: .sidebar)
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
@@ -44,8 +51,16 @@ struct MainWindow: View {
                     .toolbar {
                         if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
                     }
+            } else {
+                DetailPlaceholder()
             }
         }
+        .onChange(of: isSettled, initial: true) { if isSettled { hasSettled = true } }
+    }
+
+    /// Whether the first project in the list is known. A running one goes first, so opening one any earlier could swap it for another.
+    private var isSettled: Bool {
+        store.hasSearched && store.projects.allSatisfy(servers.hasLooked) || phase == .slow
     }
 
     private var shown: [Project] {
@@ -54,7 +69,9 @@ struct MainWindow: View {
 
     /// The first project in the list until the person picks one, or when the one they picked is gone.
     private var selected: Project? {
-        store.projects.first { $0.id == selection } ?? runner.groups(of: store.projects).first?.projects.first
+        if let picked = store.projects.first(where: { $0.id == selection }) { return picked }
+        guard isSettled || hasSettled else { return nil }
+        return runner.groups(of: store.projects).first?.projects.first
     }
 }
 
@@ -62,16 +79,37 @@ struct Sidebar: View {
     let projects: [Project]
     @Binding var selection: Project.ID?
 
+    @Environment(ProjectStore.self) private var store
     @Environment(ServerRunner.self) private var runner
+
+    private var placeholders: some View {
+        ProjectPlaceholders { nameWidth in
+            HStack(spacing: 6) {
+                ProjectTitlePlaceholder(nameWidth: nameWidth)
+                Spacer(minLength: 0)
+                SyncMarks(state: nil, size: 16)
+            }
+            .selectionDisabled()
+        }
+    }
 
     var body: some View {
         List(selection: $selection) {
             ForEach(runner.groups(of: projects), id: \.activity) { group in
-                Section(group.activity.title) {
+                Section {
                     ForEach(group.projects) { project in
                         SidebarRow(project: project).tag(project.id)
                             .contextMenu { RemoveProjectMenu(project: project) }
                     }
+                } header: {
+                    GroupTitle(activity: group.activity, projects: group.projects)
+                }
+            }
+            if !store.hasSearched {
+                if store.projects.isEmpty {
+                    Section { placeholders } header: { GroupTitle(activity: .idle, projects: []) }
+                } else {
+                    placeholders
                 }
             }
         }
@@ -116,10 +154,55 @@ private extension ServerItem {
     }
 }
 
+/// Stands in for a project's details until Wyskr knows which project is first.
+struct DetailPlaceholder: View {
+    var body: some View {
+        Form {
+            Section { StatusPlaceholder(text: "") }
+            Section("Servers") { ServerPlaceholder(text: "") }
+        }
+        .formStyle(.grouped)
+        // The list already says what Wyskr is looking for.
+        .accessibilityHidden(true)
+    }
+}
+
+/// Laid out like the status of a project that has a remote branch, which most have.
+private struct StatusPlaceholder: View {
+    var text = "Reading Git…"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            SyncMarks(state: nil, size: 22)
+            TextPlaceholder(text: text, width: 130).foregroundStyle(.secondary)
+        }
+        Group {
+            LabeledContent("Branch") { TextPlaceholder(text: "", width: 60) }
+            LabeledContent("Uncommitted") { TextPlaceholder(text: "", width: 80) }
+            // Its label depends on the remote branch.
+            LabeledContent { TextPlaceholder(text: "", width: 110) } label: { TextPlaceholder(text: "", width: 130) }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Laid out like a `ServerRow`.
+private struct ServerPlaceholder: View {
+    var text = "Looking for servers…"
+
+    var body: some View {
+        HStack(spacing: 8) {
+            CirclePlaceholder(size: RoundIcon.size)
+            TextPlaceholder(text: text, width: 60).foregroundStyle(.secondary)
+        }
+    }
+}
+
 struct ProjectDetail: View {
     let project: Project
 
     @Environment(GitMonitor.self) private var git
+    @Environment(ServerMonitor.self) private var servers
     @Environment(ServerRunner.self) private var runner
     /// The server whose output is shown. Until the person picks one, it's one that closed, or else the first.
     @State private var chosen: ServerItem.ID?
@@ -147,7 +230,9 @@ struct ProjectDetail: View {
         Form {
             Section { status }
             Section("Servers") {
-                if items.isEmpty {
+                if !servers.hasLooked(at: project), items.isEmpty {
+                    ServerPlaceholder()
+                } else if items.isEmpty {
                     Text("No servers. Wyskr starts the dev scripts in a project’s package.json.").foregroundStyle(.secondary)
                 }
                 ForEach(items) { item in
@@ -207,7 +292,7 @@ struct ProjectDetail: View {
         case let state?:
             Text(state.summary).foregroundStyle(.secondary)
         case nil:
-            Text("Reading Git…").foregroundStyle(.secondary)
+            StatusPlaceholder()
         }
     }
 }

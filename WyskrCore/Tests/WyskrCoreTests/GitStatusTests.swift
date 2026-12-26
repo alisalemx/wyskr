@@ -342,6 +342,20 @@ final class GitStatusTests {
         #expect(monitor.state(of: projects[3])?.summary == "main · 1 change")
     }
 
+    @Test @MainActor func aNewProjectDoesNotWaitForTheOthers() async throws {
+        let projects = try (1...6).map { Project(path: try makeRepo("repo\($0)").path) }
+        let added = Project(path: try makeRepo("added").path)
+        let monitor = try offlineMonitor()
+        let first = Task { await monitor.refresh(projects) }
+        // Lets the first reading start.
+        await Task.yield()
+        await monitor.refresh(projects + [added])
+
+        #expect(monitor.state(of: added)?.summary == "main · No changes")
+        await first.value
+        #expect(projects.allSatisfy { monitor.state(of: $0) != nil })
+    }
+
     // MARK: Checking GitHub
 
     @Test @MainActor func neverGoesOnlineUnlessTurnedOn() async throws {

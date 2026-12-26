@@ -9,15 +9,18 @@ import Observation
 public final class ProjectStore {
     static let projectsKey = "projects"
     static let parentFoldersKey = "parentFolders"
+    static let foundKey = "foundProjects"
 
     /// Sorted by name, the way Finder sorts.
     public private(set) var projects: [Project]
     public private(set) var parentFolders: [ParentFolder]
-    /// False until the parent folders have been searched once, so nobody sees "No projects" too early.
-    public private(set) var hasSearched: Bool
+    /// False until every parent folder has been searched once, so nobody sees "No projects" too early.
+    public var hasSearched: Bool { searched.isSuperset(of: parentFolders) }
+
+    private var searched: Set<ParentFolder> = []
 
     private var added: Set<Project>
-    @ObservationIgnored private var found: Set<Project> = []
+    @ObservationIgnored private var found: Set<Project>
     @ObservationIgnored private let defaults: UserDefaults
 
     /// Keeps a folder that's missing, because it may be on a drive that isn't connected.
@@ -25,10 +28,13 @@ public final class ProjectStore {
         self.defaults = defaults
         let added = Set((defaults.stringArray(forKey: Self.projectsKey) ?? []).map(Project.init(path:)))
         let parents = Set((defaults.stringArray(forKey: Self.parentFoldersKey) ?? []).map(ParentFolder.init(path:)))
+        // What the last search found, so the names show right away. The next search corrects it.
+        let found = Set((defaults.stringArray(forKey: Self.foundKey) ?? []).map(Project.init(path:)))
+            .filter { parents.contains(Self.parent(of: $0)) }
         self.added = added
-        projects = Self.sorted(added)
+        self.found = found
+        projects = Self.sorted(added.union(found))
         parentFolders = Self.sorted(parents)
-        hasSearched = parents.isEmpty
     }
 
     /// Adds the folders that exist and aren't in the list yet. Anything else is skipped.
@@ -48,8 +54,12 @@ public final class ProjectStore {
     /// The parent folder the project was found in, if it was.
     public func parentFolder(of project: Project) -> ParentFolder? {
         guard found.contains(project) else { return nil }
-        let path = (project.path as NSString).deletingLastPathComponent
-        return parentFolders.first { $0.path == path }
+        let parent = Self.parent(of: project)
+        return parentFolders.contains(parent) ? parent : nil
+    }
+
+    private static func parent(of project: Project) -> ParentFolder {
+        ParentFolder(path: (project.path as NSString).deletingLastPathComponent)
     }
 
     /// The projects that leave the list with the folder, which leaves out any that were also added by themselves.
@@ -89,9 +99,12 @@ public final class ProjectStore {
         let result = await FolderSearch.projects(in: parents)
         // The parent folders changed during the search, so a newer search has the right answer.
         guard parents == parentFolders else { return }
-        found = result
-        if !hasSearched { hasSearched = true }
+        if found != result {
+            found = result
+            defaults.set(Self.sorted(found).map(\.path), forKey: Self.foundKey)
+        }
         updateProjects()
+        if searched != Set(parents) { searched = Set(parents) }
     }
 
     private func updateProjects() {
