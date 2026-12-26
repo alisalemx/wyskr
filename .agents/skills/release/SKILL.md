@@ -25,11 +25,3 @@ To try it, commit, then run `.agents/skills/release/release.sh` by itself. It ta
 6. **Show Ali** the version, the notes, and the result of the checks, and ask whether to publish.
 7. **After Ali's yes,** run `.agents/skills/release/release.sh --publish build/release-notes.md`. It builds and checks again, publishes, then downloads the file from GitHub to make sure it's the same one.
 8. **Look at the release page and the README** on GitHub, and give Ali the link. Close or update the issues it finishes.
-
-## The first release
-
-`first-release/` has the notes and the README's download section, ready to go in.
-
-- Use `first-release/notes.md` for step 3, after comparing it with what Wyskr does by then.
-- Once the release is out, put `first-release/README-download.md` in the README in place of the paragraph that says there's no download yet. The README's links to a release don't work before that.
-- In the same pull request, delete `first-release/` and this section, and take the sentence about it out of AGENTS.md.
