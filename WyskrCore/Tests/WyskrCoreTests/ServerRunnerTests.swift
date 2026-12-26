@@ -91,6 +91,78 @@ final class ServerRunnerTests {
         #expect(command == nil)
     }
 
+    @Test func offersTheProjectsScriptsToPickFrom() throws {
+        #expect(StartCommand.scripts(in: project).isEmpty)
+        try write(["site": "node serve.js", "presite": "node make.js", "a; rm -rf ~": "no", "--help": "no"])
+        #expect(StartCommand.scripts(in: project).map(\.line) == ["npm run presite", "npm run site"])
+        // Setting one gives the same command as picking it.
+        #expect(StartCommand.all(in: project, set: "npm run site") == [StartCommand.scripts(in: project)[1]])
+    }
+
+    @Test func knowsWhichScriptsATypedCommandRuns() throws {
+        try write(["site": "node serve.js"])
+        try write(["serve": "vite", "preserve": "node make.js"], in: "web")
+        func scripts(_ line: String) -> [String] { StartCommand.command(for: line, in: project).scripts.map { "\($0.name): \($0.text)" } }
+        #expect(scripts("PORT=80 npm run site -- --open") == ["site: node serve.js"])
+        #expect(scripts("cd web && npm run serve") == ["preserve in web: node make.js", "serve in web: vite"])
+        #expect(scripts("npm --prefix=web run serve") == ["preserve in web: node make.js", "serve in web: vite"])
+        #expect(scripts("cd ./web/ && npm run serve") == ["preserve in web: node make.js", "serve in web: vite"])
+        #expect(scripts("cd ../.. && npm run serve").isEmpty)
+        #expect(scripts("python3 -m site").isEmpty)
+    }
+
+    @Test func remembersAndForgetsAStartCommand() async throws {
+        try write(["site": "node serve.js"])
+        let before = try FileManager.default.subpathsOfDirectory(atPath: project.path)
+        store.setStartCommand("  npm run site \n", for: project)
+        await monitor.look()
+        #expect(monitor.commands(in: project).map(\.name) == ["site"])
+        #expect(ProjectStore(defaults: defaults).startCommands == [project.path: "npm run site"])
+        #expect(try FileManager.default.subpathsOfDirectory(atPath: project.path) == before)
+
+        // A dev script that shows up later is listed too, and never twice.
+        try write(["site": "node serve.js", "dev": "vite"])
+        await monitor.look()
+        #expect(monitor.commands(in: project).map(\.name) == ["site", "dev"])
+        store.setStartCommand("npm run dev", for: project)
+        await monitor.look()
+        #expect(monitor.commands(in: project).map(\.name) == ["dev"])
+
+        store.setStartCommand(nil, for: project)
+        #expect(ProjectStore(defaults: defaults).startCommands.isEmpty)
+    }
+
+    @Test func asksBeforeATypedCommandAndAgainWhenItChanges() async throws {
+        try write(["serve": Self.listen()], in: "web")
+        // More than one command, with both kinds of quotes.
+        let line = "echo \"it's on\" && cd web && npm run serve"
+        store.setStartCommand(line, for: project)
+        let id = StartCommand.ID(folder: project.path, script: line)
+        guard case .needsApproval(let command) = runner.start(id, in: project) else { Issue.record("Started without asking"); return }
+        #expect(command.line == line)
+        #expect(runner.start(id, in: project, approving: command) == .started)
+        let run = try #require(runner.run(of: id))
+        try await waitUntil { !runner.servers(in: run).isEmpty }
+        #expect(run.output.contains("it's on"))
+
+        // Changing it leaves what's running alone, and it can still be stopped.
+        store.setStartCommand("cd web && npm run serve", for: project)
+        await monitor.look()
+        #expect(runner.items(in: project).map(\.name) == ["cd web && npm run serve", line])
+        await runner.stop(run)
+        try await waitUntil { runner.run(of: id) == nil }
+
+        guard case .needsApproval = runner.start(.init(folder: project.path, script: "cd web && npm run serve"), in: project)
+        else { Issue.record("Started a changed command without asking"); return }
+        // So does a change to the script it runs.
+        store.setStartCommand(line, for: project)
+        try write(["serve": "node other.js"], in: "web")
+        guard case .needsApproval = runner.start(id, in: project) else { Issue.record("Started a changed script without asking"); return }
+        // One that was removed can't start.
+        store.setStartCommand(nil, for: project)
+        guard case .failed = runner.start(id, in: project, approving: command) else { Issue.record("Started a removed command"); return }
+    }
+
     @Test func findsEveryServerInTheProject() throws {
         try write(["dev": "both", "dev:site": "vite", "dev:api": "wrangler dev", "dev:x; rm -rf ~": "no", "build": "vite build"])
         try write(["dev": "vite"], in: "apps/web")

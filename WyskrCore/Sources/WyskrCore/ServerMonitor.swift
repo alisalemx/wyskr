@@ -26,13 +26,18 @@ public final class ServerMonitor {
         }
     }
 
+    /// The project's commands as they are on disk right now.
+    func currentCommands(in project: Project) -> [StartCommand] {
+        StartCommand.all(in: project, set: store.startCommands[project.id])
+    }
+
     /// Looks right now instead of at the next turn.
     public func look() async {
         looks += 1
         let thisLook = looks
-        let projects = store.projects
+        let projects = store.projects, set = store.startCommands
         let (servers, commands) = await Task.detached(priority: .utility) {
-            let commands = Dictionary(projects.map { ($0.id, StartCommand.all(in: $0)) }) { first, _ in first }
+            let commands = Dictionary(projects.map { ($0.id, StartCommand.all(in: $0, set: set[$0.id])) }) { first, _ in first }
             return (DevServer.running(in: projects, commands: commands), commands)
         }.value
         // Two looks can overlap, and the older one mustn't replace the newer one.

@@ -4,6 +4,7 @@ import WyskrCore
 /// Something the person has to answer or read before going on.
 enum Question {
     case approve(StartCommand, Project)
+    case startCommand(Project)
     case stop(OutsideRun, Project)
     /// Why a server closed by itself.
     case closed(ServerRun)
@@ -99,6 +100,10 @@ struct QuestionView: View {
     @Environment(\.ask) private var ask
 
     var body: some View {
+        if case .startCommand(let project) = question { StartCommandForm(project: project) } else { answer }
+    }
+
+    private var answer: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
             if case .closed(let run) = question {
@@ -132,7 +137,9 @@ struct QuestionView: View {
 
     private var title: String {
         switch question {
-        case .approve(let command, let project): "Start \(command.name) in \(project.name)?"
+        // A typed line can be long, and it's right under this.
+        case .approve(let command, let project): command.isTyped ? "Start \(project.name)?" : "Start \(command.name) in \(project.name)?"
+        case .startCommand: ""
         case .stop(let run, let project): run.isScript ? "Stop \(run.name) in \(project.name)?" : "Stop \(run.name)?"
         case .closed(let run): run.closedText(in: run.project)
         case .problem(let title, _): title
@@ -152,6 +159,9 @@ struct QuestionView: View {
                 }
                 .font(.callout.monospaced())
                 .foregroundStyle(.secondary)
+                if command.isTyped {
+                    Text("It runs in \((command.id.folder as NSString).abbreviatingWithTildeInPath).")
+                }
                 Text("This runs the project’s own code. Wyskr asks again if the command changes.")
             }
         case .stop(let run, _):
@@ -174,7 +184,7 @@ struct QuestionView: View {
                 }
                 Text("Wyskr didn’t start this one. Stopping it also closes everything it started, and any unsaved work in it is lost.")
             }
-        case .closed:
+        case .closed, .startCommand:
             EmptyView()
         case .problem(_, let detail):
             Text(detail)
@@ -201,6 +211,8 @@ struct QuestionView: View {
                 ask(nil)
             }
             .keyboardShortcut(.defaultAction)
+        case .startCommand:
+            EmptyView()
         case .problem:
             Button("Done") { ask(nil) }.keyboardShortcut(.defaultAction)
         case .removeParentFolder(let parent):

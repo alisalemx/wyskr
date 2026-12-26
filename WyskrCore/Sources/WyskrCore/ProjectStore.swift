@@ -10,12 +10,16 @@ public final class ProjectStore {
     static let projectsKey = "projects"
     static let parentFoldersKey = "parentFolders"
     static let foundKey = "foundProjects"
+    static let startCommandsKey = "startCommands"
 
     /// Sorted by name, the way Finder sorts.
     public private(set) var projects: [Project]
     public private(set) var parentFolders: [ParentFolder]
     /// False until every parent folder has been searched once, so nobody sees "No projects" too early.
     public var hasSearched: Bool { searched.isSuperset(of: parentFolders) }
+
+    /// What the person set to start a project, by the project's path. It's only ever saved here, never in the project.
+    public private(set) var startCommands: [Project.ID: String]
 
     private var searched: Set<ParentFolder> = []
 
@@ -31,6 +35,7 @@ public final class ProjectStore {
         // What the last search found, so the names show right away. The next search corrects it.
         let found = Set((defaults.stringArray(forKey: Self.foundKey) ?? []).map(Project.init(path:)))
             .filter { parents.contains(Self.parent(of: $0)) }
+        startCommands = defaults.dictionary(forKey: Self.startCommandsKey) as? [String: String] ?? [:]
         self.added = added
         self.found = found
         projects = Self.sorted(added.union(found))
@@ -44,6 +49,13 @@ public final class ProjectStore {
         added = updated
         save()
         updateProjects()
+    }
+
+    /// Sets how the project's server starts, or forgets it when there's nothing in the line. It doesn't start anything.
+    public func setStartCommand(_ line: String?, for project: Project) {
+        let line = line?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        startCommands[project.id] = line.isEmpty ? nil : line
+        defaults.set(startCommands, forKey: Self.startCommandsKey)
     }
 
     /// Whether the project was added by itself. One found in a parent folder leaves with that folder.

@@ -64,8 +64,9 @@ public final class ServerRun {
 
         // The person's own login shell, because that's where tools like nvm set up their paths. A startup file can
         // change folder, so it goes back to the right one before the command.
-        let folder = "'" + command.id.folder.replacing("'", with: "'\\''") + "'"
-        let arguments = [shell, "-l", "-i", "-c", "cd \(folder) && exec \(command.line)"]
+        // What the person typed goes to sh, like a package.json script does, because it can be more than one command.
+        let line = command.isTyped ? "/bin/sh -c \(Self.quoted(command.line, for: shell))" : command.line
+        let arguments = [shell, "-l", "-i", "-c", "cd \(Self.quoted(command.id.folder, for: shell)) && exec \(line)"]
         let environment = ProcessInfo.processInfo.environment.map { "\($0.key)=\($0.value)" }
         let argv = arguments.map { strdup($0) } + [nil]
         let envp = environment.map { strdup($0) } + [nil]
@@ -83,6 +84,12 @@ public final class ServerRun {
             let data = handle.availableData
             if data.isEmpty { handle.readabilityHandler = nil } else { buffer.append(data) }
         }
+    }
+
+    private static func quoted(_ text: String, for shell: String) -> String {
+        // Only fish gives a backslash a meaning inside single quotes.
+        let text = shell.hasSuffix("/fish") ? text.replacing("\\", with: "\\\\") : text
+        return "'" + text.replacing("'", with: "'\\''") + "'"
     }
 
     nonisolated static var shell: String {
