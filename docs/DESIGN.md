@@ -66,6 +66,7 @@ Both group projects the same way: **Closed by itself**, because that needs atten
 - **Adding projects:** **+** opens the folder dialog right away, because Wyskr works out what was picked, as [PRODUCT.md](PRODUCT.md) says. (December 26, 2026)
   - A message says how many projects were added, or that there were none, and offers what's left to choose. It's a Mac alert, because the panel is closed by then.
   - There's no message when every folder picked was a new project itself, because the list already shows it.
+  - Dropping folders on the window or the Dock icon does the same as **+**. While folders are over the window, an accent outline and a label like "Add “driftwood”" show that it takes them. Nothing shows for a file, because the window doesn't take one. The panel doesn't take drops, because it closes when you click in Finder. (December 26, 2026)
 - **Removing a project:** Control-click it. One found in a watched folder says which folder and offers to remove that, with a question that says how many projects leave the list. Settings lists every watched folder with the same way to remove it, because one with no projects has nothing to Control-click. (December 26, 2026)
 
 ## Icons

@@ -461,4 +461,18 @@ final class ProjectStoreTests {
         #expect(try FileManager.default.subpathsOfDirectory(atPath: root.appending(path: "work").path) == before)
         #expect(!FileManager.default.fileExists(atPath: marker))
     }
+
+    @Test func takesOnlyFolders() throws {
+        let site = try makeProject("site"), file = root.appending(path: "notes.txt"), link = root.appending(path: "link")
+        try Data().write(to: file)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: site)
+
+        #expect(ProjectStore.canAdd(site))
+        #expect(ProjectStore.canAdd(link))
+        #expect(ProjectStore.canAdd(try makeFolder("empty")))
+        #expect(!ProjectStore.canAdd(file))
+        #expect(!ProjectStore.canAdd(try makeFolder("Some.app")))
+        #expect(!ProjectStore.canAdd(root.appending(path: "missing")))
+        #expect(!ProjectStore.canAdd(try #require(URL(string: "https://example.com"))))
+    }
 }
