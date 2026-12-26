@@ -34,14 +34,16 @@ private struct ProjectSplit: View {
     @Environment(\.arrangement) private var arrangement
     @Environment(\.loadingPhase) private var phase
 
-    @State private var selection: Project.ID?
+    @State private var selection = ProjectSelection()
     @State private var search = ""
     /// Stays true, so a project added later doesn't hide the one that's open.
     @State private var hasSettled = false
 
     var body: some View {
         NavigationSplitView {
-            Sidebar(projects: shown, selection: Binding { selected?.id } set: { selection = $0 })
+            Sidebar(projects: shown, selection: Binding { Set(open.map(\.id)) } set: { selection.pick($0, in: listed) })
+            // Without an action when one is open, so Escape still does what macOS does with it.
+            .onExitCommand(perform: open.count > 1 ? { selection.keepOne(in: listed) } : nil)
             .overlay {
                 if shown.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
             }
@@ -49,20 +51,22 @@ private struct ProjectSplit: View {
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
             .toolbar { AddButton() }
         } detail: {
-            if let project = selected {
-                ProjectDetail(project: project).id(project.id)
-                    .toolbar {
-                        if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
-                    }
-            } else {
+            if open.isEmpty {
                 DetailPlaceholder()
+            } else {
+                Group {
+                    if open.count > 1 { SelectionDetail(projects: open) } else { ProjectDetail(project: open[0]).id(open[0].id) }
+                }
+                .toolbar {
+                    if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
+                }
             }
         }
         .onChange(of: isSettled, initial: true) {
             guard isSettled else { return }
             hasSettled = true
             // From here on it stays open, also when another project becomes the first in the list.
-            if selection == nil { selection = selected?.id }
+            if selection.isEmpty { selection.pick(Set(open.map(\.id)), in: listed) }
         }
     }
 
@@ -75,20 +79,28 @@ private struct ProjectSplit: View {
         search.isEmpty ? store.projects : store.projects.filter { $0.name.localizedStandardContains(search) }
     }
 
-    /// The first project in the list until the person picks one, or when the one they picked is gone.
-    private var selected: Project? {
-        if let picked = store.projects.first(where: { $0.id == selection }) { return picked }
-        guard isSettled || hasSettled else { return nil }
-        return arrangement.groups(of: store.projects).first?.projects.first
+    /// The projects in the order the list has them.
+    private var listed: [Project] { arrangement.groups(of: shown).flatMap(\.projects) }
+
+    /// What the right side is about: the picked projects, or the first in the list until the person picks one, or when the
+    /// ones they picked are gone.
+    private var open: [Project] {
+        let picked = selection.projects(in: store.projects, shown: shown)
+        guard picked.isEmpty, isSettled || hasSettled else { return picked }
+        return Array(arrangement.groups(of: store.projects).first?.projects.prefix(1) ?? [])
     }
 }
 
 struct Sidebar: View {
     let projects: [Project]
-    @Binding var selection: Project.ID?
+    @Binding var selection: Set<Project.ID>
 
     @Environment(ProjectStore.self) private var store
     @Environment(\.arrangement) private var arrangement
+
+    /// The rows the list highlights. It follows `selection`, apart from the moment the list has none, because the list only
+    /// highlights a row again after a change.
+    @State private var highlighted: Set<Project.ID> = []
 
     private var placeholders: some View {
         ProjectPlaceholders { nameWidth in
@@ -102,16 +114,11 @@ struct Sidebar: View {
     }
 
     var body: some View {
-        List(selection: $selection) {
+        List(selection: $highlighted) {
             ForEach(arrangement.groups(of: projects), id: \.kind) { group in
                 Section {
                     ForEach(group.projects) { project in
                         SidebarRow(project: project).tag(project.id)
-                            .contextMenu {
-                                PinButton(project: project)
-                                StartCommandButton(project: project)
-                                RemoveProjectMenu(project: project)
-                            }
                     }
                 } header: {
                     GroupTitle(kind: group.kind, projects: group.projects)
@@ -124,6 +131,24 @@ struct Sidebar: View {
                     placeholders
                 }
             }
+        }
+        // Like in Finder, it's about every selected project, or only the one under the pointer when that isn't selected.
+        .contextMenu(forSelectionType: Project.ID.self) { ids in
+            let picked = projects.filter { ids.contains($0.id) }
+            if picked.count > 1 {
+                SelectionMenu(projects: picked)
+            } else if let project = picked.first {
+                PinButton(project: project)
+                StartCommandButton(project: project)
+                RemoveProjectMenu(project: project)
+            }
+        }
+        .onChange(of: selection, initial: true) { highlighted = selection }
+        .onChange(of: highlighted) {
+            guard highlighted != selection else { return }
+            selection = highlighted
+            // The window keeps one open when the list has none.
+            if highlighted.isEmpty { highlighted = selection }
         }
         .holdsProjectsUnderPointer()
     }

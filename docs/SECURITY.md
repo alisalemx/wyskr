@@ -28,7 +28,7 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 - **A start command that the person sets stays in Wyskr's own settings,** never in the project. (December 26, 2026)
   - Wyskr never fills one in from a project's files by itself. The scripts it offers have plain names, so a name can't hold a command of its own.
   - When a typed command names one of the project's scripts, Wyskr shows what that script runs too. It can't see inside other files, like a `Makefile`, so a change there doesn't make it ask again.
-- **Stopping a server Wyskr didn't start needs a confirmation.** [PRODUCT.md](PRODUCT.md) says how.
+- **Stopping a server Wyskr didn't start needs a confirmation,** also when several are stopped together. [PRODUCT.md](PRODUCT.md) says how.
 - **Commands of running programs are never shown, saved, or logged,** because they can contain passwords or keys. Wyskr reads them to leave out tools and to find which script started a server. It keeps only the script's name, which it already has from the `package.json`. It never uses a program's environment variables.
 - **Server output is never saved to a file,** because it can contain passwords or keys. Wyskr shows recent output while it's open and forgets it on quit, so errors from before then can't be looked up. Quitting Wyskr also stops the servers it started, because their output has nowhere to go.
 - **Outside code stays at a minimum,** because Wyskr runs without the App Sandbox. [AGENTS.md](../AGENTS.md) says why.

@@ -424,6 +424,30 @@ final class ServerRunnerTests {
         #expect(other.isRunning)
     }
 
+    @Test func stopsSeveralServersAndSaysWhatIsLeft() async throws {
+        try write(["dev": Self.listen()])
+        let run = try startApproved()
+        let polite = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        let stubborn = try startOutside("process.on('SIGTERM',()=>{});require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { !runner.servers(in: run).isEmpty && runner.outsideRuns(in: project).count == 2 }
+        let shown = runner.serversToStop(in: store.projects)
+        #expect(shown.count == 3)
+        #expect(shown.own.map(\.command) == [run.command])
+
+        // Started after the question, so the person's yes doesn't cover it.
+        let later = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { runner.outsideRuns(in: project).count == 3 }
+
+        let left = await runner.stop(shown)
+        #expect(left.map(\.server.id.pid) == [stubborn.processIdentifier])
+        #expect(left.map(\.result) == [.stillRunning])
+        #expect(!polite.isRunning)
+        #expect(stubborn.isRunning)
+        #expect(later.isRunning)
+        try await waitUntil { runner.run(of: run.command.id) == nil }
+        kill(stubborn.processIdentifier, SIGKILL)
+    }
+
     @Test func neverForcesAnOutsideServer() async throws {
         let server = try startOutside("process.on('SIGTERM',()=>{});require('net').createServer().listen(0,'127.0.0.1')")
         try await waitUntil { !runner.outsideServers(in: project).isEmpty }
