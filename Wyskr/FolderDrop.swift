@@ -35,8 +35,9 @@ struct DropCue: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .foregroundStyle(.white)
-                    // Filled, because it can land on a server's output.
+                    // Filled and raised, because it can land on a server's output.
                     .background(.tint, in: .capsule)
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 3)
                     .frame(maxWidth: 360)
                     .padding(24)
             }
