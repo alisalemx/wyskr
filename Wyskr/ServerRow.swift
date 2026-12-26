@@ -82,11 +82,7 @@ struct ServerRow: View {
         case .ready:
             EmptyView()
         case .outside(let server):
-            HStack(spacing: 8) {
-                if runner.isClosing(server) { waiting("Stopping…") } else { ServerAddresses(servers: [server]) }
-                // Only Wyskr's own servers have output, and the empty space keeps the addresses in line.
-                outputButton {}.hidden()
-            }
+            if runner.isClosing(server) { waiting("Stopping…") } else { ServerAddresses(servers: [server]) }
         case .run(let run):
             switch run.state {
             case .ended:
@@ -100,8 +96,9 @@ struct ServerRow: View {
             case .running:
                 let servers = runner.servers(in: run)
                 HStack(spacing: 8) {
-                    if servers.isEmpty { waiting("Starting…") } else { ServerAddresses(servers: servers) }
+                    // Before the address, so every address ends at the row's edge. Only Wyskr's own servers have output.
                     outputButton { showOutput(run) }
+                    if servers.isEmpty { waiting("Starting…") } else { ServerAddresses(servers: servers) }
                 }
             }
         }
