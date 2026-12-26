@@ -6,11 +6,13 @@ struct RoundIcon: View {
     let systemName: String
     var isOn = false
 
+    static let size: CGFloat = 26
+
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: 11, weight: .semibold))
             .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .frame(width: 26, height: 26)
+            .frame(width: Self.size, height: Self.size)
             .background(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary), in: .circle)
             .contentShape(.circle)
     }

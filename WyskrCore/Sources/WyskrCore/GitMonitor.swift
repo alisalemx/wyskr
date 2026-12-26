@@ -19,7 +19,7 @@ public final class GitMonitor {
 
     typealias AskGitHub = @Sendable ([GitHubBranch]) async throws -> [GitHubBranch: String]
 
-    @ObservationIgnored private var isReading = false
+    @ObservationIgnored private var reading: Set<Project.ID> = []
     @ObservationIgnored private var isChecking = false
     @ObservationIgnored private var lastCheck: Date?
     @ObservationIgnored private var answers: [Project.ID: GitHubAnswer] = [:]
@@ -57,9 +57,10 @@ public final class GitMonitor {
     /// Reads four projects at a time, and shows each one as soon as it's done.
     func refresh(_ projects: [Project]) async {
         // The panel and the window can both be open, and one reading is enough for both.
-        guard !isReading else { return }
-        isReading = true
-        defer { isReading = false }
+        // A project that was just added doesn't wait for the others to be done.
+        let projects = projects.filter { !reading.contains($0.id) }
+        guard !projects.isEmpty else { return }
+        reading.formUnion(projects.map(\.id))
 
         // Turned off means it stops counting too, not only that it stops asking.
         if !settings.checksGitHub { forgetGitHub() }
@@ -74,6 +75,7 @@ public final class GitMonitor {
             for await (id, state) in group {
                 // Setting it only when it changed keeps the views from redrawing every time.
                 if states[id] != state { states[id] = state }
+                reading.remove(id)
                 readNext()
             }
         }
@@ -81,7 +83,7 @@ public final class GitMonitor {
 
     /// Asks GitHub about every project's branch in one go, when that's turned on and the last time was long enough ago.
     func checkGitHub(_ projects: [Project], now: Date = .now) async {
-        guard settings.checksGitHub, !isChecking, !isReading else { return }
+        guard settings.checksGitHub, !isChecking, reading.isEmpty else { return }
         if let lastCheck, abs(now.timeIntervalSince(lastCheck)) < Self.checkInterval { return }
         isChecking = true
         defer { isChecking = false }

@@ -121,6 +121,20 @@ final class ServerRunnerTests {
         await runner.stop(site)
     }
 
+    @Test func saysWhetherItHasLookedAtAProject() async throws {
+        #expect(!monitor.hasLooked(at: project))
+        await monitor.look()
+        #expect(monitor.hasLooked(at: project))
+
+        let added = root.appending(path: "added", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: added, withIntermediateDirectories: true)
+        store.add([added])
+        let new = try #require(store.projects.first { $0.name == "added" })
+        #expect(!monitor.hasLooked(at: new))
+        await monitor.look()
+        #expect(monitor.hasLooked(at: new))
+    }
+
     @Test func listsAServerOnceAndKeepsItsPlace() async throws {
         try write(["dev:a": Self.listen(), "dev:b": Self.listen(then: "setTimeout(()=>process.exit(3),600)")])
         await monitor.look()

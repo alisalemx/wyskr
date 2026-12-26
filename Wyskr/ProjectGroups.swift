@@ -19,6 +19,24 @@ extension ServerRunner {
     }
 }
 
+/// A group's heading. "Not running" waits until Wyskr has looked, because a server may be running.
+struct GroupTitle: View {
+    let activity: ProjectActivity
+    let projects: [Project]
+
+    @Environment(ServerMonitor.self) private var servers
+
+    var body: some View {
+        if projects.isEmpty {
+            TextPlaceholder(text: "Looking for projects…", width: 80)
+        } else if activity == .idle, !projects.contains(where: servers.hasLooked) {
+            TextPlaceholder(text: "Looking for servers…", width: 80)
+        } else {
+            Text(activity.title)
+        }
+    }
+}
+
 extension View {
     /// Looks for new projects and reads their Git status again and again while the view is on screen.
     func keepsProjectsCurrent() -> some View { modifier(KeepsProjectsCurrent()) }
@@ -27,9 +45,11 @@ extension View {
 private struct KeepsProjectsCurrent: ViewModifier {
     @Environment(ProjectStore.self) private var store
     @Environment(GitMonitor.self) private var git
+    @Environment(ServerMonitor.self) private var servers
 
     func body(content: Content) -> some View {
         content
+            .tracksLoading()
             .task {
                 while !Task.isCancelled {
                     await store.refresh()
@@ -37,6 +57,8 @@ private struct KeepsProjectsCurrent: ViewModifier {
                 }
             }
             .task(id: store.projects) { await git.watch(store.projects) }
+            // Right away, because a new project's servers would otherwise be unknown until the next look.
+            .task(id: store.projects) { await servers.look() }
     }
 }
 

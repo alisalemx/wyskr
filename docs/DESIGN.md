@@ -43,6 +43,11 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - Red stays for a server that closed by itself, because having a commit to push is normal.
 - **Status lines:** the line under a project's name has the same words in the panel and the window's list. What there is to do is darker than the rest, so a project that needs attention stands out. (December 26, 2026)
   - When the line is too long, the counts to push and pull turn into arrows. After that, "fetched 2h ago" becomes "2h ago", so the age is the last part to go. The tooltip always has the whole status. The list is at least 250 points wide, because less than that cuts off the age.
+- **Loading:** grey bars and circles stand in for what Wyskr hasn't read yet, in the same places and row heights as the real content, so nothing moves when it arrives. They only cover a first reading, never a later refresh or GitHub check. (December 26, 2026)
+  - What Wyskr knows shows right away. It remembers the names of the projects it found last time, so only the first search of a parent folder shows whole rows of placeholders.
+  - They stay hidden for the first 0.3 seconds, because loading usually takes less and a flash is worse than a short blank. Then they fade in, and slowly dim and brighten together. With Reduce Motion on, they stay still.
+  - After about 5 seconds, words like "Reading Git…" take their place, so a slow drive doesn't look like a frozen app. The rows keep their places, and when no project is known yet, only the heading changes to words. When Git gives up, the row says "Git couldn't read this project".
+  - A group's heading waits until Wyskr has looked for servers, and so does the window before it opens the first project, because a project with a running server goes first.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
 - **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
@@ -95,3 +100,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Use soft circles for every sync mark, even the yellow one. (December 26, 2026, on the grey marks)
 - Make every row in the window's list the same height. (December 26, 2026, on a list that mixed one and two lines)
 - Show each running server once, under the name of the script that started it, and don't list scripts beside it as if they were more servers. (December 26, 2026, on a project whose servers were started outside Wyskr)
+- Show a skeleton while everything loads, not blank space or a list that says "Not running" too early. (December 26, 2026, asking for a loading state)

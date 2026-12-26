@@ -148,11 +148,24 @@ final class ProjectStoreTests {
 
         let reopened = ProjectStore(defaults: defaults)
         #expect(!reopened.hasSearched)
+        // The names it found last time show before the search is done.
+        #expect(reopened.projects.map(\.name) == ["alpha"])
         await reopened.refresh()
 
         #expect(reopened.hasSearched)
         #expect(reopened.parentFolders.map(\.name) == ["parent"])
         #expect(reopened.projects.map(\.name) == ["alpha"])
+    }
+
+    @Test func forgetsWhatWasFoundInAFolderThatIsNoLongerListed() async throws {
+        let parent = try makeFolder("parent")
+        _ = try makeFolder("parent/alpha/.git")
+        await ProjectStore(defaults: defaults).addParentFolder(parent)
+        defaults.removeObject(forKey: ProjectStore.parentFoldersKey)
+
+        let reopened = ProjectStore(defaults: defaults)
+        #expect(reopened.projects.isEmpty)
+        #expect(reopened.hasSearched)
     }
 
     @Test func noticesNewAndDeletedProjects() async throws {

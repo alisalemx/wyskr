@@ -47,14 +47,14 @@ private struct PanelList: View {
 
             PanelDivider()
 
-            if !store.projects.isEmpty {
+            if !store.projects.isEmpty || !store.hasSearched {
                 ScrollView {
                     list.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 // As tall as the list until it reaches the bottom of the screen.
                 .frame(height: min(max(listHeight, 1), maxHeight))
-            } else if store.hasSearched {
+            } else {
                 NoProjects().frame(maxWidth: .infinity)
             }
 
@@ -85,12 +85,17 @@ private struct PanelList: View {
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if store.projects.isEmpty {
+                heading(.idle, [])
+                    .padding(.horizontal, MenuBarPanel.inset)
+                    .padding(.vertical, 8)
+            }
             ForEach(runner.groups(of: store.projects), id: \.activity) { group in
                 if group.activity != runner.groups(of: store.projects).first?.activity { PanelDivider() }
                 if group.activity == .idle {
                     Button { showsIdle.toggle() } label: {
                         HStack {
-                            heading(group.activity.title)
+                            heading(group.activity, group.projects)
                             Spacer()
                             if !showsIdle { NotSyncedCount(projects: group.projects) }
                             Image(systemName: "chevron.right")
@@ -108,7 +113,7 @@ private struct PanelList: View {
                         Color.clear.frame(height: 6)
                     }
                 } else {
-                    heading(group.activity.title)
+                    heading(group.activity, group.projects)
                         .padding(.horizontal, MenuBarPanel.inset)
                         .padding(.top, 8)
                     ForEach(group.projects) { project in
@@ -117,12 +122,23 @@ private struct PanelList: View {
                     }
                 }
             }
+            ProjectPlaceholders { nameWidth in
+                HStack(spacing: 8) {
+                    CirclePlaceholder(size: RoundIcon.size)
+                    ProjectTitlePlaceholder(nameWidth: nameWidth)
+                    Spacer(minLength: 0)
+                    SyncMarks(state: nil)
+                }
+                .padding(.vertical, 4)
+            }
+            .padding(.horizontal, MenuBarPanel.inset)
+            if store.projects.isEmpty { Color.clear.frame(height: 6) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func heading(_ title: String) -> some View {
-        Text(title)
+    private func heading(_ activity: ProjectActivity, _ projects: [Project]) -> some View {
+        GroupTitle(activity: activity, projects: projects)
             .fontWeight(.semibold)
             .foregroundStyle(.secondary)
             .accessibilityAddTraits(.isHeader)
@@ -154,6 +170,7 @@ private struct ActiveProject: View {
 private struct IdleProject: View {
     let project: Project
 
+    @Environment(ServerMonitor.self) private var servers
     @Environment(ServerRunner.self) private var runner
     @Environment(\.ask) private var ask
     @State private var isOpen = false
@@ -182,6 +199,8 @@ private struct IdleProject: View {
                 HStack(spacing: 8) {
                     if case .ready(let command)? = items.first {
                         StartButton(command: command, project: project)
+                    } else if !servers.hasLooked(at: project) {
+                        CirclePlaceholder(size: RoundIcon.size)
                     } else {
                         RoundIcon(systemName: "folder").help("No servers").accessibilityLabel("No servers")
                     }
