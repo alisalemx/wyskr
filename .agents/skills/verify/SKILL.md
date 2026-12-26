@@ -35,7 +35,7 @@ Build and open it as "Run it" in [AGENTS.md](../../../AGENTS.md) says, and keep 
 What should happen:
 
 - The window opens at 900 by 620 points. With no projects it says "No projects yet" and has **Add project…** and **Add parent folder…**.
-- The menu bar has Wyskr's own cat. It's an outline with closed eyes when nothing is running, and turns solid with open eyes within about three seconds of a server starting in a listed project. Its panel is 360 points wide and has a title row with a **+** menu, then the projects, then **Open Wyskr** and **Quit**. **Open Wyskr** brings the window forward and closes the panel, and **Add Project…** and **Add Parent Folder…** close it before their dialog opens.
+- The menu bar has Wyskr's own cat. It's an outline with closed eyes when nothing is running, and turns solid with open eyes within about three seconds of a server starting in a listed project. Its panel is 360 points wide and has a title row with a **+** menu, then the projects, then **Open Wyskr**, **Settings…**, and **Quit**. **Open Wyskr** brings the window forward and closes the panel, and **Add Project…** and **Add Parent Folder…** close it before their dialog opens.
 - The window and the panel group the same projects under Closed by itself, Running, and Not running, and leave out a heading that has none. "Not running" folds away in the panel and stays that way the next time it opens.
 - Starting a server moves its project to Running. Inside a project, each server keeps its place when it starts or stops.
 - A running server has a filled round button and its address, like `localhost:5173`, which goes away within about three seconds of the server stopping.
@@ -47,6 +47,9 @@ What should happen:
 - The **+** menu, in the window and the panel, has **Add Project…** and **Add Parent Folder…**, then a way to remove each parent folder, which asks first. A project added by itself has **Remove from Wyskr** when you Control-click it, and one found in a parent folder names that folder and offers to remove it.
 - A new Git project in a parent folder shows up within about five seconds.
 - With a parent folder that has no Git projects in it, the list says "No Git projects found" and names the folder.
+- **Settings…**, in the panel and the app's menu, opens a window with **Show Wyskr in** and **Open at login**. Changing the place adds or removes the Dock icon and the cat straight away, keeps the Settings window open, and leaves servers running. With only the menu bar, the window has a gear button with **Settings…** and **Quit**.
+- Closing every window leaves Wyskr running, also with only the Dock, and clicking its Dock icon or opening it again brings the window back.
+- Opened at login, Wyskr shows no window.
 - The app in front is still the one Ali was using.
 
 Good to know:
@@ -55,6 +58,9 @@ Good to know:
 - To see the list with projects in it, open your copy with `--args -projects '("<full path>")' -parentFolders '("<full path>")'`. It shows those folders without saving them, as long as you don't add or remove anything in the app.
 - To check adding and removing for real, use the window's **+** menu. The folder dialog only takes keys while Wyskr is in front. Command-Shift-G goes to a folder, and it opens in the last one used.
 - To look at a screen without opening the app, compile the views with `WyskrCore` into a small program outside the repo, put them in an `NSWindow` that's never shown, and save it with `cacheDisplay`. Set its activation policy to prohibited and give it its own `UserDefaults(suiteName:)`, with a name no other session would pick, because a throwaway home folder doesn't separate those and a shared name loads another session's projects. Check that every project is one you made before starting a server, and call `stopAll()` before it exits. Put it in a small `.app` with the build's `Assets.car` and `NSAccentColorName` in its `Info.plist` to get the icons and the accent colour, and set `CFFIXED_USER_HOME` to a throwaway folder so it can't touch the real settings. It doesn't show the real panel's background, and the window's sidebar comes out empty unless you draw `Sidebar` by itself. To see a selected row in the accent colour, set `isEmphasized` on its `NSTableRowView`. Without that it comes out black.
+- To run the real app without showing it, build a copy outside the repo with its own bundle ID, `INFOPLIST_KEY_LSUIElement: YES`, and `MenuBarExtra` never inserted. At the start of `WyskrApp.init`, swizzle `NSWindow` so every window has an alpha of 0, and `NSApplication` so it can't activate or change its activation policy. Open it with `NSWorkspace` and `activates = false`. It then shows whether windows open, close, and come back, and `cacheDisplay` on a window's frame view draws it with its title bar.
+- To act out a login, set `appleEvent` on that `NSWorkspace.OpenConfiguration` to an open event whose `keyAEPropData` is `keyAELaunchedAsLogInItem`.
+- `-place menuBarAndDock`, `menuBar`, or `dock` opens a copy with that choice without saving it. Don't turn on **Open at login** in a test copy, because it adds that copy to Ali's login items.
 - An Accessibility press on **Open Wyskr** doesn't bring the app forward, because macOS only allows that after a real click. Post a mouse click to test it.
 - Scroll a project into view before opening its menu through Accessibility, or the menu doesn't open.
 - To see dark mode, note the Mac's own setting first, switch it to dark, and switch it back when you're done.
@@ -62,7 +68,7 @@ Good to know:
 - The menu bar icon isn't in the app's own list of windows, even when it's showing. `look.swift` finds it through Accessibility, so the app running the check needs that permission.
 - `look.swift` sometimes reports no icon, then finds it a minute later with nothing changed. A crowded menu bar on a MacBook with a notch is the likely cause, because macOS hides icons that don't fit. Try again before calling it a bug.
 - Text in a capture looks pale because the window is in the background.
-- Not checked yet: a Mac running macOS 26, the white cat over a dark desktop picture, and, since the panel and window were redesigned, anything that needs the real app on screen: **Open Wyskr**, the panel's material and how it changes height, the panel closing before the folder dialog opens, the sheets, and hovering.
+- Not checked yet: a Mac running macOS 26, the white cat over a dark desktop picture, and, since the panel and window were redesigned, anything that needs the real app on screen: **Open Wyskr**, **Settings…** in the panel, switching places while Settings is open, dragging the cat out of the menu bar, a real login, the panel's material and how it changes height, the panel closing before the folder dialog opens, the sheets, and hovering.
 - Test Git features on a throwaway repo, never on one of Ali's projects. Compare every file in its `.git` folder before and after, because Wyskr must not change any.
 - Test starting and stopping on a small server you started yourself. Have it listen on `127.0.0.1`, because one open to the whole network can bring up a macOS firewall question on Ali's screen.
 - One `wrangler dev` opens several ports across several programs, and Wyskr should show only its main one, 8787 by default. Vite and Astro open one each.

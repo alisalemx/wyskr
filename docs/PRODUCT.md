@@ -28,6 +28,8 @@ The first version is a public release, downloaded from outside the Mac App Store
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
   - Before stopping one it didn't start, it shows the program and its folder and asks. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
 - A menu bar panel and a full window
+- Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
+  - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.
 
 ## Principles
 
