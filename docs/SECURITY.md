@@ -10,23 +10,30 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 |---|---|---|
 | The person's projects | Only the person. Wyskr reads their Git status. | Work could be changed or lost. |
 | Project names, folder paths, branch names, and server output | Only the person, on their own Mac. | It could show unreleased work or a secret that a server printed. |
+| The person's GitHub sign-in | Only the person and GitHub. The GitHub CLI keeps it, and Wyskr never sees it. | Someone could read or change their repos. |
 | The person's running programs | Only the person. Wyskr stops a server only when they ask. | Stopping the wrong program could lose work. |
 
 ## Protections
 
 - **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how. Wyskr also runs Git through macOS's `sandbox-exec`, which stops it from writing a file, using the network, or starting another program. If a future macOS drops `sandbox-exec`, Wyskr shows no status instead of reading without it.
 - **Reading Git never runs a project's own programs.** Git lets a project's settings name helper programs, and Wyskr blocks them. A project that relies on one, like Git LFS for large files, may show a slower or less exact status.
+- **Checking GitHub is off until the person turns it on,** and it's the only thing that goes online. (December 26, 2026)
+  - Wyskr asks through the GitHub CLI, `gh`, which sends its own sign-in to github.com. Wyskr never reads, shows, stores, or logs that sign-in, and throws away anything `gh` says about an error.
+  - A project only supplies the name of a GitHub repo and a branch, and Wyskr checks their form. The project's Git settings can't choose another host or start a program, because Git takes no part in the request. Git still runs offline, as above, to read those names and compare the answer.
+  - The request can only read. It asks for the branch's latest commit and nothing else.
+  - It never asks the person to sign in. It skips the check when the keychain is locked, because macOS would ask for a password.
+  - `gh` runs outside `sandbox-exec`, because it sometimes has to save a renewed sign-in. Wyskr turns off its usage reports and update checks.
 - **A server starts or stops only when the person asks.** Nothing found in a project's files runs by itself.
 - **The person approves a server's command before its first start.** Wyskr shows the command and the project scripts it runs, once for each server, and asks again if any of that changes. A yes for one server doesn't cover another in the same project. It can't tell whether the project's code is safe.
 - **Stopping a server Wyskr didn't start needs a confirmation.** [PRODUCT.md](PRODUCT.md) says how.
 - **Server output is never saved to a file,** because it can contain passwords or keys. Wyskr shows recent output while it's open and forgets it on quit, so errors from before then can't be looked up. Quitting Wyskr also stops the servers it started, because their output has nowhere to go.
 - **Outside code stays at a minimum,** because Wyskr runs without the App Sandbox. [AGENTS.md](../AGENTS.md) says why.
-- **Everything stays on the Mac.** Wyskr has no account, server, or analytics.
+- **Everything else stays on the Mac.** Wyskr has no account, server, or analytics. With the GitHub check on, GitHub gets the names of repos and branches that are already there.
 
 ## Ask Ali first
 
 - Anything that would change a project or its Git data
-- Any connection to the internet, including analytics, crash reports, and automatic updates
+- Any connection to the internet other than the GitHub check, including analytics, crash reports, and automatic updates
 - Starting a server without the person asking
 - Asking for a macOS permission or an administrator password
 - Publishing a release

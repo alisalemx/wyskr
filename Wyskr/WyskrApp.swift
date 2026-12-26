@@ -9,13 +9,14 @@ struct WyskrApp: App {
     @State private var settings: AppSettings
     @State private var store: ProjectStore
     @State private var servers: ServerMonitor
-    @State private var git = GitMonitor()
+    @State private var git: GitMonitor
     @State private var runner: ServerRunner
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     init() {
         let settings = AppSettings()
         _settings = State(initialValue: settings)
+        _git = State(initialValue: GitMonitor(settings: settings))
         let store = ProjectStore()
         _store = State(initialValue: store)
         let servers = ServerMonitor(store: store)
@@ -39,7 +40,7 @@ struct WyskrApp: App {
         .onChange(of: settings.place) { settings.place.apply() }
 
         Settings {
-            SettingsView().environment(settings)
+            SettingsView().environment(settings).environment(git)
         }
 
         MenuBarExtra(isInserted: Binding { settings.place.isInMenuBar } set: { settings.place = settings.place.withMenuBarIcon($0) }) {

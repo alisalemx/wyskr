@@ -2,7 +2,7 @@
 
 Wyskr is a Mac app that shows the Git status of your projects and which dev servers are running, and lets you start and stop those servers. You can use it from the menu bar or in a full window.
 
-Wyskr only reads Git. It has no commit, pull, or push buttons, and it never fetches.
+Wyskr only reads Git. It has no commit, pull, or push buttons, and it never fetches. It stays offline unless you turn on the setting that checks GitHub for new commits, which needs the [GitHub CLI](https://cli.github.com).
 
 **Wyskr is at a very early stage.** You can add your projects, see the Git status of each one, and start and stop their servers, but there's nothing to download yet. You can follow the work in [Issues](https://github.com/alisalemx/wyskr/issues).
 

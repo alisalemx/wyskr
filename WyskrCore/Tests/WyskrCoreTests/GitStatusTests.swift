@@ -95,6 +95,29 @@ final class GitStatusTests {
         return result
     }
 
+    /// Settings of its own, so the tests never read or change the real ones.
+    @MainActor private func throwawaySettings() throws -> AppSettings {
+        AppSettings(defaults: try #require(UserDefaults(suiteName: root.appending(path: "settings").path)))
+    }
+
+    @MainActor private func offlineMonitor() throws -> GitMonitor {
+        GitMonitor(settings: try throwawaySettings()) { _ in
+            Issue.record("It went online without being asked to")
+            return [:]
+        }
+    }
+
+    /// A copy that says it came from GitHub, with the real source still there to fetch from by its path.
+    private func cloneFromGitHub(_ source: URL, as name: String) throws -> URL {
+        let copy = try clone(source, as: name)
+        try plainGit("remote", "set-url", "origin", "git@github.com:someone/\(name).git", in: copy)
+        return copy
+    }
+
+    private func head(of folder: URL) throws -> String {
+        String(try plainGit("rev-parse", "HEAD", in: folder).dropLast())
+    }
+
     // MARK: Matching Git
 
     @Test func readsANewRepoWithNoCommits() async throws {
@@ -309,7 +332,7 @@ final class GitStatusTests {
 
     @Test @MainActor func readsEveryProject() async throws {
         let projects = try (1...6).map { Project(path: try makeRepo("repo\($0)").path) }
-        let monitor = GitMonitor()
+        let monitor = try offlineMonitor()
         #expect(monitor.state(of: projects[0]) == nil)
         await monitor.refresh(projects)
 
@@ -317,6 +340,131 @@ final class GitStatusTests {
         try write("new", to: "new", in: projects[3].folder)
         await monitor.refresh(projects)
         #expect(monitor.state(of: projects[3])?.summary == "main · 1 change")
+    }
+
+    // MARK: Checking GitHub
+
+    @Test @MainActor func neverGoesOnlineUnlessTurnedOn() async throws {
+        let project = Project(path: try cloneFromGitHub(try makeRepo("origin"), as: "copy").path)
+        let monitor = try offlineMonitor()
+        await monitor.refresh([project])
+        await monitor.checkGitHub([project])
+    }
+
+    @Test @MainActor func saysWhatGitHubHasAndStopsWhenTurnedOff() async throws {
+        let origin = try makeRepo("origin")
+        let copy = try cloneFromGitHub(origin, as: "copy")
+        let project = Project(path: copy.path)
+        let settings = try throwawaySettings()
+        settings.checksGitHub = true
+        let gitHub = FakeGitHub(try head(of: origin))
+        let monitor = GitMonitor(settings: settings) { try await gitHub.answer($0) }
+        func status() -> GitStatus? {
+            if case .status(let status)? = monitor.state(of: project) { status } else { nil }
+        }
+        let start = Date.now
+        func check(minutes: Double) async {
+            await monitor.refresh([project])
+            await monitor.checkGitHub([project], now: start.addingTimeInterval(minutes * 60))
+        }
+
+        // The clone has no fetch on record, so only the check can say it's synced.
+        await check(minutes: 0)
+        #expect(await gitHub.asked == [[GitHubBranch(address: "https://github.com/someone/copy", ref: "refs/heads/main")!]])
+        #expect(status()?.gitHubCheck == .init(date: start, hasNewCommits: false))
+        #expect(status()?.marks() == [.synced])
+
+        // New commits show after the next check, which waits its turn, and no file in the project changes.
+        try commit("theirs", in: origin)
+        await gitHub.set(try head(of: origin))
+        let before = try snapshot(copy)
+        await check(minutes: 4.9)
+        #expect(await gitHub.asked.count == 1)
+        await check(minutes: 5)
+        #expect(await gitHub.asked.count == 2)
+        #expect(status()?.gitHubCheck?.hasNewCommits == true)
+        #expect(status()?.marks() == [.behind])
+        #expect(try snapshot(copy) == before)
+
+        // Offline keeps the last answer and its date, and waits as long as usual.
+        await gitHub.set(nil)
+        await check(minutes: 10)
+        await check(minutes: 11)
+        #expect(await gitHub.asked.count == 3)
+        #expect(status()?.gitHubCheck == .init(date: start.addingTimeInterval(300), hasNewCommits: true))
+        #expect(monitor.gitHubProblem == nil)
+
+        // Fetching brings the commits in, so they get a count. Switching branches drops the answer.
+        try plainGit("fetch", "-q", origin.path, "main:refs/remotes/origin/main", in: copy)
+        await monitor.refresh([project])
+        #expect(status()?.remote == .compared(upstream: "origin/main", ahead: 0, behind: 1))
+        #expect(status()?.hasNewCommits == false)
+        try plainGit("checkout", "-q", "-b", "other", "--track", "origin/main", in: copy)
+        await monitor.refresh([project])
+        #expect(status()?.gitHubCheck == nil)
+        try plainGit("checkout", "-q", "main", in: copy)
+        await monitor.refresh([project])
+        #expect(status()?.gitHubCheck != nil)
+
+        settings.checksGitHub = false
+        await check(minutes: 60)
+        #expect(await gitHub.asked.count == 3)
+        #expect(status()?.gitHubCheck == nil)
+    }
+
+    @Test func doesNotCallACommitNewWhenTheProjectHasIt() async throws {
+        let origin = try makeRepo("origin")
+        let copy = try cloneFromGitHub(origin, as: "copy")
+        let old = try head(of: copy)
+        let status = try await status(copy)
+        // Pushed after GitHub answered, so its answer is behind the project's own copy.
+        try commit("mine", in: copy)
+        try plainGit("update-ref", "refs/remotes/origin/main", "HEAD", in: copy)
+        let answer = GitHubAnswer(head: status.head, copy: "refs/remotes/origin/main", commit: old, date: .now)
+        #expect(await git.compare(answer, in: copy.path, status) == nil)
+    }
+
+    @Test func aProjectCannotSteerTheCheck() async throws {
+        let copy = try cloneFromGitHub(try makeRepo("origin"), as: "copy")
+        let marker = root.appending(path: "ran").path
+        for name in ["core.sshCommand", "core.askPass", "credential.helper", "core.gitProxy", "core.fsmonitor", "remote.origin.uploadpack"] {
+            try plainGit("config", name, "touch '\(marker)'; false", in: copy)
+        }
+        let status = try await status(copy)
+        let before = try snapshot(copy)
+        let found = try await git.gitHubBranch(of: copy.path, status)
+        #expect(found?.branch == GitHubBranch(address: "https://github.com/someone/copy", ref: "refs/heads/main"))
+        #expect(found?.copy == "refs/remotes/origin/main")
+
+        for address in ["https://github.com.example.com/a/b", "https://example.com/github.com/a/b"] {
+            try plainGit("config", "remote.origin.url", address, in: copy)
+            #expect(try await git.gitHubBranch(of: copy.path, status) == nil)
+        }
+        try plainGit("config", "remote.origin.url", "git@github.com:someone/copy.git", in: copy)
+        #expect(!FileManager.default.fileExists(atPath: marker))
+        #expect(try snapshot(copy).filter { !$0.key.hasSuffix("config") && $0.key != ".git" } == before.filter { !$0.key.hasSuffix("config") && $0.key != ".git" })
+    }
+
+    @Test func skipsABranchThatFollowsALocalOne() async throws {
+        let copy = try cloneFromGitHub(try makeRepo("origin"), as: "copy")
+        try plainGit("checkout", "-q", "-b", "local", "--track", "main", in: copy)
+        #expect(try await git.gitHubBranch(of: copy.path, try await status(copy)) == nil)
+    }
+}
+
+/// Answers with one commit for every branch, or fails like a Mac that's offline.
+private actor FakeGitHub {
+    private(set) var asked: [[GitHubBranch]] = []
+    private var commit: String?
+
+    init(_ commit: String?) { self.commit = commit }
+
+    func set(_ commit: String?) { self.commit = commit }
+
+    func answer(_ branches: [GitHubBranch]) throws -> [GitHubBranch: String] {
+        asked.append(branches)
+        guard let commit else { throw GitHub.Failure.unavailable }
+        return Dictionary(uniqueKeysWithValues: branches.map { ($0, commit) })
     }
 }
 
@@ -410,6 +558,32 @@ struct SyncMarkTests {
         #expect(status(ahead: 2, changes: 4).words(now: now).map(\.needsAttention) == [true, true, false])
         #expect(status(ahead: 1).headline(now: now) == "1 commit to push")
         #expect(status(ahead: 2, behind: 3, changes: 1).headline(now: now) == "1 change, 2 commits to push, 3 to pull")
+    }
+
+    @Test func aCheckOnGitHubCountsLikeAFetch() {
+        func checked(_ status: GitStatus, hours: Double = 0.1, new: Bool = false) -> GitStatus {
+            var status = status
+            status.gitHubCheck = .init(date: now.addingTimeInterval(-hours * 3600), hasNewCommits: new)
+            return status
+        }
+        #expect(checked(status(fetched: 72)).marks(now: now) == [.synced])
+        #expect(checked(status(fetched: nil)).marks(now: now) == [.synced])
+        #expect(checked(status(fetched: nil), hours: 25).marks(now: now) == [.oldFetch])
+        #expect(words(checked(status(fetched: 72))) == "Synced as of 6m ago")
+        #expect(words(checked(status(ahead: 1, fetched: 72))) == "1 to push · checked 6m ago")
+        #expect(words(checked(status(ahead: 1, fetched: 0.05))) == "1 to push · fetched 3m ago")
+        #expect(checked(status(fetched: nil)).fetchText(now: now) == "last checked 6 minutes ago")
+
+        #expect(checked(status(), new: true).marks(now: now) == [.behind])
+        #expect(checked(status(ahead: 1), new: true).marks(now: now) == [.aheadAndBehind])
+        #expect(checked(status(changes: 1), new: true).marks(now: now) == [.changes, .behind])
+        #expect(words(checked(status(), new: true)) == "New commits to pull · checked 6m ago")
+        #expect(words(checked(status(ahead: 1), new: true)) == "1 to push, new commits to pull · checked 6m ago")
+        #expect(words(checked(status(behind: 2), new: true)) == "2 to pull, more on GitHub · checked 6m ago")
+        #expect(words(checked(status(ahead: 1, behind: 2), new: true), short: true) == "↑1 ↓2+ · checked 6m ago")
+        #expect(words(checked(status(ahead: 1), new: true), short: true) == "↑1 ↓ · checked 6m ago")
+        #expect(checked(status(), new: true).headline(now: now) == "New commits to pull")
+        #expect(checked(status(behind: 1, changes: 1), new: true).headline(now: now) == "1 change, 1 commit to pull, more on GitHub")
     }
 
     @Test func marksABranchThatCannotBeCompared() {

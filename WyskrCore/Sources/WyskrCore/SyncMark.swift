@@ -2,7 +2,7 @@ import Foundation
 
 /// What a project's mark says about how it compares with its remote branch.
 public enum SyncMark: Hashable, Sendable {
-    /// Nothing to commit, push, or pull, as of a fetch in the last day.
+    /// Nothing to commit, push, or pull, as of a fetch or a check on GitHub in the last day.
     case synced
     case changes, ahead, behind, aheadAndBehind, noRemoteBranch
     /// It looks synced, but the last fetch is too old to say so.
@@ -20,7 +20,7 @@ public enum SyncMark: Hashable, Sendable {
 
     public var text: String {
         switch self {
-        case .synced: "Synced as of the last fetch"
+        case .synced: "Synced as of the last fetch or check"
         case .changes: "Uncommitted changes"
         case .ahead: "Commits to push"
         case .behind: "Commits to pull"
@@ -59,10 +59,10 @@ extension GitStatus {
             if case .detached = head { return .unknown }
             return .noRemoteBranch
         case .missing: return .unknown
-        case .compared(_, 0, 0):
-            guard let lastFetch else { return .unknown }
-            return now.timeIntervalSince(lastFetch) < 24 * 60 * 60 ? .synced : .oldFetch
-        case .compared(_, _, 0): return .ahead
+        case .compared(_, 0, 0) where !hasNewCommits:
+            guard let lastCompared else { return .unknown }
+            return now.timeIntervalSince(lastCompared) < 24 * 60 * 60 ? .synced : .oldFetch
+        case .compared(_, _, 0) where !hasNewCommits: return .ahead
         case .compared(_, 0, _): return .behind
         case .compared: return .aheadAndBehind
         }
@@ -71,10 +71,10 @@ extension GitStatus {
     /// The status in a few words, and which of them need attention.
     public func words(now: Date = .now, short: Bool = false) -> [(text: String, needsAttention: Bool)] {
         let marks = marks(now: now)
-        if marks == [.synced], let lastFetch {
-            return [("Synced as of \(Self.age(of: lastFetch, now: now, short: true) ?? "now")", false)]
+        if marks == [.synced], let lastCompared {
+            return [("Synced as of \(Self.age(of: lastCompared, now: now, short: true) ?? "now")", false)]
         }
-        let isEven = if case .compared(_, 0, 0) = remote { true } else { false }
+        let isEven = if case .compared(_, 0, 0) = remote { !hasNewCommits } else { false }
         return [
             changes > 0 || (isEven && hasCommits) ? (changesText, changes > 0) : nil,
             isEven && hasCommits ? nil : (short ? shortRemoteText : remoteText, marks.contains { $0 != .changes && $0.needsAttention }),
@@ -94,7 +94,8 @@ extension GitStatus {
             changes > 0 ? changesText : nil,
             ahead > 0 ? "\(Self.count(ahead, "commit")) to push" : nil,
             behind > 0 ? (ahead > 0 ? "\(behind) to pull" : "\(Self.count(behind, "commit")) to pull") : nil,
+            hasNewCommits ? newCommitsText(behind: behind) : nil,
         ].compactMap(\.self)
-        return parts.isEmpty ? SyncMark.unknown.text : parts.joined(separator: ", ")
+        return parts.isEmpty ? SyncMark.unknown.text : parts.joined(separator: ", ").capitalizedFirst
     }
 }

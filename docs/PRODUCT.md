@@ -13,8 +13,13 @@ The first version is a public release, downloaded from outside the Mac App Store
   - **One at a time:** for a project somewhere else, or one that doesn't use Git.
 - The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
-  - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote.
+  - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote. When GitHub was checked more recently, it shows that instead.
   - It reads the projects about every five seconds while the panel or the window is showing them, and less often when reading is slow.
+- A setting to check GitHub for new commits, which starts off (December 26, 2026)
+  - It asks GitHub for the latest commit of each project's branch, all in one request, about every five minutes while the panel or the window is showing. It asks again after five minutes when it's offline or refused, and says nothing about it.
+  - It can say that there are new commits, but not how many, because counting them would take a fetch.
+  - It uses the sign-in that the GitHub CLI, `gh`, already has, so Wyskr has no sign-in of its own. Settings says so when `gh` is missing or signed out.
+  - It only covers a branch that follows one on github.com. Other hosts, and SSH addresses with a nickname for GitHub, go by the last fetch.
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
   - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.
@@ -35,5 +40,5 @@ The first version is a public release, downloaded from outside the Mac App Store
 
 - **Wyskr only reads Git and never changes a project.** It has no commit, pull, push, or fetch.
   - It reads with `git --no-optional-locks`, because a plain `git status` can rewrite a file inside the project's `.git` folder.
-  - It never fetches, because fetching changes a project's Git data. How far behind a branch is comes from the last time something else fetched, so the app has to make that clear.
+  - It never fetches, because fetching changes a project's Git data. How far behind a branch is comes from the last time something else fetched, so the app has to make that clear. With the GitHub setting on, Wyskr can also say that something newer is there, but it still doesn't fetch it.
   - A dev server can write files in its own project while it runs. Wyskr only starts it when the person asks.

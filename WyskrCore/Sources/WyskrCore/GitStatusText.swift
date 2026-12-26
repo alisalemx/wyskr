@@ -33,25 +33,44 @@ extension GitStatus {
         switch remote {
         case .none: return "No remote branch"
         case .missing(let upstream): return "No copy of \(upstream) on this Mac"
-        case .compared(_, 0, 0): return "Up to date"
-        case .compared(_, let ahead, 0): return "\(ahead) to push"
-        case .compared(_, 0, let behind): return "\(behind) to pull"
-        case .compared(_, let ahead, let behind): return "\(ahead) to push, \(behind) to pull"
+        case .compared(_, 0, 0) where !hasNewCommits: return "Up to date"
+        case .compared(_, let ahead, let behind):
+            return [
+                ahead > 0 ? "\(ahead) to push" : nil,
+                behind > 0 ? "\(behind) to pull" : nil,
+                hasNewCommits ? newCommitsText(behind: behind) : nil,
+            ].compactMap(\.self).joined(separator: ", ").capitalizedFirst
         }
+    }
+
+    /// Whether GitHub has commits that nothing has fetched yet.
+    var hasNewCommits: Bool { gitHubCheck?.hasNewCommits ?? false }
+
+    /// Wyskr doesn't know how many there are, only that there are some.
+    func newCommitsText(behind: Int) -> String {
+        behind > 0 ? "more on GitHub" : "new commits to pull"
     }
 
     /// The same with arrows, for where there's little room.
     public var shortRemoteText: String {
         guard hasCommits, case .compared(_, let ahead, let behind) = remote, ahead + behind > 0 else { return remoteText }
-        return [ahead > 0 ? "↑\(ahead)" : nil, behind > 0 ? "↓\(behind)" : nil].compactMap(\.self).joined(separator: " ")
+        let new = hasNewCommits ? (behind > 0 ? "↓\(behind)+" : "↓") : behind > 0 ? "↓\(behind)" : nil
+        return [ahead > 0 ? "↑\(ahead)" : nil, new].compactMap(\.self).joined(separator: " ")
     }
 
-    /// When the project was last fetched, for next to `remoteText`. Nothing when there's no comparison to date.
+    /// The last time Wyskr knew what the remote had, from a fetch or from asking GitHub.
+    var lastCompared: Date? {
+        [lastFetch, gitHubCheck?.date].compactMap(\.self).max()
+    }
+
+    /// When the project was last fetched or checked on GitHub, for next to `remoteText`. Nothing when there's no comparison to date.
     public func fetchText(now: Date = .now, short: Bool = false) -> String? {
         guard hasCommits, case .compared = remote else { return nil }
-        guard let lastFetch else { return "last fetch unknown" }
-        let word = short ? "fetched" : "last fetched"
-        return "\(word) \(Self.age(of: lastFetch, now: now, short: short) ?? "just now")"
+        guard let lastCompared else { return "last fetch unknown" }
+        // New commits come from the check, so its date goes with them even when another branch was fetched after it.
+        let check = gitHubCheck.flatMap { $0.hasNewCommits || $0.date == lastCompared ? $0.date : nil }
+        let word = (short ? "" : "last ") + (check == nil ? "fetched" : "checked")
+        return "\(word) \(Self.age(of: check ?? lastCompared, now: now, short: short) ?? "just now")"
     }
 
     /// Like "3 hours ago" or "3h ago". Nothing in the first minute.
@@ -66,4 +85,8 @@ extension GitStatus {
     static func count(_ number: Int, _ word: String) -> String {
         "\(number) \(word)\(number == 1 ? "" : "s")"
     }
+}
+
+extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }

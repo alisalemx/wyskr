@@ -24,6 +24,13 @@ public struct GitStatus: Hashable, Sendable {
         case compared(upstream: String, ahead: Int, behind: Int)
     }
 
+    /// What GitHub said when Wyskr last asked it for the branch's latest commit.
+    public struct GitHubCheck: Hashable, Sendable {
+        public let date: Date
+        /// Whether GitHub has commits that this copy of the project doesn't. It can't say how many.
+        public let hasNewCommits: Bool
+    }
+
     public internal(set) var head = Head.branch("")
     public internal(set) var hasCommits = true
     public internal(set) var remote = Remote.none
@@ -33,6 +40,8 @@ public struct GitStatus: Hashable, Sendable {
     public internal(set) var conflicts = 0
     /// When anything was last fetched into the project, from any remote. Nothing when Git has no record, like right after a clone.
     public internal(set) var lastFetch: Date?
+    /// Nothing when checking is off, or when GitHub's answer doesn't fit what the project has now.
+    public internal(set) var gitHubCheck: GitHubCheck?
 }
 
 extension GitStatus {
@@ -81,13 +90,15 @@ extension GitStatus {
 
 extension GitState {
     /// Reads a project's status without changing the project, using the network, or running a program the project names.
-    static func read(_ project: Project, with git: Git? = .find()) async -> GitState {
+    static func read(_ project: Project, with git: Git? = .find(), gitHub answer: GitHubAnswer? = nil) async -> GitState {
         guard FileManager.default.fileExists(atPath: project.path) else { return .folderMissing }
         // A file in a worktree or a submodule, and a folder everywhere else.
         guard FileManager.default.fileExists(atPath: project.folder.appending(path: ".git").path) else { return .notGit }
         guard let git else { return .gitNotInstalled }
         do {
-            return .status(try await git.status(of: project.path))
+            var status = try await git.status(of: project.path)
+            if let answer { status.gitHubCheck = await git.compare(answer, in: project.path, status) }
+            return .status(status)
         } catch {
             return .unreadable
         }
