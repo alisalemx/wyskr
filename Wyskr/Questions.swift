@@ -5,7 +5,8 @@ import WyskrCore
 enum Question {
     case approve(StartCommand, Project)
     case stop(OutsideRun, Project)
-    case output(ServerRun)
+    /// Why a server closed by itself.
+    case closed(ServerRun)
     case problem(title: String, detail: String)
     case removeParentFolder(ParentFolder)
 }
@@ -100,7 +101,7 @@ struct QuestionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
-            if case .output(let run) = question {
+            if case .closed(let run) = question {
                 if run.hasFailed {
                     Text("Fix the error in its last output, then start it again.").foregroundStyle(.secondary)
                 }
@@ -133,8 +134,7 @@ struct QuestionView: View {
         switch question {
         case .approve(let command, let project): "Start \(command.name) in \(project.name)?"
         case .stop(let run, let project): run.isScript ? "Stop \(run.name) in \(project.name)?" : "Stop \(run.name)?"
-        case .output(let run):
-            run.hasEnded ? run.closedText(in: run.project) : "\(run.command.name) in \(run.project.name)"
+        case .closed(let run): run.closedText(in: run.project)
         case .problem(let title, _): title
         case .removeParentFolder(let parent): "Remove “\(parent.displayPath)”?"
         }
@@ -174,7 +174,7 @@ struct QuestionView: View {
                 }
                 Text("Wyskr didn’t start this one. Stopping it also closes everything it started, and any unsaved work in it is lost.")
             }
-        case .output:
+        case .closed:
             EmptyView()
         case .problem(_, let detail):
             Text(detail)
@@ -194,10 +194,8 @@ struct QuestionView: View {
             cancel
             // Not the default, so pressing Return can't stop a server by accident.
             Button("Stop server", role: .destructive) { stop(run, in: project) }
-        case .output(let run):
-            if run.hasEnded {
-                Button("Start server") { ask.start(run.command.id, in: run.project, with: runner) }
-            }
+        case .closed(let run):
+            Button("Start server") { ask.start(run.command.id, in: run.project, with: runner) }
             Button("Done") {
                 runner.dismiss(run)
                 ask(nil)

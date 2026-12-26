@@ -73,6 +73,8 @@ struct ServerRow: View {
     let project: Project
     /// Whether its output is already on screen beside it.
     var isShowingOutput = false
+    /// Whether a running server has a button for its output. One that closed always has a way to it.
+    var hasOutputButton = true
     let showOutput: (ServerRun) -> Void
 
     @Environment(ServerRunner.self) private var runner
@@ -142,7 +144,7 @@ struct ServerRow: View {
                 let servers = runner.servers(in: run)
                 HStack(spacing: 8) {
                     // Before the address, so every address ends at the row's edge. Only Wyskr's own servers have output.
-                    outputButton { showOutput(run) }
+                    if hasOutputButton { outputButton { showOutput(run) } }
                     if servers.isEmpty { waiting("Starting…") } else { ServerAddresses(servers: servers) }
                 }
             }
