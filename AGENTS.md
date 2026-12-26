@@ -28,7 +28,7 @@ It needs Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - **Test:** `swift test --package-path WyskrCore`, which doesn't need `xcodegen`, and `xcodegen && xcodebuild -project Wyskr.xcodeproj -scheme Wyskr -derivedDataPath build -quiet test` for the screens. Neither opens the app or shows a window.
 - **Run `xcodegen` again** in a new worktree, and after changing `project.yml` or adding, moving, or deleting a file in `Wyskr/` or `WyskrTests/`.
 
-The build needs no Apple account. A release is made with the `release` skill, and [RELEASING.md](docs/RELEASING.md) says how it's signed. The first one also puts the download section, which waits in the skill's `first-release/` folder, in the README.
+The build needs no Apple account. A release is made with the `release` skill, and [RELEASING.md](docs/RELEASING.md) says how it's signed.
 
 ## Tasks
 
