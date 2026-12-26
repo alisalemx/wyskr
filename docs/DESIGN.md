@@ -31,9 +31,10 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Several projects selected:** the window's list takes Command, Shift, the arrow keys, and Command-A the way Finder does, and the menu bar panel stays a quick look with no selection. (December 26, 2026)
-  - The right side only says how many are selected, with buttons to pin them and stop their servers, because the list already shows which ones. Removing is only in the Control-click menu, so nobody does it by accident.
+  - The right side keeps showing the project that was open. When that one leaves the selection, it shows the first selected one in the list, and stays on it.
+  - What works on several is only in the Control-click menu, which also opens with Control-Return and with VoiceOver.
   - Every action says how many it's about, like "Pin 2 projects", because some may be pinned already. Removing a watched folder says how many projects leave with it, because that can be more than the selected ones.
-  - Escape goes back to the project that was open before. One always stays selected, because the window always shows something.
+  - Escape goes back to the project on the right. One always stays selected, because the window always shows something.
   - A project that a search hides is left out until the search ends, so nothing happens to one that's out of sight.
   - Removing several asks first, though removing one doesn't, because adding many back takes longer.
 - **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
@@ -135,4 +136,5 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Keep loading subtle. (December 26, 2026, asking for a calmer loading state)
 - Give people one way to add, and let Wyskr work out what the folder is. Don't make them choose between a project and a parent folder. (December 26, 2026, on the panel's + menu)
 - Let people select several projects in the window with Shift, Command, and the other usual keys. (December 26, 2026, on the window's list)
+- Don't change the right side while several projects are selected. The Control-click menu is enough. (December 26, 2026, on a view that said how many were selected)
 - Make the localhost addresses teal, not the Mac's link blue. (December 26, 2026, on the panel in light and dark)
