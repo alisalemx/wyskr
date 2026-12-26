@@ -7,20 +7,17 @@ import WyskrCore
 struct SyncMarks: View {
     let state: GitState?
     var size: CGFloat = 18
-    /// What Wyskr is doing for the project. The marks fade back while it lasts.
+    /// What Wyskr is doing for the project, which a ring around the last mark shows.
     var work: GitMonitor.Work?
 
     var body: some View {
+        // Leaves room for the line around a mark, so two marks don't move apart when it shows.
         HStack(spacing: 6) {
             if let state {
                 let marks = state.marks()
                 ForEach(marks, id: \.self) { mark in
-                    MarkIcon(mark: mark, size: size, work: mark == marks.last ? work : nil)
+                    MarkIcon(mark: mark, size: size).overlay { WorkRing(work: mark == marks.last ? work : nil, size: size) }
                 }
-                // Slow enough that a short check is one soft dip and never a flicker. Nothing moves, so it's the same with
-                // Reduce Motion on.
-                .opacity(work == nil ? 1 : 0.5)
-                .animation(.workFade, value: work)
             } else {
                 CirclePlaceholder(size: size)
             }
@@ -37,9 +34,49 @@ extension GitMonitor.Work {
     }
 }
 
-private extension Animation {
-    /// The marks and the words that say why fade together.
-    static let workFade = Animation.easeInOut(duration: 0.6)
+/// Goes around a mark while Wyskr is busy with its project. It's drawn outside the mark, so the mark stays readable and
+/// nothing moves. It's thin and fades out behind itself, because a check often covers most of the list. With Reduce Motion
+/// on, it's a dotted ring that stays still.
+private struct WorkRing: View {
+    let work: GitMonitor.Work?
+    let size: CGFloat
+
+    private static let gap: CGFloat = 2.5
+    /// Clear where the line starts and solid by the time it ends. The rest only has to cover the line's round end.
+    private static let tail = AngularGradient(stops: [
+        .init(color: .clear, location: 0), .init(color: .black, location: 0.25),
+        .init(color: .black, location: 0.5), .init(color: .clear, location: 0.6),
+    ], center: .center)
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            if let work {
+                // All of them follow the clock, so they turn together.
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { timeline in
+                    let turn = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2) / 2
+                    Circle()
+                        .trim(from: 0, to: reduceMotion ? 1 : 0.3)
+                        .stroke(.primary.opacity(0.5), style: StrokeStyle(lineWidth: 1.25, lineCap: .round, dash: reduceMotion ? dots : []))
+                        .mask { if reduceMotion { Rectangle().padding(-2) } else { Self.tail.padding(-2) } }
+                        .rotationEffect(.degrees(reduceMotion ? 0 : turn * 360))
+                }
+                .padding(-Self.gap)
+                .help(work.text)
+                .accessibilityElement()
+                .accessibilityLabel(work.text)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: work)
+    }
+
+    /// Twelve of them, evenly around the ring.
+    private var dots: [CGFloat] {
+        let step = (size + 2 * Self.gap) * .pi / 12
+        return [step * 0.2, step * 0.8]
+    }
 }
 
 /// Says what Wyskr is busy with, in room that's empty the rest of the time.
@@ -52,15 +89,13 @@ struct WorkNote: View {
                 Text(work.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).transition(.opacity)
             }
         }
-        .animation(.workFade, value: work)
+        .animation(.easeOut(duration: 0.2), value: work)
     }
 }
 
 private struct MarkIcon: View {
     let mark: SyncMark
     let size: CGFloat
-    /// Added to what the mark says, for the tooltip and VoiceOver.
-    let work: GitMonitor.Work?
 
     /// Increased on a selected row that's filled with the accent colour, where the marks' own colours are hard to see.
     @Environment(\.backgroundProminence) private var backgroundProminence
@@ -71,8 +106,8 @@ private struct MarkIcon: View {
             .foregroundStyle(ink)
             .frame(width: size, height: size)
             .background(fill, in: .circle)
-            .help([mark.text, work?.text].compactMap(\.self).joined(separator: "\n"))
-            .accessibilityLabel([mark.text, work?.text].compactMap(\.self).joined(separator: ", "))
+            .help(mark.text)
+            .accessibilityLabel(mark.text)
     }
 
     private var symbol: String {

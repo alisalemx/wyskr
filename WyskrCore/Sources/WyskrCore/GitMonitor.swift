@@ -139,11 +139,10 @@ public final class GitMonitor {
             guard case .status(let status)? = states[project.id],
                   let found = try? await git.gitHubBranch(of: project.path, status) else { continue }
             branches[project.id] = (status.head, found.branch, found.copy)
+            checking.insert(project.id)
         }
         // It may have been turned off while Git was reading.
         guard !branches.isEmpty, settings.checksGitHub else { return }
-        // All at once, so the marks change together and not one after another down the list.
-        checking = Set(branches.keys)
         lastCheck = now
         do {
             let commits = try await askGitHub(Array(Set(branches.values.map(\.branch))))

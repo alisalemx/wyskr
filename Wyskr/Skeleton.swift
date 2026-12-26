@@ -80,7 +80,7 @@ struct CirclePlaceholder: View {
     }
 }
 
-/// Fades a placeholder in, then dims and brightens it a little every four seconds. All of them follow the clock, so they stay in step.
+/// Fades a placeholder in, then slowly dims and brightens it. All of them follow the clock, so they stay in step.
 private struct Breathing: ViewModifier {
     @Environment(\.loadingPhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,7 +88,7 @@ private struct Breathing: ViewModifier {
     func body(content: Content) -> some View {
         let isStill = reduceMotion || phase != .skeleton
         TimelineView(.animation(minimumInterval: 1 / 30, paused: isStill)) { timeline in
-            content.opacity(isStill ? 1 : 0.9 + 0.1 * cos(timeline.date.timeIntervalSinceReferenceDate * .pi / 2))
+            content.opacity(isStill ? 1 : 0.85 + 0.15 * cos(timeline.date.timeIntervalSinceReferenceDate * .pi))
         }
         .opacity(phase == .quiet ? 0 : 1)
         .animation(.easeOut(duration: 0.3), value: phase == .quiet)
