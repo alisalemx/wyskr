@@ -24,6 +24,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ca.fluffypixel.wyskr
         GENERATE_INFOPLIST_FILE: YES
+        # Only what the settings here can't say. Xcode adds the rest.
+        INFOPLIST_FILE: Wyskr/Info.plist
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
         INFOPLIST_KEY_NSHumanReadableCopyright: "Made by Fluffy Pixel"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

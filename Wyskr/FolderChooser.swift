@@ -23,10 +23,14 @@ enum FolderChooser {
         panel.begin { response in
             guard response == .OK else { return }
             MainActor.assumeIsolated {
-                let folders = panel.urls
-                Task { report(await store.addWhatever(isIn: folders), to: store) }
+                add(panel.urls, to: store)
             }
         }
+    }
+
+    /// Adds folders that were picked or dropped, and says what was found.
+    static func add(_ folders: [URL], to store: ProjectStore) {
+        Task { report(await store.addWhatever(isIn: folders), to: store) }
     }
 
     /// Says what was found, unless the list already does.
