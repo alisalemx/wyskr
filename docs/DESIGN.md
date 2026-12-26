@@ -18,8 +18,9 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
   - "Not running" folds away, like "Other Networks", and Wyskr remembers it.
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
-  - When the Git status is too long for its line, the ahead and behind counts turn into arrows, and after that the branch name is shortened.
-- **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line only when it has changes or is ahead or behind. The output fills the room that's left, and everything scrolls when there isn't enough.
+  - When the Git status is too long for its line, the counts to push and pull turn into arrows. The branch is beside the project's name and is shortened when there's no room.
+  - While "Not running" is folded, its heading says how many of its projects aren't synced.
+- **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line when it needs attention or can't be read. The others say when they were last fetched beside the name. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Settings:** a standard Mac Settings window, with where Wyskr shows and whether it opens at login. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
@@ -29,7 +30,12 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.
 - **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel. On a selected row filled with the accent colour, the icon turns white, because red is hard to see there.
 - **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address ends at the right edge, in line with the dividers in the panel, and the button for output sits just before it.
-- **Status lines:** changes and ahead or behind counts are darker than the rest, so a project that needs attention stands out.
+- **Sync marks:** every Git project has a mark at the right edge, in the panel and the window's list, so nobody has to open a project to see whether it's synced. The shape says as much as the colour, for people who can't tell the colours apart. (December 26, 2026)
+  - **Synced:** a plain green tick, so it stays quiet. It uses GitHub's own green, `#1A7F37` in light mode and `#3FB950` in dark, and turns white on a selected row.
+  - **Something to do:** a yellow circle with a pencil for uncommitted changes, an arrow for commits to push or pull, or a crossed-out cloud for no remote branch. A project with changes and something else to do has two.
+  - **Can't tell:** a grey circle with a clock when the last fetch is over a day old, or a question mark when Git has nothing to compare with. A project only counts as synced within a day of a fetch, because Wyskr never contacts the remote.
+  - Red stays for a server that closed by itself, because having a commit to push is normal.
+- **Status lines:** what there is to do is darker than the rest, so a project that needs attention stands out.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
 - **Removing a project:** Control-click it. One found in a parent folder says which folder and offers to remove that, with a question that says how many projects leave the list.
@@ -47,7 +53,7 @@ The brand is a black cat lit from behind, calm and a little aloof.
 
 Wyskr sounds like its cat: calm and a little dry. It tells you what's going on in a few words and leaves the rest to you.
 
-- **Say the fact first.** "3 changes" or "2 behind". Leave out "Heads up", "Great news", and exclamation marks.
+- **Say the fact first.** "3 changes" or "2 to pull". Leave out "Heads up", "Great news", and exclamation marks.
 - **Use the words developers already use,** like branch, commit, port, and server. Explain only what Wyskr does differently, like never fetching.
 - **Say what Wyskr doesn't know.** A comparison with a remote always says when the project was last fetched, because Wyskr can't see anything newer.
 - **Name the exact program, project, or folder.** Ask "Stop node?" with its folder under it, because stopping the wrong one could lose work.
@@ -57,7 +63,8 @@ Wyskr sounds like its cat: calm and a little dry. It tells you what's going on i
 | Where | Write | Not |
 |---|---|---|
 | A project with nothing to commit | No changes | You're all caught up! |
-| Behind the remote | 2 behind · last fetched 3 hours ago | Your branch is out of date |
+| Behind the remote | 2 to pull · fetched 3h ago | Your branch is out of date |
+| Synced | Synced as of 3h ago | Up to date |
 | Starting a server | Start server | Launch |
 | Stopping a server Wyskr didn't start | Wyskr didn't start this one. Stopping it also closes everything it started, and any unsaved work in it is lost. | Are you sure? |
 | A server that won't close | node is still running. It didn't close when asked. Stop it from where you started it. | Oops! Something went wrong |
@@ -76,3 +83,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Put running projects first, with a list beside one project's details in the window. (December 26, 2026, choosing between three layouts)
 - Make the menu bar panel look like the Mac's own Wi-Fi menu, with dividers. (December 26, 2026, on that layout)
 - Leave no empty space at the end of a server row. Its address lines up with everything else on the right edge. (December 26, 2026, on the panel)
+- Show at a glance what's synced and what isn't, without opening a project. Use yellow for something to do and green for synced. (December 26, 2026, on the panel and the window's list)

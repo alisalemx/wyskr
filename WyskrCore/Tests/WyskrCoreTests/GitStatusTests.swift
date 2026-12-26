@@ -334,7 +334,7 @@ struct GitStatusTextTests {
         #expect(GitState.status(status { $0.head = .detached(commit: "abc1234") }).summary == "No branch, at abc1234 · No changes")
     }
 
-    @Test(arguments: [(0, 0, "Up to date"), (2, 0, "2 ahead"), (0, 1, "1 behind"), (2, 1, "2 ahead, 1 behind")])
+    @Test(arguments: [(0, 0, "Up to date"), (2, 0, "2 to push"), (0, 1, "1 to pull"), (2, 1, "2 to push, 1 to pull")])
     func describesTheRemote(ahead: Int, behind: Int, text: String) {
         #expect(status { $0.remote = .compared(upstream: "origin/main", ahead: ahead, behind: behind) }.remoteText == text)
     }
@@ -367,5 +367,80 @@ struct GitStatusTextTests {
         #expect(status { _ in }.remoteText == "No remote branch")
         #expect(status { $0.remote = .missing(upstream: "origin/x") }.remoteText == "No copy of origin/x on this Mac")
         #expect(status { $0.hasCommits = false }.remoteText == "No commits yet")
+    }
+}
+
+struct SyncMarkTests {
+    private let now = Date(timeIntervalSince1970: 10_000_000)
+
+    private func status(ahead: Int = 0, behind: Int = 0, changes: Int = 0, fetched hours: Double? = 2) -> GitStatus {
+        var status = GitStatus()
+        status.head = .branch("main")
+        status.remote = .compared(upstream: "origin/main", ahead: ahead, behind: behind)
+        status.changes = changes
+        status.lastFetch = hours.map { now.addingTimeInterval(-$0 * 3600) }
+        return status
+    }
+
+    private func words(_ status: GitStatus, short: Bool = false) -> String {
+        status.words(now: now, short: short).map(\.text).joined(separator: " · ")
+    }
+
+    @Test func aRecentFetchIsNeededToBeSynced() {
+        #expect(status(fetched: 23.9).marks(now: now) == [.synced])
+        #expect(status(fetched: 24).marks(now: now) == [.oldFetch])
+        #expect(status(fetched: nil).marks(now: now) == [.unknown])
+        #expect(words(status(fetched: 22)) == "Synced as of 22h ago")
+        #expect(words(status(fetched: 0)) == "Synced as of now")
+        #expect(words(status(fetched: 72)) == "No changes · fetched 3d ago")
+        #expect(words(status(fetched: nil)) == "No changes · last fetch unknown")
+        #expect(status().headline(now: now) == "Synced")
+        #expect(status(fetched: 72).headline(now: now) == "Last fetch is over a day old")
+        #expect(status(fetched: nil).headline(now: now) == "Can’t tell if it’s synced")
+    }
+
+    @Test func marksWhatNeedsAttentionHoweverOldTheFetchIs() {
+        #expect(status(ahead: 1, fetched: 72).marks(now: now) == [.ahead])
+        #expect(status(behind: 3).marks(now: now) == [.behind])
+        #expect(status(ahead: 2, behind: 3).marks(now: now) == [.aheadAndBehind])
+        #expect(status(changes: 5, fetched: 72).marks(now: now) == [.changes])
+        #expect(status(ahead: 2, changes: 4).marks(now: now) == [.changes, .ahead])
+        #expect(words(status(ahead: 2, changes: 4)) == "4 changes · 2 to push · fetched 2h ago")
+        #expect(words(status(ahead: 2, changes: 4), short: true) == "4 changes · ↑2 · fetched 2h ago")
+        #expect(status(ahead: 2, changes: 4).words(now: now).map(\.needsAttention) == [true, true, false])
+        #expect(status(ahead: 1).headline(now: now) == "1 commit to push")
+        #expect(status(ahead: 2, behind: 3, changes: 1).headline(now: now) == "1 change, 2 commits to push, 3 to pull")
+    }
+
+    @Test func marksABranchThatCannotBeCompared() {
+        var none = status()
+        none.remote = .none
+        #expect(none.marks(now: now) == [.noRemoteBranch])
+        #expect(words(none) == "No remote branch")
+        none.changes = 2
+        #expect(none.marks(now: now) == [.changes, .noRemoteBranch])
+        #expect(none.headline(now: now) == "2 changes, no remote branch")
+
+        var detached = none
+        detached.changes = 0
+        detached.head = .detached(commit: "abc1234")
+        #expect(detached.marks(now: now) == [.unknown])
+
+        var missing = status()
+        missing.remote = .missing(upstream: "origin/x")
+        #expect(missing.marks(now: now) == [.unknown])
+        #expect(words(missing) == "No copy of origin/x on this Mac")
+
+        var new = none
+        new.hasCommits = false
+        #expect(new.marks(now: now) == [.changes])
+        new.changes = 0
+        #expect(new.marks(now: now) == [])
+        #expect(words(new) == "No commits yet")
+    }
+
+    @Test func marksAProjectThatCannotBeRead() {
+        #expect(GitState.notGit.marks() == [])
+        #expect([GitState.unreadable, .folderMissing, .gitNotInstalled].allSatisfy { $0.marks() == [.unknown] })
     }
 }

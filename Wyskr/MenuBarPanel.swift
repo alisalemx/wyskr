@@ -92,6 +92,7 @@ private struct PanelList: View {
                         HStack {
                             heading(group.activity.title)
                             Spacer()
+                            if !showsIdle { NotSyncedCount(projects: group.projects) }
                             Image(systemName: "chevron.right")
                                 .fontWeight(.semibold)
                                 .foregroundStyle(.secondary)
@@ -164,12 +165,13 @@ private struct IdleProject: View {
                 Button { isOpen.toggle() } label: {
                     HStack(spacing: 8) {
                         RoundIcon(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0))
-                        ProjectTitle(project: project, note: "\(items.count) servers")
+                            .help("\(items.count) servers")
+                        ProjectTitle(project: project)
                     }
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+                .accessibilityValue("\(items.count) servers, \(isOpen ? "expanded" : "collapsed")")
                 if isOpen {
                     ForEach(items) { item in
                         ServerRow(item: item, project: project) { ask(.output($0)) }
@@ -181,9 +183,9 @@ private struct IdleProject: View {
                     if case .ready(let command)? = items.first {
                         StartButton(command: command, project: project)
                     } else {
-                        RoundIcon(systemName: "folder")
+                        RoundIcon(systemName: "folder").help("No servers").accessibilityLabel("No servers")
                     }
-                    ProjectTitle(project: project, note: items.isEmpty ? "No servers" : nil)
+                    ProjectTitle(project: project)
                 }
             }
         }
@@ -194,48 +196,58 @@ private struct IdleProject: View {
     }
 }
 
-/// A project's name with its Git status in one line under it.
+/// A project's name and branch with its Git status in one line under them, and its marks at the end.
 private struct ProjectTitle: View {
     let project: Project
-    var note: String?
 
     @Environment(GitMonitor.self) private var git
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            HStack {
-                Text(project.name)
-                if let note {
-                    Spacer(minLength: 8)
-                    Text(note).foregroundStyle(.secondary)
+        // Redraws every minute, so "5m ago" and the marks stay true.
+        TimelineView(.everyMinute) { _ in
+            let state = git.state(of: project)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(project.name).layoutPriority(1)
+                        if case .status(let status)? = state {
+                            Text(status.headText).modifier(Quiet()).truncationMode(.middle)
+                        }
+                    }
+                    Group {
+                        if case .status(let status)? = state { StatusWords(status: status) } else { Text(state?.summary ?? "Reading Git…") }
+                    }
+                    .modifier(Quiet())
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                SyncMarks(state: state)
             }
-            // Redraws every minute, so "5m ago" stays true.
-            TimelineView(.everyMinute) { _ in status }
-                .font(.subheadline)
-                .fontWeight(.regular)
-                .foregroundStyle(.secondary)
         }
         .lineLimit(1)
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
         .help(project.path)
     }
 
-    @ViewBuilder private var status: some View {
-        if case .status(let status)? = git.state(of: project) {
-            // Shorter words when the line is full. After that the branch name gives way, never the numbers.
-            ViewThatFits(in: .horizontal) {
-                status.line(remote: status.remoteText)
-                status.line(remote: status.shortRemoteText)
-                HStack(spacing: 0) {
-                    Text(status.headText).truncationMode(.middle)
-                    Text(" · ")
-                    status.line(remote: status.shortRemoteText, branch: false).layoutPriority(1)
-                }
+    private struct Quiet: ViewModifier {
+        func body(content: Content) -> some View {
+            content.font(.subheadline).fontWeight(.regular).foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// How many projects need attention, for a heading that's folded away.
+private struct NotSyncedCount: View {
+    let projects: [Project]
+
+    @Environment(GitMonitor.self) private var git
+
+    var body: some View {
+        let count = projects.count { git.state(of: $0)?.marks().contains(where: \.needsAttention) ?? false }
+        if count > 0 {
+            HStack(spacing: 6) {
+                Text("\(count) not synced").font(.subheadline)
+                Circle().fill(.yellow).frame(width: 8, height: 8)
             }
-        } else {
-            Text(git.state(of: project)?.summary ?? "Reading Git…")
         }
     }
 }

@@ -19,24 +19,6 @@ extension ServerRunner {
     }
 }
 
-extension GitStatus {
-    /// The status in one line, with what needs attention darker than the rest.
-    func line(remote: String, branch: Bool = true) -> Text {
-        let parts = [
-            branch ? Text(headText) : nil,
-            Text(changesText).foregroundStyle(changes > 0 ? .primary : .secondary),
-            Text(remote).foregroundStyle(isEven ? .secondary : .primary),
-            fetchText(short: true).map { Text($0) },
-        ].compactMap(\.self)
-        return parts.dropFirst().reduce(parts[0]) { Text("\($0) · \($1)") }
-    }
-
-    /// Whether there's nothing to push or pull, as of the last fetch.
-    var isEven: Bool {
-        if case .compared(_, let ahead, let behind) = remote { ahead + behind == 0 } else { true }
-    }
-}
-
 extension View {
     /// Looks for new projects and reads their Git status again and again while the view is on screen.
     func keepsProjectsCurrent() -> some View { modifier(KeepsProjectsCurrent()) }
