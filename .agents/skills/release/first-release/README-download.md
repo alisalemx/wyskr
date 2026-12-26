@@ -11,13 +11,13 @@ You need macOS 26 or later, on a Mac with Apple silicon or Intel. What changed i
 ### Install it
 
 1. Open `Wyskr.zip` if your browser hasn't already, and drag Wyskr to your Applications folder.
-2. Open Wyskr. macOS says it can't check the app for malware, because Wyskr isn't registered with Apple yet. Close that message.
+2. Open Wyskr. macOS says it can't check the app for malware, because Wyskr isn't notarized by Apple yet. Click **Done**, not **Move to Trash**.
 3. Go to **System Settings > Privacy & Security**, scroll down to **Security**, and click **Open Anyway**. The button is there for about an hour after you try to open the app.
-4. Confirm with your password.
+4. Enter your password when macOS asks for it.
 
 Only do this with a copy from this page. If you'd rather not, you can [build Wyskr yourself](#build-it) from the same code.
 
-To update, quit Wyskr and replace it with the new version. That stops the servers it started. macOS will probably ask you to allow the new version the same way. Wyskr doesn't look for updates, so to hear about them, choose **Watch**, then **Custom**, then **Releases** at the top of this page.
+To update, quit Wyskr, which stops the servers it started, and replace it with the new version. macOS will probably ask you to allow the new version, and its access to your folders, again. Wyskr doesn't look for updates, so to hear about them, choose **Watch**, then **Custom**, then **Releases** at the top of this page.
 
 ### What it asks for
 
@@ -26,7 +26,7 @@ To update, quit Wyskr and replace it with the new version. That stops the server
 - **Your approval before it runs a command.** The first time you start a server, Wyskr shows the command and asks. It asks again if the command changes. The server is your project's own code, so macOS may show a request from it under Wyskr's name.
 - **The GitHub CLI, only if you want it.** Checking GitHub for new commits is off until you turn it on in Settings, and it needs `gh` installed and signed in.
 
-Opening at login is off until you turn it on in Settings. Wyskr has no account and no analytics, and it never asks for an administrator password. It doesn't ask for Full Disk Access either.
+Opening at login is off until you turn it on in Settings. You don't need a Wyskr account, there are no analytics, and Wyskr itself never asks for an administrator password. It doesn't ask for Full Disk Access either.
 
 ### Remove it
 

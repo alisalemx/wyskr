@@ -11,4 +11,4 @@ Wyskr only reads Git. It never commits, pulls, pushes, or fetches.
 
 You need macOS 26 or later. Download `Wyskr.zip`, open it, and drag Wyskr to your Applications folder.
 
-macOS blocks the first open, because Wyskr isn't registered with Apple yet. After you try to open it, go to **System Settings > Privacy & Security** and click **Open Anyway**. macOS may also ask before Wyskr reads projects in folders like Documents. The [README](https://github.com/alisalemx/wyskr#download) has the steps, what Wyskr asks for, and how to remove it.
+macOS blocks Wyskr the first time you open it, because it isn't notarized by Apple yet. After you try to open it, go to **System Settings > Privacy & Security** and click **Open Anyway**. macOS may also ask before Wyskr reads projects in folders like Documents. The [README](https://github.com/alisalemx/wyskr#download) has the full steps, what Wyskr asks for, and how to remove it.

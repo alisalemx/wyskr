@@ -15,7 +15,7 @@ To try it, commit, then run `.agents/skills/release/release.sh` by itself. It ta
 ## Steps
 
 1. **See what changed.** Read the pull requests merged since the last tag and choose the next version from the rules in RELEASING.md.
-2. **Check that it works.** Run the `verify` skill on what changed since the last release. Tell Ali what still needs the screen.
+2. **Check that it works.** Run the `verify` skill on what changed since the last release. Tell Ali what still needs the screen. The released app is built differently from the one used while working, so when Ali says it's a good time, open the one from the zip once too.
 3. **Write the notes** in `build/release-notes.md`, which Git ignores. The voice is in [DESIGN.md](../../../docs/DESIGN.md).
    - Say what's new first, then what's fixed, in the words a person using Wyskr would use. Leave out changes they can't see, and headings with nothing under them.
    - End with how to install it, in two or three lines, and a link to the README's download section. Say what macOS will ask on the first open.

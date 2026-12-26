@@ -10,28 +10,28 @@ A version has three numbers, like 0.2.1. The first release is 0.1.0. (December 2
 - **The last number goes up** when a release only fixes problems.
 - **The first number stays 0** while Wyskr is early. It becomes 1 when Ali calls it finished.
 
-The version is `MARKETING_VERSION` in [project.yml](../project.yml), and it's the only place to change it. It stays at the last release until the next one is being prepared. Each release has a Git tag with a `v` in front, like `v0.2.1`, which GitHub makes when the release is published.
+The version is `MARKETING_VERSION` in [project.yml](../project.yml), and that's the only place to change it. It stays at the last release until the next one is being prepared. Each release has a Git tag with a `v` in front, like `v0.2.1`, which GitHub makes when the release is published.
 
 macOS also wants a build number that only goes up. The release script uses the number of commits, so nobody has to keep count.
 
 ## How a release is made
 
-`release.sh`, in the skill's folder, does the work. It takes the current commit into a clean copy, runs the tests, builds the app for Apple silicon and Intel, and packs it as `Wyskr.zip`. Then it unpacks that zip and checks the app inside. It only publishes when it's told to, and only the latest commit on `main`.
+`release.sh`, in the skill's folder, does the work. It makes a clean copy of the current commit, runs the tests, builds the app for Apple silicon and Intel, and packs it as `Wyskr.zip`. Then it unpacks that zip and checks the app inside. It only publishes when it's told to, and only the latest commit on `main`.
 
 - **It runs on Ali's Mac.** The only thing it needs from GitHub is somewhere to put the file, and a signing key would never have to leave the Mac. The cost is that a release can't be made from anywhere else.
-- **The download is a zip.** macOS can open it without another tool, and a disk image would need one to make. The file has the same name in every release, so the README's download link always gets the latest one.
-- **It's never marked as a pre-release,** because GitHub's "latest" link skips those. The 0 at the front and the notes say that Wyskr is early.
+- **The download is a zip.** It opens with a double-click, and a disk image would add steps for the person and for the script. The file has the same name in every release, so the README's download link always gets the latest one.
+- **It never goes out marked as a pre-release,** because GitHub's "latest" link skips those. The 0 at the front and the notes say that Wyskr is early.
 - **No private details go in.** The clean copy is outside the home folder, and the script stops if the app has a path from this Mac in it. The release does show the GitHub account that published it.
 
 ## Signing
 
-Wyskr goes out without Apple's paid developer membership for now. (December 26, 2026) It has a signature that shows whether the file is intact, but not who made it, so macOS blocks the first open until the person allows it in System Settings. Every new version counts as a new app to macOS, so people probably have to allow it, and its access to folders, again.
+Wyskr goes out without Apple's paid developer membership for now. (December 26, 2026) It has a signature that shows whether the file is intact, but not who made it, so macOS blocks it the first time, until the person allows it in System Settings. Every new version counts as a new app to macOS, so people probably have to allow it, and its access to folders, again.
 
 Joining later costs US$99 a year and takes away that warning. Before that:
 
 - **Ali chooses the name people can see.** An individual membership puts the person's legal name in the app's signature, where anyone can read it, and it can't be taken back from a version that's out. A company's name needs a registered company.
-- **The signing key and the notarization password go in the Mac's keychain.** They never go in this repo or in GitHub's settings.
-- **The script needs two more steps:** signing with that key, and sending the app to Apple to be notarized before it's zipped.
+- **The signing key and the notarization password go in the Mac's keychain.** Notarization is Apple's malware check on an app. The key and password never go in this repo or in GitHub's settings.
+- **The script needs three more steps:** signing with that key, sending the app to Apple to be notarized, and attaching Apple's approval to the app before the final zip.
 
 ## When a release is bad
 
@@ -40,4 +40,4 @@ Joining later costs US$99 a year and takes away that warning. Before that:
 
 ## How people find out about updates
 
-They see new versions on GitHub, where anyone can choose **Watch**, then **Custom**, then **Releases**. Wyskr doesn't look for updates itself, because that would be a new connection to the internet, and [SECURITY.md](SECURITY.md) leaves that choice to Ali.
+People see new versions on GitHub, where anyone can choose **Watch**, then **Custom**, then **Releases**. Wyskr doesn't look for updates itself, because that would be a new connection to the internet, and [SECURITY.md](SECURITY.md) leaves that choice to Ali.
