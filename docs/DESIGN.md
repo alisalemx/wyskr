@@ -20,7 +20,7 @@ Both group projects the same way: **Closed by itself**, because that needs atten
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - When the Git status is too long for its line, the ahead and behind counts turn into arrows, and after that the branch name is shortened.
 - **Window:** a list of projects beside one project's Git status, servers, and output. A project in the list has a second line only when it has changes or is ahead or behind. The output fills the room that's left, and everything scrolls when there isn't enough.
-- **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address and the button for output are on the right.
+- **Server row:** the same in both. A round button starts or stops the server, and it's filled with the accent colour while the server runs. The address ends at the right edge, in line with the dividers in the panel, and the button for output sits just before it.
 - **A server that closed:** a red icon with ordinary text beside it, because red text is too faint on the panel.
 - **Status lines:** changes and ahead or behind counts are darker than the rest, so a project that needs attention stands out.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
@@ -67,3 +67,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Design the app icon using Liquid Glass. (December 26, 2026, on the first icon in the app)
 - Put running projects first, with a list beside one project's details in the window. (December 26, 2026, choosing between three layouts)
 - Make the menu bar panel look like the Mac's own Wi-Fi menu, with dividers. (December 26, 2026, on that layout)
+- Leave no empty space at the end of a server row. Its address lines up with everything else on the right edge. (December 26, 2026, on the panel)
