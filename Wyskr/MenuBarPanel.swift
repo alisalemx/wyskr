@@ -140,7 +140,7 @@ private struct ActiveProject: View {
         VStack(alignment: .leading, spacing: 6) {
             ProjectTitle(project: project).fontWeight(.semibold)
             ForEach(runner.items(in: project)) { item in
-                ServerRow(item: item, project: project) { ask(.output($0)) }
+                ServerRow(item: item, project: project, hasOutputButton: false) { ask(.closed($0)) }
             }
         }
         .padding(.horizontal, MenuBarPanel.inset)
@@ -174,7 +174,7 @@ private struct IdleProject: View {
                 .accessibilityValue("\(items.count) servers, \(isOpen ? "expanded" : "collapsed")")
                 if isOpen {
                     ForEach(items) { item in
-                        ServerRow(item: item, project: project) { ask(.output($0)) }
+                        ServerRow(item: item, project: project, hasOutputButton: false) { ask(.closed($0)) }
                     }
                     .padding(.leading, 34)
                 }
