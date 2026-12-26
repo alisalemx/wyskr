@@ -1,27 +1,20 @@
 import SwiftUI
 import WyskrCore
 
-extension ProjectActivity {
+extension ProjectGroup {
     var title: String {
         switch self {
         case .closed: "Closed by itself"
         case .running: "Running"
+        case .pinned: "Pinned"
         case .idle: "Not running"
         }
     }
 }
 
-extension ServerRunner {
-    /// The projects under their headings, without the headings that have none.
-    func groups(of projects: [Project]) -> [(activity: ProjectActivity, projects: [Project])] {
-        let groups = Dictionary(grouping: projects, by: activity)
-        return ProjectActivity.allCases.compactMap { activity in groups[activity].map { (activity, $0) } }
-    }
-}
-
-/// A group's heading. "Not running" waits until Wyskr has looked, because a server may be running.
+/// A group's heading. "Pinned" and "Not running" wait until Wyskr has looked, because a server may be running.
 struct GroupTitle: View {
-    let activity: ProjectActivity
+    let kind: ProjectGroup
     let projects: [Project]
 
     @Environment(ServerMonitor.self) private var servers
@@ -29,10 +22,11 @@ struct GroupTitle: View {
     var body: some View {
         if projects.isEmpty {
             TextPlaceholder(text: "Looking for projects…", width: 80)
-        } else if activity == .idle, !projects.contains(where: servers.hasLooked) {
-            TextPlaceholder(text: "Looking for servers…", width: 80)
+        } else if [.pinned, .idle].contains(kind), !projects.contains(where: servers.hasLooked) {
+            // Only one of the two says what Wyskr is waiting for.
+            TextPlaceholder(text: kind == .pinned ? kind.title : "Looking for servers…", width: kind == .pinned ? 50 : 80)
         } else {
-            Text(activity.title)
+            Text(kind.title)
         }
     }
 }
@@ -62,6 +56,39 @@ private struct KeepsProjectsCurrent: ViewModifier {
     }
 }
 
+/// A project's name. A small grey pin follows it where the heading doesn't already say that the project is pinned.
+struct ProjectName: View {
+    let project: Project
+
+    @Environment(ProjectStore.self) private var store
+    @Environment(ServerRunner.self) private var runner
+
+    var body: some View {
+        if store.isPinned(project), runner.group(of: project) != .pinned {
+            // Part of the text, so a long name is shortened before the pin.
+            Text("\(project.name) \(pin)")
+        } else {
+            Text(project.name)
+        }
+    }
+
+    private var pin: Text {
+        Text(Image(systemName: "pin.fill")).font(.caption2).foregroundStyle(.secondary).accessibilityLabel("Pinned")
+    }
+}
+
+/// Pins or unpins a project, in its Control-click menu.
+struct PinButton: View {
+    let project: Project
+
+    @Environment(ProjectStore.self) private var store
+
+    var body: some View {
+        let isPinned = store.isPinned(project)
+        Button(isPinned ? "Unpin project" : "Pin project") { store.setPinned(!isPinned, for: project) }
+    }
+}
+
 /// How to take a project off the list, for its Control-click menu. One found in a parent folder leaves with that folder.
 struct RemoveProjectMenu: View {
     let project: Project
@@ -71,6 +98,8 @@ struct RemoveProjectMenu: View {
 
     var body: some View {
         if store.canRemove(project) {
+            // Apart from the other items, so nobody removes a project by accident.
+            Divider()
             Button("Remove from Wyskr") { store.remove(project) }
         }
         if let parent = store.parentFolder(of: project) {

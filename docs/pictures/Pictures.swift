@@ -26,6 +26,7 @@ struct Pictures {
         let servers = ServerMonitor(store: store)
         let runner = ServerRunner(monitor: servers, defaults: defaults)
         await store.addParentFolder(projects)
+        for project in store.projects where ["night-market", "pocket-synth", "tide-table"].contains(project.name) { store.setPinned(true, for: project) }
         await servers.look()
 
         for project in store.projects where ["driftwood", "night-market"].contains(project.name) {
@@ -42,7 +43,7 @@ struct Pictures {
             let window = hidden(MainWindow(), .init(width: 900, height: 620))
             let running = store.projects.first { $0.name == "driftwood" }
             let list = hidden(Sidebar(projects: store.projects, selection: .constant(running?.id)).listStyle(.sidebar).environment(\.controlActiveState, .key), .init(width: 250, height: 522))
-            let panel = hidden(MenuBarPanel(), .init(width: MenuBarPanel.width, height: 575), hasTitleBar: false)
+            let panel = hidden(MenuBarPanel(), .init(width: MenuBarPanel.width, height: 615), hasTitleBar: false)
             try await Task.sleep(for: .seconds(3))
 
             try window.picture(sidebar: list).save(to: output.appending(path: "window-\(name).png"))

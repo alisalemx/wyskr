@@ -95,22 +95,23 @@ struct Sidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach(runner.groups(of: projects), id: \.activity) { group in
+            ForEach(runner.groups(of: projects), id: \.kind) { group in
                 Section {
                     ForEach(group.projects) { project in
                         SidebarRow(project: project).tag(project.id)
                             .contextMenu {
+                                PinButton(project: project)
                                 StartCommandButton(project: project)
                                 RemoveProjectMenu(project: project)
                             }
                     }
                 } header: {
-                    GroupTitle(activity: group.activity, projects: group.projects)
+                    GroupTitle(kind: group.kind, projects: group.projects)
                 }
             }
             if !store.hasSearched {
                 if store.projects.isEmpty {
-                    Section { placeholders } header: { GroupTitle(activity: .idle, projects: []) }
+                    Section { placeholders } header: { GroupTitle(kind: .idle, projects: []) }
                 } else {
                     placeholders
                 }
@@ -133,7 +134,7 @@ private struct SidebarRow: View {
                 // Always two lines, so every row is the same height.
                 VStack(alignment: .leading, spacing: 1) {
                     HStack {
-                        Text(project.name).truncationMode(.middle)
+                        ProjectName(project: project).truncationMode(.middle)
                         Spacer(minLength: 0)
                         // Beside the name, so the status keeps the whole line under it.
                         if runner.items(in: project).contains(where: \.hasClosed) {
