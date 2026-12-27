@@ -46,7 +46,8 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
   - **Check GitHub for new commits** and **Check for new versions of Wyskr** share a group, because they're the only settings that take Wyskr online. The line under the first says whose sign-in it uses. When the GitHub CLI is missing or signed out, that line says what to do.
-- **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings, which also says which version the person has. (December 27, 2026)
+- **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings. (December 27, 2026)
+  - In Settings, the line under the switch always says what the check does, and a row under it says what it found: a newer version, that this is the latest one and when it checked, or that GitHub didn't answer.
   - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.
   - It stays until the person updates or turns the check off, and there's nothing in its place otherwise.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu, or from the window's gear button without the Dock icon. (December 26, 2026)

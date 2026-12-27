@@ -117,20 +117,24 @@ struct CheckForUpdates: View {
 
     var body: some View {
         @Bindable var settings = settings
-        // Redraws every minute, so "Checked 5 minutes ago" stays true.
-        TimelineView(.everyMinute) { _ in
-            Toggle(isOn: $settings.checksForUpdates) {
-                Text("Check for new versions of Wyskr")
-                Text(updates.text())
-            }
+        Toggle(isOn: $settings.checksForUpdates) {
+            Text("Check for new versions of Wyskr")
+            Text("Asks GitHub about once a day. It doesn’t need an account, and never installs anything.")
         }
         .onChange(of: settings.checksForUpdates) { Task { await updates.check() } }
-        if let version = updates.newVersion, let current = updates.current {
-            LabeledContent {
-                UpdateButton()
-            } label: {
-                Text("Wyskr \(version.description) is out")
-                Text("You have \(current.description).")
+        if updates.status() != nil {
+            // Redraws every minute, so "checked 5 minutes ago" stays true.
+            TimelineView(.everyMinute) { _ in
+                if let status = updates.status() {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(status.title)
+                            Text(status.detail).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        UpdateButton()
+                    }
+                }
             }
         }
     }

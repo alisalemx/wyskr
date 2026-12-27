@@ -53,8 +53,12 @@ final class UpdateMonitorTests {
         await monitor.check(now: start)
         #expect(monitor.newVersion == AppVersion("0.2.0"))
 
+        #expect(monitor.status()?.title == "Wyskr 0.2.0 is out")
+        #expect(monitor.status()?.detail == "You have 0.1.0.")
+
         settings.checksForUpdates = false
         #expect(monitor.newVersion == nil)
+        #expect(monitor.status() == nil)
         await monitor.check(now: start)
         #expect(defaults.string(forKey: UpdateMonitor.latestKey) == nil)
         settings.checksForUpdates = true
@@ -67,7 +71,9 @@ final class UpdateMonitorTests {
         let monitor = monitor(current)
         await monitor.check(now: start)
         #expect(monitor.newVersion == nil)
-        #expect(monitor.text(now: start.addingTimeInterval(7200)) == "You have the latest version, \(current). Checked 2 hours ago.")
+        let status = monitor.status(now: start.addingTimeInterval(7200))
+        #expect(status?.title == "You have the latest version")
+        #expect(status?.detail == "\(current), checked 2 hours ago.")
     }
 
     @Test func asksOnceADayAlsoAfterARestart() async {
@@ -96,6 +102,16 @@ final class UpdateMonitorTests {
         #expect(monitor.newVersion == AppVersion("0.2.0"))
         await monitor.check(now: later.addingTimeInterval(60 * 60))
         #expect(await gitHub.asked == 3)
+    }
+
+    @Test func saysWhenGitHubDidNotAnswer() async {
+        settings.checksForUpdates = true
+        await gitHub.set(nil)
+        let monitor = monitor()
+        #expect(monitor.status() == nil)
+        await monitor.check(now: start)
+        #expect(monitor.newVersion == nil)
+        #expect(monitor.status()?.title == "No answer from GitHub")
     }
 
     @Test func ignoresAnAnswerThatComesAfterItWasTurnedOff() async {

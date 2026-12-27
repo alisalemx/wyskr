@@ -46,17 +46,15 @@ public final class UpdateMonitor {
         return latest
     }
 
-    /// What Settings says under the switch.
-    public func text(now: Date = .now) -> String {
-        guard settings.checksForUpdates else { return Self.explanation }
-        if isChecking { return "Checking GitHub…" }
-        if hasFailed { return "Couldn’t get an answer from GitHub. Wyskr tries again in about an hour." }
-        // Settings says what's newer in a row of its own.
-        guard newVersion == nil, let current, let lastAnswer else { return Self.explanation }
-        return "You have the latest version, \(current). Checked \(GitStatus.age(of: lastAnswer, now: now, short: false) ?? "just now")."
+    /// What the check found, for Settings. Nothing while it's off.
+    public func status(now: Date = .now) -> (title: String, detail: String)? {
+        guard settings.checksForUpdates, let current else { return nil }
+        if isChecking { return ("Checking GitHub…", "You have \(current).") }
+        if let newVersion { return ("Wyskr \(newVersion) is out", "You have \(current).") }
+        if hasFailed { return ("No answer from GitHub", "Wyskr tries again in about an hour.") }
+        guard let lastAnswer else { return nil }
+        return ("You have the latest version", "\(current), checked \(GitStatus.age(of: lastAnswer, now: now, short: false) ?? "just now").")
     }
-
-    private static let explanation = "Asks GitHub about once a day. It doesn’t need an account, and never installs anything."
 
     /// Checks when it's due, until the task is cancelled. It looks at the clock often, because a Mac sleeps through a long wait.
     public func watch() async {
