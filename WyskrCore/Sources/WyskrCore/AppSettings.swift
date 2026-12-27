@@ -28,6 +28,7 @@ public final class AppSettings {
     static let placeKey = "place"
     static let groupingKey = "grouping"
     static let checksGitHubKey = "checksGitHub"
+    static let notifiesOfCrashesKey = "notifiesOfCrashes"
     static let checksForUpdatesKey = "checksForUpdates"
     static let panelShortcutKey = "panelShortcut"
 
@@ -43,6 +44,11 @@ public final class AppSettings {
     /// Whether Wyskr may go online to ask GitHub for new commits. Off until the person turns it on.
     public var checksGitHub: Bool {
         didSet { if checksGitHub != oldValue { defaults.set(checksGitHub, forKey: Self.checksGitHubKey) } }
+    }
+
+    /// Whether a notification says that a server crashed. On until the person turns it off, and macOS asks them first anyway.
+    public var notifiesOfCrashes: Bool {
+        didSet { if notifiesOfCrashes != oldValue { defaults.set(notifiesOfCrashes, forKey: Self.notifiesOfCrashesKey) } }
     }
 
     /// Whether Wyskr may go online to ask GitHub for its own latest version. Off until the person turns it on.
@@ -63,6 +69,7 @@ public final class AppSettings {
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
         grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
+        notifiesOfCrashes = defaults.object(forKey: Self.notifiesOfCrashesKey) as? Bool ?? true
         checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
         if let saved = defaults.array(forKey: Self.panelShortcutKey) as? [Int], saved.count == 2 {
             panelShortcut = PanelShortcut(key: saved[0], modifiers: .init(rawValue: saved[1]))

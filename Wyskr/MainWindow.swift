@@ -31,6 +31,7 @@ private struct ProjectSplit: View {
     @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
     @Environment(ServerMonitor.self) private var servers
+    @Environment(CrashAlerts.self) private var alerts
     @Environment(\.arrangement) private var arrangement
     @Environment(\.loadingPhase) private var phase
 
@@ -38,6 +39,8 @@ private struct ProjectSplit: View {
     @State private var search = ""
     /// Stays true, so a project added later doesn't hide the one that's open.
     @State private var hasSettled = false
+    /// The server from a notification that was clicked, while its project is open.
+    @State private var crashed: CrashAlerts.Clicked?
 
     var body: some View {
         NavigationSplitView {
@@ -53,7 +56,7 @@ private struct ProjectSplit: View {
             .toolbar { AddButton() }
         } detail: {
             if let project = open {
-                ProjectDetail(project: project).id(project.id)
+                ProjectDetail(project: project, crashed: crashed).id(project.id)
                     .toolbar {
                         if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
                     }
@@ -67,7 +70,17 @@ private struct ProjectSplit: View {
             // From here on it stays open, also when another project becomes the first in the list.
             if selection.isEmpty { selection.keep(open) }
         }
-        .onChange(of: open) { selection.opened(open) }
+        .onChange(of: open) {
+            selection.opened(open)
+            if open != crashed?.run.project { crashed = nil }
+        }
+        .onChange(of: alerts.clicked, initial: true) {
+            guard let clicked = alerts.takeClicked(), store.projects.contains(clicked.run.project) else { return }
+            // A search could hide it from the list.
+            search = ""
+            selection.keep(clicked.run.project)
+            crashed = clicked
+        }
     }
 
     /// Whether the first project in the list is known. A running one goes first, so opening one any earlier could swap it for another.
@@ -263,6 +276,8 @@ private struct ServerPlaceholder: View {
 
 struct ProjectDetail: View {
     let project: Project
+    /// The server to show the output of, after a click on a notification about it.
+    var crashed: CrashAlerts.Clicked?
 
     @Environment(GitMonitor.self) private var git
     @Environment(ServerMonitor.self) private var servers
@@ -284,6 +299,9 @@ struct ProjectDetail: View {
                 facts(items, shown: run).scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
                 if let run { output(run).frame(height: 220) }
             }
+        }
+        .onChange(of: crashed, initial: true) {
+            if let crashed, crashed.run.project == project { chosen = ServerItem.run(crashed.run).id }
         }
         .navigationTitle(project.name)
         .navigationSubtitle(project.displayPath)

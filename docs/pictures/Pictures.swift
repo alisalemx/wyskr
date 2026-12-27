@@ -25,6 +25,7 @@ struct Pictures {
         let git = GitMonitor(settings: settings)
         let servers = ServerMonitor(store: store)
         let runner = ServerRunner(monitor: servers, defaults: defaults)
+        let alerts = CrashAlerts(runner: runner, settings: settings, notifications: NoNotifications())
         await store.addParentFolder(projects)
         for project in store.projects where ["night-market", "pocket-synth", "tide-table"].contains(project.name) { store.setPinned(true, for: project) }
         await servers.look()
@@ -37,7 +38,7 @@ struct Pictures {
         func hidden(_ content: some View, _ size: NSSize, hasTitleBar: Bool = true) -> HiddenWindow {
             HiddenWindow(size: size, hasTitleBar: hasTitleBar, content: content
                 .environment(settings).environment(store).environment(git).environment(servers).environment(runner)
-                .environment(UpdateMonitor(settings: settings, defaults: defaults, version: "0.1.0")).environment(RightClickMenu())
+                .environment(alerts).environment(UpdateMonitor(settings: settings, defaults: defaults, version: "0.1.0")).environment(RightClickMenu())
                 .environment(ShortcutListener(settings: settings)))
         }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -55,6 +56,15 @@ struct Pictures {
         await runner.stopAll()
         UserDefaults.standard.removePersistentDomain(forName: suite)
     }
+}
+
+/// The pictures never show a notification or ask to.
+private struct NoNotifications: Notifications {
+    func ask() async {}
+    func areTurnedOff() async -> Bool { false }
+    func show(_ id: String, title: String, text: String) async {}
+    func remove(_ ids: [String]) {}
+    func onClick(_ action: @escaping @MainActor (String) -> Void) {}
 }
 
 /// A window that looks like the one in front, but is see-through and far off screen.

@@ -10,6 +10,7 @@ import Testing
 final class ScreenTests {
     private let folder = FileManager.default.temporaryDirectory.appending(path: "WyskrTests-\(UUID().uuidString)")
     private let model: AppModel
+    private let notifications = TestNotifications()
 
     init() async throws {
         for name in ["alpha", "beta", "gamma"] {
@@ -24,7 +25,7 @@ final class ScreenTests {
             }
         }
         // A full path keeps the settings file in the test's folder. A plain name would leave one behind in ~/Library/Preferences.
-        model = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".settings").path)))
+        model = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".settings").path)), notifications: notifications)
         await model.store.addParentFolder(folder)
     }
 
@@ -56,6 +57,55 @@ final class ScreenTests {
         try #require(await window.press("Remove folder"))
         try #require(await eventually { self.model.store.parentFolders.isEmpty && self.model.store.projects.isEmpty })
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "alpha").path))
+    }
+
+    @Test func aCrashNotifiesWithoutTheOutputAndGoesAwayWhenCleared() async throws {
+        let run = try await closedServer(in: try project("alpha"))
+        #expect(notifications.asked == 1)
+        try #require(await eventually { self.notifications.shown.count == 1 })
+        let shown = try #require(notifications.shown.first?.value)
+        #expect(shown == "Server crashed in alpha\nIt closed with error 3. Click to see its last output.")
+        model.runner.dismiss(run)
+        #expect(notifications.shown.isEmpty)
+
+        model.settings.notifiesOfCrashes = false
+        _ = try await closedServer(in: try project("beta"))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(notifications.shown.isEmpty && notifications.asked == 1)
+    }
+
+    @Test func clickingANotificationShowsThatServersOutput() async throws {
+        _ = try await closedServer(in: try project("beta"))
+        try #require(await eventually { self.notifications.shown.count == 1 })
+        let beta = try #require(notifications.shown.first?.key)
+        let window = HiddenWindow(model.window)
+        defer { window.close() }
+        // Another one that closed goes first in the list, and the window opens on it.
+        _ = try await closedServer(in: try project("alpha"))
+        try #require(await eventually { self.notifications.shown.count == 2 })
+        let alpha = try #require(notifications.shown.first { $0.key != beta }?.key)
+        notifications.click?(alpha)
+        try #require(await eventually { window.window.title == "alpha" && window.shows("made-up error") })
+        notifications.click?(beta)
+        try #require(await eventually { window.window.title == "beta" && window.shows("made-up error") })
+        #expect(model.crashAlerts.clicks == 2)
+        // One that isn't about a server anymore still opens the window, and changes nothing in it.
+        notifications.click?("old")
+        #expect(model.crashAlerts.clicks == 3 && model.crashAlerts.clicked == nil)
+    }
+
+    @Test func settingsSaysWhenNotificationsAreTurnedOff() async throws {
+        notifications.isTurnedOff = true
+        let window = HiddenWindow(model.settingsWindow, size: .init(width: 420, height: 600))
+        defer { window.close() }
+        try #require(await eventually { window.shows("Notifications for Wyskr are turned off") && window.shows("Open Notifications…") })
+        model.settings.notifiesOfCrashes = false
+        try #require(await eventually { !window.shows("Notifications for Wyskr are turned off") })
+        // Turning it on asks, and then it shows what the person answered.
+        notifications.isTurnedOff = false
+        model.settings.notifiesOfCrashes = true
+        try #require(await eventually { self.notifications.asked == 1 && !self.model.crashAlerts.areTurnedOff })
+        #expect(!window.shows("Notifications for Wyskr are turned off"))
     }
 
     @Test func everyQuestionOpens() async throws {
@@ -106,7 +156,7 @@ final class ScreenTests {
         defaults.set(true, forKey: AppSettings.checksForUpdatesKey)
         defaults.set("999.0.0", forKey: UpdateMonitor.latestKey)
         defaults.set(Date.now, forKey: UpdateMonitor.lastAnswerKey)
-        let updated = AppModel(defaults: defaults, version: "0.1.0")
+        let updated = AppModel(defaults: defaults, version: "0.1.0", notifications: notifications)
         await updated.store.addParentFolder(folder)
 
         let places: [(HiddenWindow, String)] = [
@@ -165,4 +215,19 @@ final class ScreenTests {
         try #require(await window.press("Remove shortcut"))
         try #require(await eventually { window.shows("Set shortcut…") && self.model.settings.panelShortcut == nil })
     }
+}
+
+/// Keeps the notifications instead of showing them.
+@MainActor
+private final class TestNotifications: Notifications {
+    var shown: [String: String] = [:]
+    var asked = 0
+    var isTurnedOff = false
+    var click: (@MainActor (String) -> Void)?
+
+    func ask() async { asked += 1 }
+    func areTurnedOff() async -> Bool { isTurnedOff }
+    func show(_ id: String, title: String, text: String) async { shown[id] = "\(title)\n\(text)" }
+    func remove(_ ids: [String]) { for id in ids { shown[id] = nil } }
+    func onClick(_ action: @escaping @MainActor (String) -> Void) { click = action }
 }

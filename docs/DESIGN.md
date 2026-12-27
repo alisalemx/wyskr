@@ -46,11 +46,16 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
   - Pinned projects have a heading of their own above "Not running", so they need no icon. Without any pins, there's no heading.
   - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, the panel's shortcut, how projects are grouped, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, the panel's shortcut, how projects are grouped, whether it notifies about crashes, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
   - **Check GitHub for new commits** and **Check for new versions of Wyskr** share a group, because they're the only settings that take Wyskr online. The line under the first says whose sign-in it uses. When the GitHub CLI is missing or signed out, that line says what to do.
+  - **Notify when a server crashes** starts on. When notifications for Wyskr are turned off on the Mac, a line under it says so, with a button that opens the right place in System Settings. (December 27, 2026)
+- **Crash notification:** "dev:api crashed in driftwood", then the error's number. (December 27, 2026)
+  - The crash comes before the project's name, because macOS cuts off a long title at the end. A start command that the person typed is only "Server".
+  - It makes no sound, because Wyskr is calm. It also shows while Wyskr is in front, because another project may be open.
+  - It goes away once the server starts again, its output is cleared, or Wyskr quits, because then there's nothing left to see.
 - **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings. (December 27, 2026)
   - In Settings, the line under the switch always says what the check does, and a row under it says what it found: a newer version, that this is the latest one and when it checked, or that GitHub didn't answer.
   - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.

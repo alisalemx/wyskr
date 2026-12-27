@@ -23,6 +23,7 @@ struct SettingsView: View {
             OpenAtLogin()
             Section { PanelShortcutSetting() }
             Section { GroupProjects() }
+            Section { NotifyOfCrashes() }
             Section {
                 CheckGitHub()
                 CheckForUpdates()
@@ -82,6 +83,34 @@ struct WatchedFolders: View {
                 Text("Watched folders")
                 Text("New Git projects in these show up by themselves.")
             }
+        }
+    }
+}
+
+/// The switch for the notification about a crashed server. macOS has the last word, so this says when it's turned off there.
+struct NotifyOfCrashes: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(CrashAlerts.self) private var alerts
+
+    var body: some View {
+        @Bindable var settings = settings
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle(isOn: $settings.notifiesOfCrashes) {
+                Text("Notify when a server crashes")
+                Text("Only covers servers that Wyskr started.")
+            }
+            if settings.notifiesOfCrashes, alerts.areTurnedOff {
+                SystemSettingsNote(text: "Notifications for Wyskr are turned off in System Settings.", button: "Open Notifications…") {
+                    alerts.openSystemSettings()
+                }
+            }
+        }
+        .task { await alerts.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await alerts.refresh() }
+        }
+        .onChange(of: settings.notifiesOfCrashes) {
+            if settings.notifiesOfCrashes { Task { await alerts.ask() } }
         }
     }
 }
@@ -185,12 +214,25 @@ struct LoginItemsNote: View {
     let isTurnedOff: Bool
 
     var body: some View {
+        SystemSettingsNote(
+            text: isTurnedOff ? "Opening at login is turned off in System Settings." : "Opening at login didn’t change. Change it in System Settings.",
+            button: "Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+    }
+}
+
+/// Says that macOS decides about the switch above it, with a button to the place where that can change.
+private struct SystemSettingsNote: View {
+    let text: String
+    let button: String
+    let open: () -> Void
+
+    var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(isTurnedOff ? "Opening at login is turned off in System Settings." : "Opening at login didn’t change. Change it in System Settings.")
+            Text(text)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
-            Button("Open Login Items…") { SMAppService.openSystemSettingsLoginItems() }
+            Button(button, action: open)
         }
     }
 }
