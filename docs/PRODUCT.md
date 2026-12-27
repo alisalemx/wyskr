@@ -60,7 +60,7 @@ The first version is a public release, downloaded from outside the Mac App Store
 - Selecting several projects in the window, to pin, unpin, or remove them or stop their servers together (December 26, 2026)
   - Before stopping several servers, it shows the program and folder of each one it didn't start, in one question. When Wyskr started them all, it doesn't ask, the same as for one.
   - It can't start several at once, because each one may need its command approved first.
-- A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
+- A choice of how projects are grouped, by what's running, by Git status, or by watched folder, for the panel and the window together (December 27, 2026)
 - A choice of browser for servers' addresses, for the whole app (December 27, 2026)
   - It starts on the Mac's default browser, and follows it when that changes.
   - When the chosen browser is no longer on the Mac, addresses open in the default one. The choice stays, so it works again once the browser is back.

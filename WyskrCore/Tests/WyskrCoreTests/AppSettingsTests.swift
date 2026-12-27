@@ -52,6 +52,8 @@ final class AppSettingsTests {
         #expect(settings.grouping == .activity)
         settings.grouping = .gitStatus
         #expect(AppSettings(defaults: defaults).grouping == .gitStatus)
+        settings.grouping = .folder
+        #expect(AppSettings(defaults: defaults).grouping == .folder)
     }
 
     @Test func opensAddressesInTheDefaultBrowserUntilSomeonePicksAnother() {

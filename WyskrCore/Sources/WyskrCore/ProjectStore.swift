@@ -90,6 +90,19 @@ public final class ProjectStore {
         return parentFolders.contains(parent) ? parent : nil
     }
 
+    /// The folder's name, or its path when another watched folder has the same name.
+    public func title(of parent: ParentFolder) -> String {
+        let isShared = parentFolders.contains { $0 != parent && $0.name.caseInsensitiveCompare(parent.name) == .orderedSame }
+        return isShared ? parent.displayPath : parent.name
+    }
+
+    /// The watched folders in the order of their headings, by what each one says.
+    var parentFoldersByTitle: [ParentFolder] {
+        parentFolders.map { (folder: $0, title: title(of: $0)) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            .map(\.folder)
+    }
+
     private static func parent(of project: Project) -> ParentFolder {
         ParentFolder(path: (project.path as NSString).deletingLastPathComponent)
     }

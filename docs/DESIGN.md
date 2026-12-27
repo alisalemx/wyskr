@@ -14,15 +14,20 @@ The system typeface and Apple's text styles.
 
 ## Layout and components
 
-Both group projects the same way, which Settings offers two choices for. By **What's running**, the default, the order is **Closed by itself**, because that needs attention first, then **Running**, then **Pinned**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place, except the ones that fold into **Start…**.
+Both group projects the same way, which Settings offers three choices for. By **What's running**, the default, the order is **Closed by itself**, because that needs attention first, then **Running**, then **Pinned**, then **Not running**. Starting a server moves its project up to Running, and inside a project every server keeps its place, except the ones that fold into **Start…**.
 
 - **Grouping by Git status:** the headings are **Closed by itself**, **Pinned**, **Uncommitted changes**, **Commits to push or pull**, **No remote branch**, **Can't tell if synced**, **Synced**, and **Not a Git project**, without the ones that have no projects. What there is to do comes first. (December 26, 2026)
   - A project's first sync mark decides its heading, so one with changes and commits to push is under Uncommitted changes.
-  - A closed server still goes to the top, because it needs attention first, and pinned projects are next, because a pin means "near the top" in either grouping.
+  - A closed server still goes to the top, because it needs attention first, and pinned projects are next, because a pin means "near the top" in every grouping.
   - Running projects come first under their heading. In the panel they show their servers as always, and in the window's list they say "Running" beside the name, with a dot in the accent colour, because no heading says it there. When one of a project's servers closed, "Closed" takes that place.
   - In the panel, the headings with nothing to do fold away like "Not running", and Wyskr remembers each one. A project that's running stays when its heading folds, so its servers can still be stopped, and the heading says how many are hidden.
   - Projects keep their places while the pointer is over the list, and only their marks and words change, because a GitHub check or a saved file could otherwise move a row away from a click. They move when the pointer leaves. Pinning is the exception, because the person asked for that move.
   - Everything waits under one heading until every project was read once, so projects don't move from heading to heading while Wyskr loads.
+- **Grouping by folder:** a heading for each watched folder with projects in it, in alphabetical order, then **Not in a watched folder** for the ones that were added by themselves. **Closed by itself** and **Pinned** stay above them, for the same reasons as by Git status. (December 27, 2026)
+  - The heading is the folder's name, because a whole path rarely fits. When two watched folders share a name, both show their path instead. The tooltip always has the path.
+  - Running projects come first in their folder and say "Running" in the window's list, and projects keep their places while the pointer is over the list, like by Git status.
+  - In the panel every folder folds away, open or closed as it was left, because someone may only care about one of them for now. A project that's running stays in sight. The heading of a folded one says how many are hidden and how many of those aren't synced, like "2 hidden · 1 not synced".
+  - In the panel no line divides the projects inside a folder, because it would look like the start of another one.
 - **Menu bar panel:** for a quick look and for starting or stopping a server. It follows the Mac's own Wi-Fi menu: the system's material behind it, a bold title row, grey section headings, dividers between sections, round icons, and plain menu items at the end.
   - A project that's closed or running shows its Git status and every server it has. The others take one row each, and one with several servers opens to show them.
   - "Not running" folds away and the pinned projects stay, like "Other Networks", and Wyskr remembers it.

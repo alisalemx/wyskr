@@ -60,6 +60,7 @@ private extension ProjectGrouping {
         switch self {
         case .activity: "What’s running"
         case .gitStatus: "Git status"
+        case .folder: "Folder"
         }
     }
 }

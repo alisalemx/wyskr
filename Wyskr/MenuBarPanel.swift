@@ -114,7 +114,7 @@ private struct PanelHeading: View {
     }
 }
 
-/// A heading with its projects. A group with nothing to do folds away, except for its projects with something running.
+/// A heading with its projects. A group with nothing to do folds away, and so does a folder, except for its projects with something running.
 private struct PanelGroup: View {
     let kind: ProjectGroup
     let projects: [Project]
@@ -139,14 +139,15 @@ private struct PanelGroup: View {
                 // A project with its servers has room of its own above it.
                 .padding(.bottom, shown.first.map(isActive) ?? false ? 0 : 8)
         } else {
-            foldingHeading(hidden: projects.count - shown.count)
+            foldingHeading(hidden: isOpen ? [] : projects.filter { !isActive($0) })
                 .padding(.bottom, shown.first.map(isActive) ?? false ? -8 : 0)
         }
         ForEach(Array(zip(shown, [nil] + shown)), id: \.0.id) { project, previous in
             if let previous, isActive(project) || isActive(previous) {
                 // Only a project with its servers has room of its own on the side of the line.
                 if !isActive(previous) { Color.clear.frame(height: 6) }
-                PanelDivider()
+                // Inside a folder, a line would look like the start of another one.
+                if !kind.isFolder { PanelDivider() }
                 if !isActive(project) { Color.clear.frame(height: 6) }
             }
             if isActive(project) { ActiveProject(project: project) } else { IdleProject(project: project) }
@@ -154,17 +155,20 @@ private struct PanelGroup: View {
         if let last = shown.last, !isActive(last) { Color.clear.frame(height: 6) }
     }
 
-    private func foldingHeading(hidden: Int) -> some View {
+    private func foldingHeading(hidden: [Project]) -> some View {
         Button { isOpen.toggle() } label: {
             HStack {
                 PanelHeading(kind: kind, projects: projects)
                 Spacer()
                 if !isOpen {
-                    if kind == .idle {
-                        NotSyncedCount(projects: projects)
-                    } else if hidden > 0 {
-                        Text("\(hidden) hidden").font(.subheadline).foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        if kind != .idle, !hidden.isEmpty {
+                            Text("\(hidden.count) hidden").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        // The other headings already say it.
+                        if kind == .idle || kind.isFolder { NotSyncedCount(projects: hidden, isAfterText: kind.isFolder) }
                     }
+                    .fixedSize()
                 }
                 Image(systemName: "chevron.right")
                     .fontWeight(.semibold)
@@ -180,14 +184,25 @@ private struct PanelGroup: View {
 }
 
 private extension ProjectGroup {
-    /// Where Wyskr remembers whether the group is open. Only the groups with nothing to do fold away.
+    /// Where Wyskr remembers whether the group is open. Only the groups with nothing to do and the folders fold away.
     var openKey: String? {
         switch self {
         case .idle: "showsIdleProjects"
         case .unsure: "showsUnsureProjects"
         case .synced: "showsSyncedProjects"
         case .notGit: "showsOtherProjects"
+        // Without a path's dots, because macOS reads a dot in a key as a step to another value and never says that it changed.
+        case .folder(let folder): "showsFolder " + (folder.path.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? folder.path)
+        case .unwatched: "showsUnwatchedProjects"
         default: nil
+        }
+    }
+
+    /// Whether it's one of the headings by folder.
+    var isFolder: Bool {
+        switch self {
+        case .folder, .unwatched: true
+        default: false
         }
     }
 }
@@ -352,12 +367,15 @@ private extension LayoutSubview {
 /// How many projects need attention, for a heading that's folded away.
 private struct NotSyncedCount: View {
     let projects: [Project]
+    /// Puts a dot before it, like between the parts of a status.
+    let isAfterText: Bool
 
     @Environment(GitMonitor.self) private var git
 
     var body: some View {
         let count = projects.count { git.state(of: $0)?.marks().contains(where: \.needsAttention) ?? false }
         if count > 0 {
+            if isAfterText { Text("·").font(.subheadline).foregroundStyle(.secondary) }
             Text("\(count) not synced").font(.subheadline)
         }
     }

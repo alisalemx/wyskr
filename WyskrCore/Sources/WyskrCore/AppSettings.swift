@@ -18,7 +18,7 @@ public enum AppPlace: String, CaseIterable, Sendable {
 
 /// What the headings in the list of projects are about.
 public enum ProjectGrouping: String, CaseIterable, Sendable {
-    case activity, gitStatus
+    case activity, gitStatus, folder
 }
 
 /// A web browser, by its bundle ID, because its name and place can change.

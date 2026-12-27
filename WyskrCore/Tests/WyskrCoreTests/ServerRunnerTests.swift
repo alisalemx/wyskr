@@ -291,6 +291,50 @@ final class ServerRunnerTests {
         #expect(early.groups(of: store.projects).map(\.kind) == [.reading])
     }
 
+    @Test func groupsByWatchedFolder() async throws {
+        try write(["dev": Self.listen(), "dev:bad": "exit 3"])
+        // Two have the same name apart from a capital letter, and one is inside another.
+        for path in ["a/work/zeta/.git", "a/work/eta/.git", "b/Work/theta/.git", "a/work/clients/iota/.git"] {
+            try FileManager.default.createDirectory(at: root.appending(path: path), withIntermediateDirectories: true)
+        }
+        func folder(_ path: String) throws -> ParentFolder {
+            try #require(store.parentFolders.first { $0.path.hasSuffix(path) })
+        }
+        for path in ["a/work", "b/Work", "a/work/clients"] { await store.addParentFolder(root.appending(path: path)) }
+        // Added by itself too, but its folder is what counts.
+        store.add([root.appending(path: "a/work/eta")])
+        await monitor.look()
+        let clients = try folder("/clients"), first = try folder("a/work"), second = try folder("b/Work")
+        func names() -> [[String]] { groups(by: .folder).map { $0.projects.map(\.name) } }
+
+        #expect(groups(by: .folder).map(\.kind) == [.folder(first), .folder(second), .folder(clients), .unwatched])
+        #expect(names() == [["eta", "zeta"], ["theta"], ["iota"], [project.name]])
+        #expect(store.title(of: clients) == "clients")
+        #expect(store.title(of: first) == first.displayPath && store.title(of: second) == second.displayPath)
+
+        store.setPinned(true, for: store.projects.first { $0.name == "iota" }!)
+        let failed = try startApproved("dev:bad")
+        try await waitUntil { failed.hasEnded && self.runner.group(of: self.project) == .closed }
+        #expect(groups(by: .folder).map(\.kind) == [.closed, .pinned, .folder(first), .folder(second)])
+
+        await store.removeParentFolder(second)
+        #expect(store.title(of: first) == "work")
+        await store.removeParentFolder(first)
+        #expect(groups(by: .folder).map(\.kind) == [.closed, .pinned, .unwatched])
+        #expect(names().last == ["eta"])
+    }
+
+    @Test func runningProjectsComeFirstInTheirFolder() async throws {
+        try write(["dev": Self.listen()])
+        let alpha = root.appending(path: "alpha", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: alpha, withIntermediateDirectories: true)
+        store.add([alpha])
+        await monitor.look()
+        #expect(groups(by: .folder).map { $0.projects.map(\.name) } == [["alpha", project.name]])
+        _ = try startApproved()
+        #expect(groups(by: .folder).map { $0.projects.map(\.name) } == [[project.name, "alpha"]])
+    }
+
     @Test func showsAProjectsOnlyServerOnceWhenItRunsOutside() async throws {
         try write(["dev": Self.listen()])
         _ = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
