@@ -29,6 +29,7 @@ public final class AppSettings {
     static let groupingKey = "grouping"
     static let checksGitHubKey = "checksGitHub"
     static let notifiesOfCrashesKey = "notifiesOfCrashes"
+    static let checksForUpdatesKey = "checksForUpdates"
 
     public var place: AppPlace {
         didSet { if place != oldValue { defaults.set(place.rawValue, forKey: Self.placeKey) } }
@@ -49,6 +50,11 @@ public final class AppSettings {
         didSet { if notifiesOfCrashes != oldValue { defaults.set(notifiesOfCrashes, forKey: Self.notifiesOfCrashesKey) } }
     }
 
+    /// Whether Wyskr may go online to ask GitHub for its own latest version. Off until the person turns it on.
+    public var checksForUpdates: Bool {
+        didSet { if checksForUpdates != oldValue { defaults.set(checksForUpdates, forKey: Self.checksForUpdatesKey) } }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -57,5 +63,6 @@ public final class AppSettings {
         grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
         notifiesOfCrashes = defaults.object(forKey: Self.notifiesOfCrashesKey) as? Bool ?? true
+        checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
     }
 }

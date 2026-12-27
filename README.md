@@ -23,7 +23,7 @@ You need macOS 26 or later, on a Mac with Apple silicon or Intel. What changed i
 
 Only do this with a copy from this page. If you'd rather not, you can [build Wyskr yourself](#build-it) from the same code.
 
-To update, quit Wyskr, which stops the servers it started, and replace it with the new version. macOS will probably ask you to allow the new version, and its access to your folders, again. Wyskr doesn't look for updates, so to hear about them, choose **Watch**, then **Custom**, then **Releases** at the top of this page.
+To update, quit Wyskr, which stops the servers it started, and replace it with the new version. macOS will probably ask you to allow the new version, and its access to your folders, again. To hear about new versions, choose **Watch**, then **Custom**, then **Releases** at the top of this page. Versions after 0.1.0 can also check for you, once you turn on **Check for new versions of Wyskr** in Settings.
 
 ### What it asks for
 
@@ -55,7 +55,7 @@ A server you started outside Wyskr, like from a terminal or an editor, shows up 
 
 Wyskr only reads Git. It has no commit, pull, or push buttons, and it never fetches, so what it says about your remote is as old as your last fetch. It shows when that was, or says that Git has no record of it.
 
-It also stays offline unless you turn on **Check GitHub for new commits** in Settings. That uses your sign-in from the [GitHub CLI](https://cli.github.com) and tells you when a branch has commits you haven't fetched.
+It also stays offline unless you turn on one of two checks in Settings. **Check for new versions of Wyskr** asks GitHub about once a day and links to a newer version when there is one. It doesn't need an account, and it never installs anything. **Check GitHub for new commits** uses your sign-in from the [GitHub CLI](https://cli.github.com) and tells you when a branch has commits you haven't fetched.
 
 ## Build it
 

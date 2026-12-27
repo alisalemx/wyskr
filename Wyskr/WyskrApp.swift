@@ -27,7 +27,10 @@ struct WyskrApp: App {
             NSApp.activate()
         }
         .commands {
-            CommandGroup(replacing: .appInfo) { AboutButton() }
+            CommandGroup(replacing: .appInfo) {
+                AboutButton()
+                UpdateButton().reads(model)
+            }
         }
 
         // It opens only when asked, and isn't listed in the Window menu.
@@ -62,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening at login is quiet. The window stays closed until the person asks for it.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let updates = model?.updates { Task { await updates.watch() } }
         let event = NSAppleEventManager.shared().currentAppleEvent
         guard event?.eventID == kAEOpenApplication,
               event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem else { return }

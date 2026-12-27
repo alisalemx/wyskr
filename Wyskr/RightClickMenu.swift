@@ -18,7 +18,7 @@ final class RightClickMenu {
     @ObservationIgnored private var closed = Date.distantPast
 
     /// Called each time the icon is added to the menu bar.
-    func start(items: AppItems) {
+    func start(items: some View) {
         menu = NSHostingMenu(rootView: items)
         // Once SwiftUI has finished adding the icon.
         DispatchQueue.main.async { self.addGate() }
@@ -119,6 +119,8 @@ struct AppItems: View {
     var closePanel: DismissAction?
 
     var body: some View {
+        // Teal, because it opens a page like the other links. A real menu leaves the colour out.
+        UpdateButton(closePanel: closePanel).foregroundStyle(Color(.linkTeal))
         Button("Open Wyskr") {
             closePanel?()
             openWindow(id: WyskrApp.windowID)
