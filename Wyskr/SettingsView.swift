@@ -22,7 +22,10 @@ struct SettingsView: View {
             .pickerStyle(.radioGroup)
             OpenAtLogin()
             Section { PanelShortcutSetting() }
-            Section { GroupProjects() }
+            Section {
+                GroupProjects()
+                AddressBrowser()
+            }
             Section { NotifyOfCrashes() }
             Section {
                 CheckGitHub()
@@ -37,7 +40,7 @@ struct SettingsView: View {
     }
 
     /// Scrolls when there are many folders, so the window never gets taller than the screen.
-    private var isLong: Bool { store.parentFolders.count > 6 }
+    private var isLong: Bool { store.parentFolders.count > 3 }
 }
 
 /// How the panel and the window group the projects.

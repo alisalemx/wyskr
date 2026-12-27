@@ -49,7 +49,7 @@ If one of those servers crashes, you get a notification, and clicking it shows t
 
 To open the menu bar panel from any app, set a **Panel shortcut** in Settings.
 
-A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
+A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm. Addresses open in your default browser, or in another one you pick in Settings.
 
 <img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. Two pinned projects are under them, then the others, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">
 
