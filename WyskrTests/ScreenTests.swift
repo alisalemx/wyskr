@@ -190,6 +190,25 @@ final class ScreenTests {
         (places.map(\.0) + [icon]).forEach { $0.close() }
     }
 
+    @Test func theWindowAlwaysHasTheGearButton() async throws {
+        let gear = ["About Wyskr", "Check for updates…", "Settings…", "Quit"]
+        let empty = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".empty-settings").path)), notifications: notifications)
+        for (model, name) in [(model, "with projects"), (empty, "without projects")] {
+            let window = HiddenWindow(model.window)
+            for place in AppPlace.allCases {
+                model.settings.place = place
+                #expect(await eventually { window.toolbarMenus["Wyskr"] == gear }, "\(place), \(name): \(window.toolbarMenus)")
+            }
+            window.close()
+        }
+
+        // It keeps waiting to hear about the projects' servers, because this only looks for those of a list without any.
+        let loading = HiddenWindow(MainWindow().environment(ServerMonitor(store: empty.store)).reads(model))
+        #expect(await eventually { loading.toolbarMenus["Wyskr"] == gear }, "while projects load")
+        #expect(!loading.shows("Uncommitted"), "a project opened, so nothing was loading")
+        loading.close()
+    }
+
     @Test func aCheckSaysWhatItFound() throws {
         let current = AppVersion("0.1.0"), newer = try #require(AppVersion("0.2.0"))
         func says(_ answer: UpdateAnswer) -> [String] {
