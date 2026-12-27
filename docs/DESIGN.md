@@ -29,6 +29,7 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
+- **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the panel's last three items, **Open Wyskr**, **Settings…**, and **Quit**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Several projects selected:** the window's list takes Command, Shift, the arrow keys, and Command-A the way Finder does, and the menu bar panel stays a quick look with no selection. (December 26, 2026)
   - The right side keeps showing the project that was open. When that one leaves the selection, it shows the first selected one in the list, and stays on it.
