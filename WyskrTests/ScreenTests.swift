@@ -190,6 +190,22 @@ final class ScreenTests {
         (places.map(\.0) + [icon]).forEach { $0.close() }
     }
 
+    @Test func theWindowAlwaysHasTheGearButton() async throws {
+        let gear = ["About Wyskr", "Settings…", "Quit"]
+        let empty = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".empty-settings").path)), notifications: notifications)
+        for (model, name) in [(model, "with projects"), (empty, "without projects")] {
+            let window = HiddenWindow(model.window)
+            // Nothing has loaded yet, because that only starts once the test waits.
+            window.window.layoutIfNeeded()
+            #expect(window.toolbarMenus["Wyskr"] == gear, "loading, \(name): \(window.toolbarMenus)")
+            for place in AppPlace.allCases {
+                model.settings.place = place
+                #expect(await eventually { window.toolbarMenus["Wyskr"] == gear }, "\(place), \(name): \(window.toolbarMenus)")
+            }
+            window.close()
+        }
+    }
+
     @Test func addressesOpenInThePickedBrowser() async throws {
         let alpha = try project("alpha")
         let chosen = Browser(id: "com.example.chosen", name: "Chosen"), standard = Browser(id: "com.example.default", name: "Standard")

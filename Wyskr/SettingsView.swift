@@ -240,7 +240,7 @@ private struct SystemSettingsNote: View {
     }
 }
 
-/// About, Settings, and Quit for the window when Wyskr isn't in the Dock, because it has no menus in the menu bar then.
+/// About, Settings, and Quit, always in the window. Without the Dock icon, Wyskr has no menu of its own to find them in.
 struct AppMenu: View {
     @Environment(\.openSettings) private var openSettings
 

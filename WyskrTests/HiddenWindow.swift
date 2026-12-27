@@ -19,7 +19,9 @@ final class HiddenWindow {
         // SwiftUI only describes its views when something like VoiceOver asks.
         app.perform(Selector(("accessibilitySetValue:forAttribute:")), with: true, with: "AXEnhancedUserInterface")
         window = SeeThroughWindow(contentRect: .init(origin: .zero, size: size), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-        window.contentViewController = NSHostingController(rootView: content)
+        let host = NSHostingController(rootView: content)
+        host.sceneBridgingOptions = .toolbars
+        window.contentViewController = host
         window.setContentSize(size)
         window.isReleasedWhenClosed = false
         window.alphaValue = 0
@@ -53,6 +55,17 @@ final class HiddenWindow {
     var texts: [String] { elements.map(Self.text) }
 
     func shows(_ text: String) -> Bool { texts.contains { $0.contains(text) } }
+
+    /// The items in each of the toolbar's menus, by the menu's name.
+    var toolbarMenus: [String: [String]] {
+        let menus = (window.toolbar?.items ?? []).compactMap(\.menuFormRepresentation).compactMap { item in
+            item.submenu.map { menu in
+                menu.update()
+                return (item.title, menu.items.map(\.title))
+            }
+        }
+        return Dictionary(menus) { first, _ in first }
+    }
 
     /// Presses the button, or the link, once it's there. False when it never comes.
     func press(_ label: String, role: NSAccessibility.Role = .button) async -> Bool {
