@@ -195,15 +195,18 @@ final class ScreenTests {
         let empty = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".empty-settings").path)), notifications: notifications)
         for (model, name) in [(model, "with projects"), (empty, "without projects")] {
             let window = HiddenWindow(model.window)
-            // Nothing has loaded yet, because that only starts once the test waits.
-            window.window.layoutIfNeeded()
-            #expect(window.toolbarMenus["Wyskr"] == gear, "loading, \(name): \(window.toolbarMenus)")
             for place in AppPlace.allCases {
                 model.settings.place = place
                 #expect(await eventually { window.toolbarMenus["Wyskr"] == gear }, "\(place), \(name): \(window.toolbarMenus)")
             }
             window.close()
         }
+
+        // It keeps waiting to hear about the projects' servers, because this only looks for those of a list without any.
+        let loading = HiddenWindow(MainWindow().environment(ServerMonitor(store: empty.store)).reads(model))
+        #expect(await eventually { loading.toolbarMenus["Wyskr"] == gear }, "while projects load")
+        #expect(!loading.shows("Uncommitted"), "a project opened, so nothing was loading")
+        loading.close()
     }
 
     @Test func addressesOpenInThePickedBrowser() async throws {
