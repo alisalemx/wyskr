@@ -199,9 +199,12 @@ struct RunningLabel: View {
     }
 }
 
-/// The servers' addresses, each a link that opens in the browser.
+/// The servers' addresses, each a link that opens in the browser picked in Settings.
 private struct ServerAddresses: View {
     let servers: [DevServer]
+
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.browsers) private var browsers
 
     var body: some View {
         VStack(alignment: .trailing) {
@@ -216,6 +219,11 @@ private struct ServerAddresses: View {
                 }
             }
         }
+        // Only for these. Other links, like the one to a new version, open in the default browser.
+        .environment(\.openURL, OpenURLAction { address in
+            browsers.open(address, choice: settings.browser)
+            return .handled
+        })
         .monospacedDigit()
         .lineLimit(1)
     }

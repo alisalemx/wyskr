@@ -59,6 +59,11 @@ The first version is a public release, downloaded from outside the Mac App Store
   - Before stopping several servers, it shows the program and folder of each one it didn't start, in one question. When Wyskr started them all, it doesn't ask, the same as for one.
   - It can't start several at once, because each one may need its command approved first.
 - A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
+- A choice of browser for servers' addresses, for the whole app (December 27, 2026)
+  - It starts on the Mac's default browser, and follows it when that changes.
+  - When the chosen browser is no longer on the Mac, addresses open in the default one. The choice stays, so it works again once the browser is back.
+  - It lists the browsers macOS knows about, except those in hidden folders and caches, which are there for automated tests.
+  - Other links, like the one to a new version, always open in the default browser.
 - A menu bar panel and a full window
 - A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
 - A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
