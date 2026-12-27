@@ -3,7 +3,6 @@ import WyskrCore
 
 /// The window: every project on the left, and everything about one of them on the right.
 struct MainWindow: View {
-    @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
 
     var body: some View {
@@ -15,7 +14,7 @@ struct MainWindow: View {
                     .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                     .toolbar {
                         AddButton()
-                        if !settings.place.isInDock { AppMenu() }
+                        AppMenu()
                     }
             } else {
                 ProjectSplit()
@@ -28,7 +27,6 @@ struct MainWindow: View {
 }
 
 private struct ProjectSplit: View {
-    @Environment(AppSettings.self) private var settings
     @Environment(ProjectStore.self) private var store
     @Environment(ServerMonitor.self) private var servers
     @Environment(CrashAlerts.self) private var alerts
@@ -55,14 +53,14 @@ private struct ProjectSplit: View {
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
             .toolbar { AddButton() }
         } detail: {
-            if let project = open {
-                ProjectDetail(project: project, crashed: crashed).id(project.id)
-                    .toolbar {
-                        if !settings.place.isInDock { ToolbarItem(placement: .primaryAction) { AppMenu() } }
-                    }
-            } else {
-                DetailPlaceholder()
+            Group {
+                if let project = open {
+                    ProjectDetail(project: project, crashed: crashed).id(project.id)
+                } else {
+                    DetailPlaceholder()
+                }
             }
+            .toolbar { ToolbarItem(placement: .primaryAction) { AppMenu() } }
         }
         .onChange(of: isSettled, initial: true) {
             guard isSettled else { return }
