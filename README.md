@@ -47,6 +47,8 @@ The servers come from each project's `package.json`. Wyskr lists every script na
 
 If one of those servers crashes, you get a notification, and clicking it shows the server's last output. You can turn that off in Settings.
 
+To open the menu bar panel from any app, set a **Panel shortcut** in Settings.
+
 A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
 
 <img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. Two pinned projects are under them, then the others, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">

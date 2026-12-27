@@ -30,6 +30,11 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
 - **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the items at the end of the panel, **Open Wyskr**, **Settings…**, and **Quit**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
+- **Panel shortcut:** keys that open the panel from any app and close it again. There are none until someone sets them in Settings, because any choice could clash with another app's. (December 27, 2026)
+  - Settings shows the keys on a button that changes them, with a small **×** beside it that removes them. While it waits for new keys, it says "Press keys…" in an accent outline, like a field that's ready for typing, and Escape or **Cancel** keeps the old ones.
+  - It takes two of ⌃, ⌥, and ⌘ with another key, or a function key. With only one of them, it would take keys like ⌘C or ⌃C away from every other app.
+  - The line under it says why some keys were turned down, like "macOS already uses ⌃⌘Q", and it's darker then, so nobody misses it.
+  - It's off when Wyskr is only in the Dock, because there's no panel then, and the keys stay saved.
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Several projects selected:** the window's list takes Command, Shift, the arrow keys, and Command-A the way Finder does, and the menu bar panel stays a quick look with no selection. (December 26, 2026)
   - The right side keeps showing the project that was open. When that one leaves the selection, it shows the first selected one in the list, and stays on it.
@@ -41,7 +46,7 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
   - Pinned projects have a heading of their own above "Not running", so they need no icon. Without any pins, there's no heading.
   - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, how projects are grouped, whether it notifies about crashes, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, the panel's shortcut, how projects are grouped, whether it notifies about crashes, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.

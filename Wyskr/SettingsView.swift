@@ -21,6 +21,7 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             OpenAtLogin()
+            Section { PanelShortcutSetting() }
             Section { GroupProjects() }
             Section { NotifyOfCrashes() }
             Section {
