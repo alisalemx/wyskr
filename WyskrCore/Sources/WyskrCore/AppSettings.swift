@@ -21,12 +21,24 @@ public enum ProjectGrouping: String, CaseIterable, Sendable {
     case activity, gitStatus
 }
 
+/// A web browser, by its bundle ID, because its name and place can change.
+public struct Browser: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// What the person picked in Settings.
 @MainActor
 @Observable
 public final class AppSettings {
     static let placeKey = "place"
     static let groupingKey = "grouping"
+    static let browserKey = "browser"
     static let checksGitHubKey = "checksGitHub"
     static let checksForUpdatesKey = "checksForUpdates"
 
@@ -37,6 +49,12 @@ public final class AppSettings {
     /// How the panel and the window group the projects.
     public var grouping: ProjectGrouping {
         didSet { if grouping != oldValue { defaults.set(grouping.rawValue, forKey: Self.groupingKey) } }
+    }
+
+    /// The browser that servers' addresses open in, or nil for the Mac's default one, whichever that is at the time. The
+    /// name is saved too, so Settings can still say it after the browser is gone.
+    public var browser: Browser? {
+        didSet { if browser != oldValue { defaults.set(browser.map { ["id": $0.id, "name": $0.name] }, forKey: Self.browserKey) } }
     }
 
     /// Whether Wyskr may go online to ask GitHub for new commits. Off until the person turns it on.
@@ -55,6 +73,9 @@ public final class AppSettings {
         self.defaults = defaults
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
         grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
+        if let saved = defaults.dictionary(forKey: Self.browserKey) as? [String: String], let id = saved["id"], let name = saved["name"] {
+            browser = Browser(id: id, name: name)
+        }
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
         checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
     }

@@ -21,7 +21,10 @@ struct SettingsView: View {
             }
             .pickerStyle(.radioGroup)
             OpenAtLogin()
-            Section { GroupProjects() }
+            Section {
+                GroupProjects()
+                AddressBrowser()
+            }
             Section {
                 CheckGitHub()
                 CheckForUpdates()
