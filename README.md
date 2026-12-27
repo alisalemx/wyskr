@@ -44,6 +44,8 @@ Drop a project, or a folder that holds several, on the window or the Dock icon, 
 
 The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. Quitting Wyskr stops the servers it started.
 
+To open the menu bar panel from any app, set a **Panel shortcut** in Settings.
+
 A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
 
 <img src="docs/pictures/panel-dark.png" width="424" alt="The Wyskr menu bar panel. The projects with running servers are at the top, with a stop button and an address for each server. Two pinned projects are under them, then the others, most with a start button. Every project shows its branch and what there is to commit, push, or pull.">

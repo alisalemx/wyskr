@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 import Testing
 @testable import WyskrCore
@@ -136,5 +137,32 @@ final class ScreenTests {
         #expect(!RightClickMenu.isForMenu(buttons: 1, keys: []))
         #expect(!RightClickMenu.isForMenu(buttons: 1, keys: .command))
         #expect(!RightClickMenu.isForMenu(buttons: 0, keys: [.control, .option]), "VoiceOver's press opens the panel")
+    }
+
+    @Test func settingsRecordsThePanelShortcut() async throws {
+        let window = HiddenWindow(model.settingsWindow, size: .init(width: 420, height: 600))
+        defer { window.close() }
+        func press(_ key: Int, _ modifiers: NSEvent.ModifierFlags) throws {
+            NSApp.sendEvent(try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: window.window.windowNumber,
+                                                          context: nil, characters: "w", charactersIgnoringModifiers: "w", isARepeat: false, keyCode: UInt16(key))))
+        }
+        try #require(await window.press("Set shortcut…"))
+        try #require(await eventually { window.shows("Press keys…") })
+        try press(kVK_ANSI_W, .command)
+        try #require(await eventually { window.shows("⌘W needs two of") })
+        try press(kVK_ANSI_Q, [.command, .control])
+        try #require(await eventually { window.shows("macOS already uses ⌃⌘Q") })
+        #expect(model.settings.panelShortcut == nil)
+        try press(kVK_F20, [.command, .control, .option, .shift])
+        try #require(await eventually { window.shows("Control-Option-Shift-Command-F20") })
+        #expect(model.settings.panelShortcut == PanelShortcut(key: kVK_F20, modifiers: [.command, .control, .option, .shift]))
+
+        try #require(await window.press("Change shortcut, Control-Option-Shift-Command-F20"))
+        try #require(await eventually { window.shows("Press keys…") })
+        try press(kVK_Escape, [])
+        try #require(await eventually { !window.shows("Press keys…") })
+        #expect(model.settings.panelShortcut != nil, "Escape keeps the shortcut that was there")
+        try #require(await window.press("Remove shortcut"))
+        try #require(await eventually { window.shows("Set shortcut…") && self.model.settings.panelShortcut == nil })
     }
 }

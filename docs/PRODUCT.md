@@ -57,6 +57,8 @@ The first version is a public release, downloaded from outside the Mac App Store
 - A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
 - A menu bar panel and a full window
 - A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
+- A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
+  - It turns down keys that macOS uses, or that another app keeps to itself. macOS doesn't say when another app shares its keys, and then a press reaches both.
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
   - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.
 
