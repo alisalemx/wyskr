@@ -147,7 +147,7 @@ final class ScreenTests {
         try #require(await eventually { self.model.rightClickMenu.menu != nil })
         let menu = try #require(model.rightClickMenu.menu)
         menu.update()
-        #expect(menu.items.map(\.title) == ["Open Wyskr", "Settings…", "Quit"])
+        #expect(menu.items.map(\.title) == ["Open Wyskr", "Check for updates…", "Settings…", "Quit"])
     }
 
     @Test func everyPlaceOffersANewerVersion() async throws {
@@ -171,14 +171,25 @@ final class ScreenTests {
         try #require(await eventually { updated.rightClickMenu.menu != nil })
         let menu = try #require(updated.rightClickMenu.menu)
         menu.update()
-        #expect(menu.items.map(\.title) == ["Get Wyskr 999.0.0", "Open Wyskr", "Settings…", "Quit"])
+        #expect(menu.items.map(\.title) == ["Get Wyskr 999.0.0", "Open Wyskr", "Check for updates…", "Settings…", "Quit"])
 
         updated.settings.checksForUpdates = false
         for (window, name) in places {
             #expect(await eventually { !window.shows("Get Wyskr") }, "\(name)")
         }
-        #expect(await eventually { menu.update(); return menu.items.count == 3 })
+        #expect(await eventually { menu.update(); return menu.items.count == 4 })
         (places.map(\.0) + [icon]).forEach { $0.close() }
+    }
+
+    @Test func aCheckSaysWhatItFound() throws {
+        let current = AppVersion("0.1.0"), newer = try #require(AppVersion("0.2.0"))
+        func says(_ answer: UpdateAnswer) -> [String] {
+            let alert = UpdateAlert.alert(for: answer, current: current)
+            return [alert.messageText, alert.informativeText] + alert.buttons.map(\.title)
+        }
+        #expect(says(.newer(newer)) == ["Wyskr 0.2.0 is out", "You have 0.1.0.", "Get Wyskr 0.2.0", "Not now"])
+        #expect(says(.upToDate) == ["You have the latest version", "Wyskr 0.1.0", "Done"])
+        #expect(says(.noAnswer).first == "No answer from GitHub")
     }
 
     @Test func onlySomeClicksAreForTheMenu() {

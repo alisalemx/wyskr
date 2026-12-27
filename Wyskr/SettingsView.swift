@@ -237,7 +237,7 @@ private struct SystemSettingsNote: View {
     }
 }
 
-/// About, Settings, and Quit for the window when Wyskr isn't in the Dock, because it has no menus in the menu bar then.
+/// About, updates, Settings, and Quit for the window when Wyskr isn't in the Dock, because it has no menus in the menu bar then.
 struct AppMenu: View {
     @Environment(\.openSettings) private var openSettings
 
@@ -245,10 +245,11 @@ struct AppMenu: View {
         Menu("Wyskr", systemImage: "gearshape") {
             AboutButton()
             UpdateButton()
+            CheckForUpdatesButton()
             Button("Settings…") { openSettings() }
             Button("Quit") { NSApp.terminate(nil) }
         }
-        .help("About, Settings, and Quit")
+        .help("About, updates, Settings, and Quit")
     }
 }
 

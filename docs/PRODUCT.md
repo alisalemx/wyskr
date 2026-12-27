@@ -32,6 +32,8 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It asks GitHub for the latest release about once a day while Wyskr is open, also when no window is showing. When it gets no answer, it tries again after an hour.
   - When there's a newer version, it links to the release page. It doesn't download or install it.
   - A release that was taken off "latest" stops being offered at the next check.
+- **Check for updates…** in the menus, to ask GitHub for the latest release right away (December 27, 2026)
+  - It works while the setting is off, and leaves it off. Wyskr then keeps nothing from the answer, so **Get Wyskr** doesn't stay in the menus. With the setting on, it counts as that day's check.
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
   - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.
@@ -60,7 +62,7 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It can't start several at once, because each one may need its command approved first.
 - A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
 - A menu bar panel and a full window
-- A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
+- A right-click menu on the menu bar icon, to open Wyskr or its settings, check for updates, or quit (December 27, 2026)
 - A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
   - It turns down keys that macOS uses, or that another app keeps to itself. macOS doesn't say when another app shares its keys, and then a press reaches both.
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
