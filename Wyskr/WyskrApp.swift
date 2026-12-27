@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Opening at login is quiet. The window stays closed until the person asks for it.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        model?.shortcutListener.start { [weak self] in self?.model?.rightClickMenu.togglePanel() }
         let event = NSAppleEventManager.shared().currentAppleEvent
         guard event?.eventID == kAEOpenApplication,
               event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem else { return }

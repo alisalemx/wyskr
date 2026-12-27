@@ -28,6 +28,7 @@ public final class AppSettings {
     static let placeKey = "place"
     static let groupingKey = "grouping"
     static let checksGitHubKey = "checksGitHub"
+    static let panelShortcutKey = "panelShortcut"
 
     public var place: AppPlace {
         didSet { if place != oldValue { defaults.set(place.rawValue, forKey: Self.placeKey) } }
@@ -43,6 +44,12 @@ public final class AppSettings {
         didSet { if checksGitHub != oldValue { defaults.set(checksGitHub, forKey: Self.checksGitHubKey) } }
     }
 
+    /// The keys that open the panel from any app. There are none until the person picks them, because any choice could clash
+    /// with another app's.
+    public var panelShortcut: PanelShortcut? {
+        didSet { if panelShortcut != oldValue { defaults.set(panelShortcut.map { [$0.key, $0.modifiers.rawValue] }, forKey: Self.panelShortcutKey) } }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -50,5 +57,8 @@ public final class AppSettings {
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
         grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
+        if let saved = defaults.array(forKey: Self.panelShortcutKey) as? [Int], saved.count == 2 {
+            panelShortcut = PanelShortcut(key: saved[0], modifiers: .init(rawValue: saved[1]))
+        }
     }
 }

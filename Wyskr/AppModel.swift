@@ -11,9 +11,11 @@ final class AppModel {
     let servers: ServerMonitor
     let runner: ServerRunner
     let rightClickMenu = RightClickMenu()
+    let shortcutListener: ShortcutListener
 
     init(defaults: UserDefaults = .standard) {
         settings = AppSettings(defaults: defaults)
+        shortcutListener = ShortcutListener(settings: settings)
         store = ProjectStore(defaults: defaults)
         git = GitMonitor(settings: settings)
         servers = ServerMonitor(store: store)
@@ -35,5 +37,6 @@ extension View {
             .environment(model.servers)
             .environment(model.runner)
             .environment(model.rightClickMenu)
+            .environment(model.shortcutListener)
     }
 }

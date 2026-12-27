@@ -16,6 +16,8 @@ final class RightClickMenu {
     @ObservationIgnored private var gate: AnyObject?
     @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var closed = Date.distantPast
+    /// When the shortcut last asked for the panel. Its keys are still down when the panel opens, and Control means the menu for a click.
+    @ObservationIgnored private var shortcutPressed = Date.distantPast
 
     /// Called each time the icon is added to the menu bar.
     func start(items: AppItems) {
@@ -47,10 +49,29 @@ final class RightClickMenu {
         buttons & 2 != 0 || (keys.contains(.control) && !keys.contains(.option))
     }
 
+    /// Opens the panel for its keyboard shortcut, or closes it when it's open, the way a click on the icon does.
+    func togglePanel() {
+        guard !isOpen, let button else { return }
+        #if compiler(>=6.4)
+        if #available(macOS 27, *), let item = statusItem {
+            if let session = item.expandedInterfaceSession { return session.cancel() }
+            // What a click on the icon makes macOS do. `performClick` does nothing since macOS 27, and there's no public way.
+            let request = Selector(("_requestExpandedInterfaceSession"))
+            guard item.responds(to: request) else { return }
+            shortcutPressed = .now
+            item.perform(request)
+            return
+        }
+        #endif
+        button.performClick(nil)
+    }
+
     /// Whether to open the panel for a click. Opens the menu when the click was for that.
     fileprivate func letsPanelOpen() -> Bool {
         // The click that closes the menu only does that, like with any other menu.
         if isOpen || Date.now.timeIntervalSince(closed) < 0.2 { return false }
+        defer { shortcutPressed = .distantPast }
+        if Date.now.timeIntervalSince(shortcutPressed) < 1 { return true }
         guard Self.isForMenu(buttons: NSEvent.pressedMouseButtons, keys: NSEvent.modifierFlags) else { return true }
         open()
         return false
@@ -70,12 +91,15 @@ final class RightClickMenu {
         }
     }
 
+    private var statusItem: NSStatusItem? {
+        guard let window = button?.window, window.responds(to: Selector(("statusItem"))) else { return nil }
+        return window.value(forKey: "statusItem") as? NSStatusItem
+    }
+
     private func addGate() {
         // Xcode 26 doesn't know about this part of macOS 27.
         #if compiler(>=6.4)
-        guard #available(macOS 27, *), let window = button?.window, window.responds(to: Selector(("statusItem"))),
-              let item = window.value(forKey: "statusItem") as? NSStatusItem,
-              let panel = item.expandedInterfaceDelegate, !(panel is ClickGate) else { return }
+        guard #available(macOS 27, *), let item = statusItem, let panel = item.expandedInterfaceDelegate, !(panel is ClickGate) else { return }
         let gate = ClickGate(menu: self, panel: panel)
         // The icon doesn't keep it.
         self.gate = gate

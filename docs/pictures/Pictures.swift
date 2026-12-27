@@ -36,7 +36,7 @@ struct Pictures {
 
         func hidden(_ content: some View, _ size: NSSize, hasTitleBar: Bool = true) -> HiddenWindow {
             HiddenWindow(size: size, hasTitleBar: hasTitleBar, content: content
-                .environment(settings).environment(store).environment(git).environment(servers).environment(runner).environment(RightClickMenu()))
+                .environment(settings).environment(store).environment(git).environment(servers).environment(runner).environment(RightClickMenu()).environment(ShortcutListener(settings: settings)))
         }
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             app.appearance = NSAppearance(named: appearance)
