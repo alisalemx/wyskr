@@ -54,7 +54,7 @@ struct AboutView: View {
         .windowMinimizeBehavior(.disabled)
     }
 
-    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 }
 
 /// Opens the About window, from the app's own menu or from the window's gear button.

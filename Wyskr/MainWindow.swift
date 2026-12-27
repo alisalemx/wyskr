@@ -48,6 +48,7 @@ private struct ProjectSplit: View {
                 if shown.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
             }
             .searchable(text: $search, placement: .sidebar)
+            .safeAreaInset(edge: .bottom, spacing: 0) { SidebarUpdate() }
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
             .toolbar { AddButton() }
         } detail: {
@@ -92,6 +93,22 @@ private struct ProjectSplit: View {
     private var highlighted: Set<Project.ID> {
         let picked = Set(selection.projects(in: listed).map(\.id))
         return picked.isEmpty ? Set([open?.id].compactMap(\.self)) : picked
+    }
+}
+
+/// The newer version of Wyskr, under the list, so the window says it too when Wyskr isn't in the menu bar.
+private struct SidebarUpdate: View {
+    @Environment(UpdateMonitor.self) private var updates
+
+    var body: some View {
+        if updates.newVersion != nil {
+            UpdateButton()
+                .buttonStyle(.plain)
+                .foregroundStyle(Color(.linkTeal))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+        }
     }
 }
 

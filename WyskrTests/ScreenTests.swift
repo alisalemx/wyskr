@@ -100,6 +100,37 @@ final class ScreenTests {
         #expect(menu.items.map(\.title) == ["Open Wyskr", "Settings…", "Quit"])
     }
 
+    @Test func everyPlaceOffersANewerVersion() async throws {
+        // Never asks GitHub, because the answer is already there and isn't a day old.
+        let defaults = try #require(UserDefaults(suiteName: folder.appending(path: ".update-settings").path))
+        defaults.set(true, forKey: AppSettings.checksForUpdatesKey)
+        defaults.set("999.0.0", forKey: UpdateMonitor.latestKey)
+        defaults.set(Date.now, forKey: UpdateMonitor.lastAnswerKey)
+        let updated = AppModel(defaults: defaults, version: "0.1.0")
+        await updated.store.addParentFolder(folder)
+
+        let places: [(HiddenWindow, String)] = [
+            (HiddenWindow(updated.panel, size: .init(width: 360, height: 620)), "the panel"),
+            (HiddenWindow(updated.window), "the window"),
+            (HiddenWindow(updated.settingsWindow, size: .init(width: 420, height: 600)), "Settings"),
+        ]
+        for (window, name) in places {
+            #expect(await eventually { window.shows("Get Wyskr 999.0.0") }, "\(name)")
+        }
+        let icon = HiddenWindow(updated.menuBarIcon, size: .init(width: 40, height: 40))
+        try #require(await eventually { updated.rightClickMenu.menu != nil })
+        let menu = try #require(updated.rightClickMenu.menu)
+        menu.update()
+        #expect(menu.items.map(\.title) == ["Get Wyskr 999.0.0", "Open Wyskr", "Settings…", "Quit"])
+
+        updated.settings.checksForUpdates = false
+        for (window, name) in places {
+            #expect(await eventually { !window.shows("Get Wyskr") }, "\(name)")
+        }
+        #expect(await eventually { menu.update(); return menu.items.count == 3 })
+        (places.map(\.0) + [icon]).forEach { $0.close() }
+    }
+
     @Test func onlySomeClicksAreForTheMenu() {
         #expect(RightClickMenu.isForMenu(buttons: 2, keys: []))
         #expect(RightClickMenu.isForMenu(buttons: 1, keys: .control))

@@ -28,6 +28,7 @@ public final class AppSettings {
     static let placeKey = "place"
     static let groupingKey = "grouping"
     static let checksGitHubKey = "checksGitHub"
+    static let checksForUpdatesKey = "checksForUpdates"
     static let panelShortcutKey = "panelShortcut"
 
     public var place: AppPlace {
@@ -44,6 +45,11 @@ public final class AppSettings {
         didSet { if checksGitHub != oldValue { defaults.set(checksGitHub, forKey: Self.checksGitHubKey) } }
     }
 
+    /// Whether Wyskr may go online to ask GitHub for its own latest version. Off until the person turns it on.
+    public var checksForUpdates: Bool {
+        didSet { if checksForUpdates != oldValue { defaults.set(checksForUpdates, forKey: Self.checksForUpdatesKey) } }
+    }
+
     /// The keys that open the panel from any app. There are none until the person picks them, because any choice could clash
     /// with another app's.
     public var panelShortcut: PanelShortcut? {
@@ -57,6 +63,7 @@ public final class AppSettings {
         place = defaults.string(forKey: Self.placeKey).flatMap(AppPlace.init) ?? .menuBarAndDock
         grouping = defaults.string(forKey: Self.groupingKey).flatMap(ProjectGrouping.init) ?? .activity
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
+        checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
         if let saved = defaults.array(forKey: Self.panelShortcutKey) as? [Int], saved.count == 2 {
             panelShortcut = PanelShortcut(key: saved[0], modifiers: .init(rawValue: saved[1]))
         }

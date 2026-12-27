@@ -28,6 +28,10 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It can say that there are new commits, but not how many, because counting them would take a fetch.
   - It uses the sign-in that the GitHub CLI, `gh`, already has, so Wyskr has no sign-in of its own. Settings says so when `gh` is missing or signed out.
   - It only covers a branch that follows one on github.com. Other hosts, and SSH addresses with a nickname for GitHub, go by the last fetch.
+- A setting to check for new versions of Wyskr, which starts off (December 27, 2026)
+  - It asks GitHub for the latest release about once a day while Wyskr is open, also when no window is showing. When it gets no answer, it tries again after an hour.
+  - When there's a newer version, it links to the release page. It doesn't download or install it.
+  - A release that was taken off "latest" stops being offered at the next check.
 - Which dev servers are running
   - A server is any program that waits for connections and was started in a project's folder or one inside it. One started from somewhere else doesn't show up, because nothing ties it to the project.
   - Extra ports that tools open for their own parts, like a debugger, stay hidden when the server has a main one.

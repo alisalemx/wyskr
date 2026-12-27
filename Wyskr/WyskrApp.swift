@@ -22,7 +22,10 @@ struct WyskrApp: App {
         .defaultSize(width: 900, height: 620)
         .onChange(of: model.settings.place) { model.settings.place.apply() }
         .commands {
-            CommandGroup(replacing: .appInfo) { AboutButton() }
+            CommandGroup(replacing: .appInfo) {
+                AboutButton()
+                UpdateButton().reads(model)
+            }
         }
 
         // It opens only when asked, and isn't listed in the Window menu.
@@ -58,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Opening at login is quiet. The window stays closed until the person asks for it.
     func applicationDidFinishLaunching(_ notification: Notification) {
         model?.shortcutListener.start { [weak self] in self?.model?.rightClickMenu.togglePanel() }
+        if let updates = model?.updates { Task { await updates.watch() } }
         let event = NSAppleEventManager.shared().currentAppleEvent
         guard event?.eventID == kAEOpenApplication,
               event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem else { return }
