@@ -22,7 +22,10 @@ struct SettingsView: View {
             .pickerStyle(.radioGroup)
             OpenAtLogin()
             Section { GroupProjects() }
-            Section { CheckGitHub() }
+            Section {
+                CheckGitHub()
+                CheckForUpdates()
+            }
             WatchedFolders()
         }
         .formStyle(.grouped)
@@ -82,7 +85,7 @@ struct WatchedFolders: View {
     }
 }
 
-/// The switch for asking GitHub about new commits. It starts off, because Wyskr never goes online otherwise.
+/// The switch for asking GitHub about new commits. It starts off, because Wyskr only goes online when asked to.
 struct CheckGitHub: View {
     @Environment(AppSettings.self) private var settings
     @Environment(GitMonitor.self) private var git
@@ -103,6 +106,36 @@ struct CheckGitHub: View {
             "The GitHub CLI isn’t signed in. Run “gh auth login” in a terminal."
         default:
             "Checks every few minutes while the panel or window is open, using your GitHub CLI sign-in. It never fetches."
+        }
+    }
+}
+
+/// The switch for asking GitHub whether there's a newer Wyskr. It starts off for the same reason.
+struct CheckForUpdates: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(UpdateMonitor.self) private var updates
+
+    var body: some View {
+        @Bindable var settings = settings
+        Toggle(isOn: $settings.checksForUpdates) {
+            Text("Check for new versions of Wyskr")
+            Text("Asks GitHub about once a day. It doesn’t need an account, and never installs anything.")
+        }
+        .onChange(of: settings.checksForUpdates) { Task { await updates.check() } }
+        if updates.status() != nil {
+            // Redraws every minute, so "checked 5 minutes ago" stays true.
+            TimelineView(.everyMinute) { _ in
+                if let status = updates.status() {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(status.title)
+                            Text(status.detail).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        UpdateButton()
+                    }
+                }
+            }
         }
     }
 }
@@ -168,6 +201,7 @@ struct AppMenu: View {
     var body: some View {
         Menu("Wyskr", systemImage: "gearshape") {
             AboutButton()
+            UpdateButton()
             Button("Settings…") { openSettings() }
             Button("Quit") { NSApp.terminate(nil) }
         }

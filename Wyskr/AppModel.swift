@@ -10,14 +10,16 @@ final class AppModel {
     let git: GitMonitor
     let servers: ServerMonitor
     let runner: ServerRunner
+    let updates: UpdateMonitor
     let rightClickMenu = RightClickMenu()
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, version: String = AboutView.version) {
         settings = AppSettings(defaults: defaults)
         store = ProjectStore(defaults: defaults)
         git = GitMonitor(settings: settings)
         servers = ServerMonitor(store: store)
         runner = ServerRunner(monitor: servers, defaults: defaults)
+        updates = UpdateMonitor(settings: settings, defaults: defaults, version: version)
     }
 
     var window: some View { MainWindow().reads(self) }
@@ -34,6 +36,7 @@ extension View {
             .environment(model.git)
             .environment(model.servers)
             .environment(model.runner)
+            .environment(model.updates)
             .environment(model.rightClickMenu)
     }
 }

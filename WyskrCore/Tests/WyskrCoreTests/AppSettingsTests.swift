@@ -33,6 +33,13 @@ final class AppSettingsTests {
         #expect(AppSettings(defaults: defaults).checksGitHub)
     }
 
+    @Test func checkingForUpdatesStartsOffAndRemembersAChoice() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.checksForUpdates)
+        settings.checksForUpdates = true
+        #expect(AppSettings(defaults: defaults).checksForUpdates)
+    }
+
     @Test func groupsByWhatIsRunningUntilSomeonePicksAnother() {
         let settings = AppSettings(defaults: defaults)
         #expect(settings.grouping == .activity)
