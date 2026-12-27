@@ -30,6 +30,7 @@ To update, quit Wyskr, which stops the servers it started, and replace it with t
 - **Git.** Wyskr uses the Git from Homebrew or Apple's developer tools. Without it, you still see your servers.
 - **Access to your folders.** macOS may ask when a project is in Desktop, Documents, or Downloads, or on an external or network drive. If you say no, Wyskr can't read that project. You can change your answer in **System Settings > Privacy & Security > Files & Folders**.
 - **Your approval before it runs a command.** The first time you start a server, Wyskr shows the command and asks. It asks again if the command changes. The server is your project's own code, so macOS may show a request from it under Wyskr's name.
+- **Notifications.** macOS asks the first time you start a server, so Wyskr can tell you when one crashes. If you say no, everything else works the same.
 - **The GitHub CLI, only if you want it.** Checking GitHub for new commits is off until you turn it on in Settings, and it needs `gh` installed and signed in.
 
 Opening at login is off until you turn it on in Settings. You don't need a Wyskr account, there are no analytics, and Wyskr itself never asks for an administrator password. It doesn't ask for Full Disk Access either.
@@ -43,6 +44,8 @@ Turn off **Open at login** in Settings if you turned it on, quit Wyskr, and move
 Drop a project, or a folder that holds several, on the window or the Dock icon, or pick it with the **+** button. Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves. To keep a project near the top of the list, Control-click it and choose **Pin project**.
 
 The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. Quitting Wyskr stops the servers it started.
+
+If one of those servers crashes, you get a notification, and clicking it shows the server's last output. You can turn that off in Settings.
 
 A server you started outside Wyskr, like from a terminal or an editor, shows up too. You can open its address, and stop it once you confirm.
 

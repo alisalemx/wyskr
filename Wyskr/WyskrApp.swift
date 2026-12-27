@@ -8,9 +8,10 @@ struct WyskrApp: App {
 
     @State private var model: AppModel
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
 
     init() {
-        let model = AppModel()
+        let model = AppModel(notifications: SystemNotifications())
         _model = State(initialValue: model)
         delegate.model = model
     }
@@ -21,6 +22,10 @@ struct WyskrApp: App {
         }
         .defaultSize(width: 900, height: 620)
         .onChange(of: model.settings.place) { model.settings.place.apply() }
+        .onChange(of: model.crashAlerts.clicks) {
+            openWindow(id: Self.windowID)
+            NSApp.activate()
+        }
         .commands {
             CommandGroup(replacing: .appInfo) { AboutButton() }
         }
@@ -75,6 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Stops the servers Wyskr started before it quits, because their output has nowhere to go after that.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // Their output is gone after this, so there's nothing left for a click to show.
+        model?.crashAlerts.clearAll()
         guard let runner = model?.runner, runner.isRunningAny else { return .terminateNow }
         Task {
             await runner.stopAll()

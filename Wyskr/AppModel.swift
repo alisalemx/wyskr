@@ -10,14 +10,16 @@ final class AppModel {
     let git: GitMonitor
     let servers: ServerMonitor
     let runner: ServerRunner
+    let crashAlerts: CrashAlerts
     let rightClickMenu = RightClickMenu()
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, notifications: any Notifications) {
         settings = AppSettings(defaults: defaults)
         store = ProjectStore(defaults: defaults)
         git = GitMonitor(settings: settings)
         servers = ServerMonitor(store: store)
         runner = ServerRunner(monitor: servers, defaults: defaults)
+        crashAlerts = CrashAlerts(runner: runner, settings: settings, notifications: notifications)
     }
 
     var window: some View { MainWindow().reads(self) }
@@ -34,6 +36,7 @@ extension View {
             .environment(model.git)
             .environment(model.servers)
             .environment(model.runner)
+            .environment(model.crashAlerts)
             .environment(model.rightClickMenu)
     }
 }

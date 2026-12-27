@@ -21,6 +21,18 @@ public final class ServerRunner {
         case stillRunning
     }
 
+    /// What happens to a server that Wyskr started.
+    public enum Event: Sendable {
+        case started
+        /// It closed because something went wrong, and not because anyone asked it to.
+        case crashed
+        /// The person cleared what was left of one that had closed.
+        case cleared
+    }
+
+    /// Hears about every event right after it happened.
+    @ObservationIgnored public var onEvent: ((Event, ServerRun) -> Void)?
+
     private var runs: [StartCommand.ID: ServerRun] = [:]
     /// Servers from outside Wyskr that are closing right now.
     private var closing: Set<DevServer.ID> = []
@@ -89,6 +101,7 @@ public final class ServerRunner {
             let run = try ServerRun(project: project, command: command)
             runs[id] = run
             Task { await watch(run) }
+            onEvent?(.started, run)
             return .started
         } catch {
             return .failed(error.localizedDescription)
@@ -125,6 +138,7 @@ public final class ServerRunner {
             runs[run.command.id] = nil
         } else {
             run.state = .ended(code: code ?? 0)
+            if run.hasCrashed { onEvent?(.crashed, run) }
         }
     }
 
@@ -139,7 +153,9 @@ public final class ServerRunner {
 
     /// Forgets a run that ended by itself, with its output.
     public func dismiss(_ run: ServerRun) {
-        if run.hasEnded, runs[run.command.id] === run { runs[run.command.id] = nil }
+        guard run.hasEnded, runs[run.command.id] === run else { return }
+        runs[run.command.id] = nil
+        onEvent?(.cleared, run)
     }
 
     /// Stops what was started outside Wyskr. Call it only after the person said yes to exactly this.
@@ -189,5 +205,12 @@ public final class ServerRunner {
 extension ServerRun {
     public var hasEnded: Bool {
         if case .ended = state { true } else { false }
+    }
+
+    /// Whether it closed because something went wrong. One that finished without an error didn't crash, and neither did one
+    /// that another program asked to close, like `kill` in a terminal. Those end with 128 and the number of the request.
+    public var hasCrashed: Bool {
+        guard case .ended(let code) = state else { return false }
+        return ![0, 128 + SIGHUP, 128 + SIGINT, 128 + SIGTERM].contains(code)
     }
 }

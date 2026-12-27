@@ -41,11 +41,16 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
   - Pinned projects have a heading of their own above "Not running", so they need no icon. Without any pins, there's no heading.
   - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, how projects are grouped, whether it checks GitHub, and the folders it watches. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, how projects are grouped, whether it notifies about crashes, whether it checks GitHub, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
   - **Check GitHub for new commits** sits in a group of its own, with a line under it that says whose sign-in it uses, because it's the only setting that takes Wyskr online. When the GitHub CLI is missing or signed out, that line says what to do.
+  - **Notify when a server crashes** starts on. When notifications for Wyskr are turned off on the Mac, a line under it says so, with a button that opens the right place in System Settings. (December 27, 2026)
+- **Crash notification:** "dev:api crashed in driftwood", then the error's number. (December 27, 2026)
+  - The crash comes before the project's name, because macOS cuts off a long title at the end. A start command that the person typed is only "Server".
+  - It makes no sound, because Wyskr is calm. It also shows while Wyskr is in front, because another project may be open.
+  - It goes away once the server starts again, its output is cleared, or Wyskr quits, because then there's nothing left to see.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu, or from the window's gear button without the Dock icon. (December 26, 2026)
   - The logo is Fluffy Pixel's own file, never redrawn or recoloured to match Wyskr. In light mode it's the file's dark brown, and in dark mode it has the colours from fluffypixel.ca, because the brown can't be seen there.
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.
