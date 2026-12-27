@@ -125,6 +125,36 @@ final class UpdateMonitorTests {
         #expect(defaults.string(forKey: UpdateMonitor.latestKey) == nil)
     }
 
+    // MARK: When the person asks
+
+    @Test func answersWhenAskedAndKeepsNothingWhileTurnedOff() async {
+        let monitor = monitor()
+        #expect(await monitor.checkNow(now: start) == .newer(AppVersion("0.2.0")!))
+        #expect(!settings.checksForUpdates)
+        #expect(monitor.newVersion == nil)
+        #expect(defaults.string(forKey: UpdateMonitor.latestKey) == nil)
+        await monitor.check(now: start)
+        #expect(await gitHub.asked == 1, "It still doesn't ask by itself")
+        await gitHub.set("0.1.0")
+        #expect(await monitor.checkNow(now: start) == .upToDate)
+        await gitHub.set(nil)
+        #expect(await monitor.checkNow(now: start) == .noAnswer)
+        #expect(!monitor.isCheckingNow)
+    }
+
+    @Test func asksRightAwayWhenAskedAndCountsAsTheDailyCheck() async {
+        settings.checksForUpdates = true
+        await gitHub.set("0.1.0")
+        let monitor = monitor()
+        await monitor.check(now: start)
+        await gitHub.set("0.2.0")
+        let later = start.addingTimeInterval(23 * 3600)
+        #expect(await monitor.checkNow(now: later) == .newer(AppVersion("0.2.0")!))
+        #expect(monitor.newVersion == AppVersion("0.2.0"))
+        await monitor.check(now: later.addingTimeInterval(2 * 3600))
+        #expect(await gitHub.asked == 2)
+    }
+
     // MARK: The request
 
     @Test func sendsNothingAboutThePersonOrTheMac() async throws {
