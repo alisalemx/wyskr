@@ -89,4 +89,21 @@ final class ScreenTests {
         model.runner.dismiss(run)
         try #require(await eventually { window.shows("Open Wyskr") && !window.shows("made-up error") })
     }
+
+    @Test func theIconHasARightClickMenu() async throws {
+        let window = HiddenWindow(model.menuBarIcon, size: .init(width: 40, height: 40))
+        defer { window.close() }
+        try #require(await eventually { self.model.rightClickMenu.menu != nil })
+        let menu = try #require(model.rightClickMenu.menu)
+        menu.update()
+        #expect(menu.items.map(\.title) == ["Open Wyskr", "Settings…", "Quit"])
+    }
+
+    @Test func onlySomeClicksAreForTheMenu() {
+        #expect(RightClickMenu.isForMenu(buttons: 2, keys: []))
+        #expect(RightClickMenu.isForMenu(buttons: 1, keys: .control))
+        #expect(!RightClickMenu.isForMenu(buttons: 1, keys: []))
+        #expect(!RightClickMenu.isForMenu(buttons: 1, keys: .command))
+        #expect(!RightClickMenu.isForMenu(buttons: 0, keys: [.control, .option]), "VoiceOver's press opens the panel")
+    }
 }

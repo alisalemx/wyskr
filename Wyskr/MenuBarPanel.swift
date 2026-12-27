@@ -5,6 +5,7 @@ import WyskrCore
 /// The menu bar panel. It follows the Mac's own Wi-Fi menu, so it has the system's material behind it, sections with
 /// dividers between them, round icons, and plain menu items at the end.
 struct MenuBarPanel: View {
+    @Environment(RightClickMenu.self) private var rightClickMenu
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -13,6 +14,7 @@ struct MenuBarPanel: View {
             .holdsProjectsUnderPointer()
             .frame(width: Self.width)
             .keepsProjectsCurrent()
+            .onAppear { rightClickMenu.closePanel = dismiss }
     }
 
     static let width: CGFloat = 360
@@ -61,18 +63,7 @@ private struct PanelList: View {
             PanelDivider()
 
             VStack(spacing: 0) {
-                Button("Open Wyskr") {
-                    closePanel?()
-                    openWindow(id: WyskrApp.windowID)
-                    NSApp.activate()
-                }
-                Button("Settings…") {
-                    closePanel?()
-                    // First, because macOS may not open Settings for an app that isn't in front.
-                    NSApp.activate()
-                    openSettings()
-                }
-                Button("Quit") { NSApp.terminate(nil) }
+                AppItems(openWindow: openWindow, openSettings: openSettings, closePanel: closePanel)
             }
             .buttonStyle(MenuItemStyle())
             .padding(5)

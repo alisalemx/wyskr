@@ -10,6 +10,7 @@ final class AppModel {
     let git: GitMonitor
     let servers: ServerMonitor
     let runner: ServerRunner
+    let rightClickMenu = RightClickMenu()
 
     init(defaults: UserDefaults = .standard) {
         settings = AppSettings(defaults: defaults)
@@ -33,5 +34,6 @@ extension View {
             .environment(model.git)
             .environment(model.servers)
             .environment(model.runner)
+            .environment(model.rightClickMenu)
     }
 }

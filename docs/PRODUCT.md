@@ -52,6 +52,7 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It can't start several at once, because each one may need its command approved first.
 - A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
 - A menu bar panel and a full window
+- A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
   - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.
 
