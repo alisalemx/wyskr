@@ -411,6 +411,31 @@ final class ServerRunnerTests {
         #expect(runner.runs(in: project).first == nil)
     }
 
+    @Test func onlySaysThatAServerCrashedWhenItDid() async throws {
+        try write(["dev:bad": "exit 3", "dev:done": "exit 0", "dev:asked": Self.listen(), "dev:killed": Self.listen(),
+                   "dev:stopped": Self.listen(), "dev:rude": Self.listen(then: "process.on('SIGTERM',()=>process.exit(1))"),
+                   "dev:quit": Self.listen(then: "process.on('SIGTERM',()=>process.exit(1))")])
+        var crashed: [String] = []
+        runner.onEvent = { if $0 == .crashed { crashed.append($1.command.name) } }
+
+        let bad = try startApproved("dev:bad"), done = try startApproved("dev:done")
+        let asked = try startApproved("dev:asked"), killed = try startApproved("dev:killed")
+        let stopped = try startApproved("dev:stopped"), rude = try startApproved("dev:rude"), quit = try startApproved("dev:quit")
+        try await waitUntil { bad.hasEnded && done.hasEnded && [asked, killed, stopped, rude, quit].allSatisfy { !self.runner.servers(in: $0).isEmpty } }
+
+        // The way another program would close them, first asking and then by force.
+        for server in runner.servers(in: asked) { kill(server.id.pid, SIGTERM) }
+        for server in runner.servers(in: killed) { kill(server.id.pid, SIGKILL) }
+        try await waitUntil { asked.hasEnded && killed.hasEnded }
+
+        // From Wyskr, also when the server answers with an error.
+        await runner.stop(stopped)
+        await runner.stop(rude)
+        await runner.stopAll()
+        try await waitUntil { [stopped, rude, quit].allSatisfy { self.runner.run(of: $0.command.id) == nil } }
+        #expect(crashed.sorted() == ["dev:bad", "dev:killed"], "\(asked.state)")
+    }
+
     @Test func stopsAnOutsideServerAndLeavesOthersAlone() async throws {
         let server = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
         let other = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")

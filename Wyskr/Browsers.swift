@@ -71,7 +71,7 @@ struct AddressBrowser: View {
     @State private var standard: Browser?
 
     var body: some View {
-        Picker(selection: Binding { settings.browser?.id } set: { id in settings.browser = installed.first { $0.id == id } }) {
+        Picker(selection: Binding { settings.browser?.id } set: { pick($0) }) {
             Text(standard.map { "Default (\($0.name))" } ?? "Default").tag(String?.none)
             Divider()
             ForEach(installed) { Text($0.name).tag(Optional($0.id)) }
@@ -90,6 +90,11 @@ struct AddressBrowser: View {
         // Nothing is missing before the first look.
         guard !installed.isEmpty, let choice = settings.browser else { return nil }
         return installed.contains { $0.id == choice.id } ? nil : choice
+    }
+
+    private func pick(_ id: String?) {
+        // Picking the one that's gone again keeps it.
+        if id != settings.browser?.id { settings.browser = installed.first { $0.id == id } }
     }
 
     private func look() {

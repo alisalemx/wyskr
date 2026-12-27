@@ -40,7 +40,9 @@ public final class AppSettings {
     static let groupingKey = "grouping"
     static let browserKey = "browser"
     static let checksGitHubKey = "checksGitHub"
+    static let notifiesOfCrashesKey = "notifiesOfCrashes"
     static let checksForUpdatesKey = "checksForUpdates"
+    static let panelShortcutKey = "panelShortcut"
 
     public var place: AppPlace {
         didSet { if place != oldValue { defaults.set(place.rawValue, forKey: Self.placeKey) } }
@@ -62,9 +64,20 @@ public final class AppSettings {
         didSet { if checksGitHub != oldValue { defaults.set(checksGitHub, forKey: Self.checksGitHubKey) } }
     }
 
+    /// Whether a notification says that a server crashed. On until the person turns it off, and macOS asks them first anyway.
+    public var notifiesOfCrashes: Bool {
+        didSet { if notifiesOfCrashes != oldValue { defaults.set(notifiesOfCrashes, forKey: Self.notifiesOfCrashesKey) } }
+    }
+
     /// Whether Wyskr may go online to ask GitHub for its own latest version. Off until the person turns it on.
     public var checksForUpdates: Bool {
         didSet { if checksForUpdates != oldValue { defaults.set(checksForUpdates, forKey: Self.checksForUpdatesKey) } }
+    }
+
+    /// The keys that open the panel from any app. There are none until the person picks them, because any choice could clash
+    /// with another app's.
+    public var panelShortcut: PanelShortcut? {
+        didSet { if panelShortcut != oldValue { defaults.set(panelShortcut.map { [$0.key, $0.modifiers.rawValue] }, forKey: Self.panelShortcutKey) } }
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -77,6 +90,10 @@ public final class AppSettings {
             browser = Browser(id: id, name: name)
         }
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
+        notifiesOfCrashes = defaults.object(forKey: Self.notifiesOfCrashesKey) as? Bool ?? true
         checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
+        if let saved = defaults.array(forKey: Self.panelShortcutKey) as? [Int], saved.count == 2 {
+            panelShortcut = PanelShortcut(key: saved[0], modifiers: .init(rawValue: saved[1]))
+        }
     }
 }

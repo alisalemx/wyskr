@@ -49,6 +49,10 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It runs them through the person's own login shell, because that's where tools like nvm set up their paths.
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
   - Before stopping one it didn't start, it shows the program and its folder and asks. When it knows the script, it stops the script with everything it started, because stopping only one part could leave the rest running or bring it back. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
+- A notification when a server crashes, which a click opens in the window with the server's last output (December 27, 2026)
+  - It only covers servers that Wyskr started, because Wyskr can't tell why any other server closed.
+  - A crash is a server that closes with an error. Wyskr says nothing when the person stops it or quits Wyskr, when it finishes without an error, or when another program asks it to close, like `kill` in a terminal.
+  - It's on from the start, and macOS asks for permission the first time the person starts a server, because that's when it's clear what the notifications are for. After a no, everything else works the same, and Settings says where to change it.
 - Pinning projects, so the ones a person uses most stay near the top of a long list (December 26, 2026)
   - Pins are saved in Wyskr's own settings, never in the project. A project that leaves the list and comes back is still pinned.
 - Selecting several projects in the window, to pin, unpin, or remove them or stop their servers together (December 26, 2026)
@@ -62,6 +66,8 @@ The first version is a public release, downloaded from outside the Mac App Store
   - Other links, like the one to a new version, always open in the default browser.
 - A menu bar panel and a full window
 - A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
+- A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
+  - It turns down keys that macOS uses, or that another app keeps to itself. macOS doesn't say when another app shares its keys, and then a press reaches both.
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
   - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.
 

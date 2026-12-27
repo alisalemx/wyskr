@@ -33,6 +33,13 @@ final class AppSettingsTests {
         #expect(AppSettings(defaults: defaults).checksGitHub)
     }
 
+    @Test func notifyingOfCrashesStartsOnAndRemembersAChoice() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.notifiesOfCrashes)
+        settings.notifiesOfCrashes = false
+        #expect(!AppSettings(defaults: defaults).notifiesOfCrashes)
+    }
+
     @Test func checkingForUpdatesStartsOffAndRemembersAChoice() {
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.checksForUpdates)
