@@ -12,7 +12,7 @@ struct MenuBarIcon: View {
     var body: some View {
         Image(monitor.isAnyRunning ? .menuBarAwake : .menuBarAsleep)
             .accessibilityLabel(monitor.isAnyRunning ? "Wyskr, a server is running" : "Wyskr, no servers running")
-            .onAppear { rightClickMenu.start(items: AppItems(openWindow: openWindow, openSettings: openSettings).environment(updates)) }
+            .onAppear { rightClickMenu.start(items: AppItems(openWindow: openWindow, openSettings: openSettings, hasUpdateCheck: true).environment(updates)) }
     }
 }
 

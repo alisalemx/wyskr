@@ -127,7 +127,8 @@ extension GitHub {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpShouldSetCookies = false
         configuration.urlCredentialStorage = nil
-        configuration.timeoutIntervalForResource = 60
+        // Short, because the person may be waiting for the answer.
+        configuration.timeoutIntervalForResource = 15
         if let protocols { configuration.protocolClasses = protocols }
         let session = URLSession(configuration: configuration, delegate: StaysOnGitHub(), delegateQueue: nil)
         defer { session.finishTasksAndInvalidate() }

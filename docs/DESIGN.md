@@ -34,7 +34,7 @@ Both group projects the same way, which Settings offers three choices for. By **
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
-- **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the items at the end of the panel, **Open Wyskr**, **Settings…**, and **Quit**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
+- **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the items at the end of the panel, **Open Wyskr**, **Settings…**, and **Quit**, and with **Check for updates…**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
 - **Panel shortcut:** keys that open the panel from any app and close it again. There are none until someone sets them in Settings, because any choice could clash with another app's. (December 27, 2026)
   - Settings shows the keys on a button that changes them, with a small **×** beside it that removes them. While it waits for new keys, it says "Press keys…" in an accent outline, like a field that's ready for typing, and Escape or **Cancel** keeps the old ones.
   - It takes two of ⌃, ⌥, and ⌘ with another key, or a function key. With only one of them, it would take keys like ⌘C or ⌃C away from every other app.
@@ -53,7 +53,7 @@ Both group projects the same way, which Settings offers three choices for. By **
   - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
 - **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, the panel's shortcut, how projects are grouped, which browser opens server addresses, whether it notifies about crashes, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
-  - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
+  - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both, About, and **Check for updates…**, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
   - **Open server addresses in** starts with **Default** and that browser's name in brackets, then lists the others by name. A chosen browser that's gone stays in the list as "not installed", and the line under it says where addresses open instead. There's no such line otherwise. (December 27, 2026)
   - **Check GitHub for new commits** and **Check for new versions of Wyskr** share a group, because they're the only settings that take Wyskr online. The line under the first says whose sign-in it uses. When the GitHub CLI is missing or signed out, that line says what to do.
@@ -66,6 +66,9 @@ Both group projects the same way, which Settings offers three choices for. By **
   - In Settings, the line under the switch always says what the check does, and a row under it says what it found: a newer version, that this is the latest one and when it checked, or that GitHub didn't answer.
   - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.
   - It stays until the person updates or turns the check off, and there's nothing in its place otherwise.
+- **Check for updates…:** asks GitHub right away, from the right-click menu, Wyskr's own menu, and the gear button. The panel leaves it out to stay a quick look, and Settings has its own check. (December 27, 2026)
+  - The answer is always a Mac alert, because the person asked and is waiting: a newer version with **Get Wyskr 0.2.0** and **Not now**, that this is the latest one, or that GitHub didn't answer. Until then, the item is grey and says "Checking for updates…".
+  - It stays beside **Get Wyskr** when a newer version is already known, so the menus don't change and an even newer one can be found.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu, or from the window's gear button without the Dock icon. (December 26, 2026)
   - The logo is Fluffy Pixel's own file, never redrawn or recoloured to match Wyskr. In light mode it's the file's dark brown, and in dark mode it has the colours from fluffypixel.ca, because the brown can't be seen there.
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.

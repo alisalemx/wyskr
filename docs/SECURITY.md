@@ -17,14 +17,14 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 
 - **Git is read-only.** [PRODUCT.md](PRODUCT.md) says how. Wyskr also runs Git through macOS's `sandbox-exec`, which stops it from writing a file, using the network, or starting another program. If a future macOS drops `sandbox-exec`, Wyskr shows no status instead of reading without it.
 - **Reading Git never runs a project's own programs.** Git lets a project's settings name helper programs, and Wyskr blocks them. A project that relies on one, like Git LFS for large files, may show a slower or less exact status.
-- **Wyskr goes online only to ask GitHub two things,** whether projects have new commits and whether Wyskr has a newer version. Each has its own setting, and both are off until the person turns them on. (December 27, 2026)
+- **Wyskr goes online only to ask GitHub two things,** whether projects have new commits and whether Wyskr has a newer version. Each has its own setting, and both are off until the person turns them on. The only other time is one check for a new version when the person chooses **Check for updates…**. (December 27, 2026)
 - **Checking GitHub for new commits** works like this. (December 26, 2026)
   - Wyskr asks through the GitHub CLI, `gh`, which sends its own sign-in to github.com. Wyskr never reads, shows, stores, or logs that sign-in, and throws away anything `gh` says about an error.
   - A project only supplies the name of a GitHub repo and a branch, and Wyskr checks their form. The project's Git settings can't choose another host or start a program, because Git takes no part in the request. Git still runs offline, as above, to read those names and compare the answer.
   - The request can only read. It asks for the branch's latest commit and nothing else.
   - It never asks the person to sign in. It skips the check when the keychain is locked, because macOS would ask for a password.
   - `gh` runs outside `sandbox-exec`, because it sometimes has to save a renewed sign-in. Wyskr turns off its usage reports and update checks.
-- **Checking for a new version** sends GitHub one plain request, about once a day. (December 27, 2026)
+- **Checking for a new version** sends GitHub one plain request, about once a day with the setting on, and each time the person chooses **Check for updates…**. (December 27, 2026)
   - It uses no sign-in and no `gh`, because anyone can read the releases. The request has nothing about the person, their projects, or their version of Wyskr. GitHub still sees the Mac's internet address, like any site does.
   - Wyskr only takes the version number from the answer, and only when it's three plain numbers. It makes the link to the release itself, so the answer can't send anyone to another site. The request can't be passed on to another host either.
   - It never downloads or installs anything. The person does that from the release page.
