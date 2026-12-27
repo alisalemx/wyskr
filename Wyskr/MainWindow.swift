@@ -155,7 +155,8 @@ struct Sidebar: View {
                         SidebarRow(project: project).tag(project.id)
                     }
                 } header: {
-                    GroupTitle(kind: group.kind, projects: group.projects)
+                    // A long path ends where the rows do.
+                    GroupTitle(kind: group.kind, projects: group.projects).padding(.trailing, 8)
                 }
             }
             if !store.hasSearched {
@@ -208,7 +209,7 @@ private struct SidebarRow: View {
                         // Beside the name, so the status keeps the whole line under it.
                         if runner.items(in: project).contains(where: \.hasClosed) {
                             ClosedLabel("Closed").font(.subheadline).fixedSize()
-                        } else if arrangement.grouping == .gitStatus, runner.group(of: project) == .running {
+                        } else if arrangement.grouping != .activity, runner.group(of: project) == .running {
                             // The heading only says so when the projects are grouped by what's running.
                             RunningLabel().font(.subheadline).fixedSize()
                         }

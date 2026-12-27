@@ -2,7 +2,7 @@ import SwiftUI
 import WyskrCore
 
 extension ProjectGroup {
-    var title: String {
+    @MainActor func title(in store: ProjectStore) -> String {
         switch self {
         case .closed: "Closed by itself"
         case .running: "Running"
@@ -15,6 +15,8 @@ extension ProjectGroup {
         case .synced: "Synced"
         case .notGit: "Not a Git project"
         case .reading: "Reading Git…"
+        case .folder(let folder): store.title(of: folder)
+        case .unwatched: "Not in a watched folder"
         }
     }
 }
@@ -24,18 +26,24 @@ struct GroupTitle: View {
     let kind: ProjectGroup
     let projects: [Project]
 
+    @Environment(ProjectStore.self) private var store
     @Environment(ServerMonitor.self) private var servers
+    @Environment(\.arrangement) private var arrangement
 
     var body: some View {
+        let title = kind.title(in: store)
         if projects.isEmpty {
             TextPlaceholder(text: "Looking for projects…", width: 80)
         } else if kind == .reading {
-            TextPlaceholder(text: kind.title, width: 80)
-        } else if [.pinned, .idle].contains(kind), !projects.contains(where: servers.hasLooked) {
+            TextPlaceholder(text: title, width: 80)
+        } else if arrangement.grouping == .activity, [.pinned, .idle].contains(kind), !projects.contains(where: servers.hasLooked) {
             // Only one of the two says what Wyskr is waiting for.
-            TextPlaceholder(text: kind == .pinned ? kind.title : "Looking for servers…", width: kind == .pinned ? 50 : 80)
+            TextPlaceholder(text: kind == .pinned ? title : "Looking for servers…", width: kind == .pinned ? 50 : 80)
+        } else if case .folder(let folder) = kind {
+            // A path's end says the most, and so do both ends of a long name.
+            Text(title).lineLimit(1).truncationMode(.middle).help(folder.path)
         } else {
-            Text(kind.title)
+            Text(title)
         }
     }
 }
@@ -55,7 +63,7 @@ extension View {
     /// Puts the projects in the groups picked in Settings, for every list inside.
     func arrangesProjects() -> some View { modifier(ArrangesProjects()) }
 
-    /// Keeps projects under their Git status headings while the pointer is over the view, so a row never moves away
+    /// Keeps projects in place while the pointer is over the view, so a row never moves away
     /// from a click.
     func holdsProjectsUnderPointer() -> some View { modifier(HoldsProjects()) }
 }

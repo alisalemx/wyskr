@@ -114,7 +114,7 @@ private struct PanelHeading: View {
     }
 }
 
-/// A heading with its projects. A group with nothing to do folds away, except for its projects with something running.
+/// A heading with its projects. A group with nothing to do folds away, and so does a folder, except for its projects with something running.
 private struct PanelGroup: View {
     let kind: ProjectGroup
     let projects: [Project]
@@ -139,7 +139,7 @@ private struct PanelGroup: View {
                 // A project with its servers has room of its own above it.
                 .padding(.bottom, shown.first.map(isActive) ?? false ? 0 : 8)
         } else {
-            foldingHeading(hidden: projects.count - shown.count)
+            foldingHeading(hidden: isOpen ? [] : projects.filter { !isActive($0) })
                 .padding(.bottom, shown.first.map(isActive) ?? false ? -8 : 0)
         }
         ForEach(Array(zip(shown, [nil] + shown)), id: \.0.id) { project, previous in
@@ -154,16 +154,16 @@ private struct PanelGroup: View {
         if let last = shown.last, !isActive(last) { Color.clear.frame(height: 6) }
     }
 
-    private func foldingHeading(hidden: Int) -> some View {
+    private func foldingHeading(hidden: [Project]) -> some View {
         Button { isOpen.toggle() } label: {
             HStack {
                 PanelHeading(kind: kind, projects: projects)
                 Spacer()
                 if !isOpen {
-                    if kind == .idle {
-                        NotSyncedCount(projects: projects)
-                    } else if hidden > 0 {
-                        Text("\(hidden) hidden").font(.subheadline).foregroundStyle(.secondary)
+                    if !kind.saysSyncStatus {
+                        NotSyncedCount(projects: hidden)
+                    } else if !hidden.isEmpty {
+                        Text("\(hidden.count) hidden").font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 Image(systemName: "chevron.right")
@@ -180,14 +180,25 @@ private struct PanelGroup: View {
 }
 
 private extension ProjectGroup {
-    /// Where Wyskr remembers whether the group is open. Only the groups with nothing to do fold away.
+    /// Where Wyskr remembers whether the group is open. Only the groups with nothing to do and the folders fold away.
     var openKey: String? {
         switch self {
         case .idle: "showsIdleProjects"
         case .unsure: "showsUnsureProjects"
         case .synced: "showsSyncedProjects"
         case .notGit: "showsOtherProjects"
+        // Without a path's dots, because macOS reads a dot in a key as a step to another value and never says that it changed.
+        case .folder(let folder): "showsFolder " + (folder.path.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? folder.path)
+        case .unwatched: "showsUnwatchedProjects"
         default: nil
+        }
+    }
+
+    /// Whether the heading already says how its projects compare with their remote branches.
+    var saysSyncStatus: Bool {
+        switch self {
+        case .idle, .folder, .unwatched: false
+        default: true
         }
     }
 }

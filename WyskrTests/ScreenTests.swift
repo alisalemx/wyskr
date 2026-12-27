@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Suite(.serialized)
 final class ScreenTests {
-    private let folder = FileManager.default.temporaryDirectory.appending(path: "WyskrTests-\(UUID().uuidString)")
+    private let folder = FileManager.default.temporaryDirectory.appending(path: "WyskrTests.\(UUID().uuidString)")
     private let model: AppModel
     private let notifications = TestNotifications()
 
@@ -57,6 +57,21 @@ final class ScreenTests {
         try #require(await window.press("Remove folder"))
         try #require(await eventually { self.model.store.parentFolders.isEmpty && self.model.store.projects.isEmpty })
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "alpha").path))
+    }
+
+    @Test func foldersAreHeadingsAndFoldAwayInThePanel() async throws {
+        let site = folder.appending(path: ".apart/site")
+        try FileManager.default.createDirectory(at: site, withIntermediateDirectories: true)
+        model.store.add([site])
+        let panel = HiddenWindow(model.panel, size: .init(width: 360, height: 620))
+        defer { panel.close() }
+        try #require(await eventually { panel.shows("Not running") && !panel.shows("Not in a watched folder") })
+        model.settings.grouping = .folder
+        try #require(await eventually { panel.shows(self.folder.lastPathComponent) && panel.shows("Not in a watched folder") && !panel.shows("Not running") })
+        try #require(await panel.press(folder.lastPathComponent))
+        try #require(await eventually { !panel.shows("alpha") && panel.shows("site") })
+        try #require(await panel.press(folder.lastPathComponent))
+        try #require(await eventually { panel.shows("alpha") })
     }
 
     @Test func aCrashNotifiesWithoutTheOutputAndGoesAwayWhenCleared() async throws {

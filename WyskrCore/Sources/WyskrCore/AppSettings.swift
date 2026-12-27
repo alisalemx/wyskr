@@ -18,7 +18,7 @@ public enum AppPlace: String, CaseIterable, Sendable {
 
 /// What the headings in the list of projects are about.
 public enum ProjectGrouping: String, CaseIterable, Sendable {
-    case activity, gitStatus
+    case activity, gitStatus, folder
 }
 
 /// What the person picked in Settings.

@@ -57,6 +57,17 @@ struct ProjectArrangementTests {
         #expect(groups(arrange([.pinned, .changes, .synced], pinned: [0]).holding(before)) == [.pinned, .synced, .synced])
     }
 
+    @Test func aProjectLeavesItsFolderWhileHeldWhenTheFolderIsRemoved() {
+        let work = ParentFolder(path: "/made-up")
+        func arrange(_ folder: ParentFolder?, runningFirst: Bool) -> ProjectArrangement {
+            let place = ProjectArrangement.Place(group: folder.map(ProjectGroup.folder) ?? .unwatched, isFirst: runningFirst, isPinned: false, folder: folder)
+            return ProjectArrangement(grouping: .folder, isSettled: true, places: [projects[1].id: place])
+        }
+        let before = arrange(work, runningFirst: false)
+        #expect(arrange(work, runningFirst: true).holding(before) == before)
+        #expect(arrange(nil, runningFirst: false).holding(before).group(of: projects[1]) == .unwatched)
+    }
+
     @Test func groupsByWhatIsRunningNeverHold() {
         let before = arrange([.idle, .idle, .idle], by: .activity)
         #expect(groups(arrange([.running, .idle, .idle], by: .activity).holding(before)) == [.running, .idle, .idle])

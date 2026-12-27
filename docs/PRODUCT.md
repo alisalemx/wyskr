@@ -58,7 +58,7 @@ The first version is a public release, downloaded from outside the Mac App Store
 - Selecting several projects in the window, to pin, unpin, or remove them or stop their servers together (December 26, 2026)
   - Before stopping several servers, it shows the program and folder of each one it didn't start, in one question. When Wyskr started them all, it doesn't ask, the same as for one.
   - It can't start several at once, because each one may need its command approved first.
-- A choice of how projects are grouped, by what's running or by Git status, for the panel and the window together (December 26, 2026)
+- A choice of how projects are grouped, by what's running, by Git status, or by watched folder, for the panel and the window together (December 27, 2026)
 - A menu bar panel and a full window
 - A right-click menu on the menu bar icon, to open Wyskr or its settings, or quit (December 27, 2026)
 - A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
