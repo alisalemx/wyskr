@@ -29,7 +29,7 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
   - The panel is 360 points wide and as tall as its list, up to about 600 points before the list scrolls.
   - The branch is beside the project's name. When they don't both fit, a short one stays whole and the long one is shortened. Two long ones share the line, with a little more for the name. (December 26, 2026)
   - While "Not running" is folded, its heading says how many of its projects aren't synced.
-- **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the panel's last three items, **Open Wyskr**, **Settings…**, and **Quit**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
+- **Right-click menu:** a right-click or Control-click on the menu bar icon opens a Mac menu with the items at the end of the panel, **Open Wyskr**, **Settings…**, and **Quit**. It opens under the icon, and an open panel closes first, so the two never overlap. (December 27, 2026)
 - **Window:** a list of projects beside one project's Git status, servers, and output. Every project in the list has two lines, its name and its status, so the rows are the same height and the list is easy to scan. A long name is shortened in the middle, here and in the panel, because the end often tells two apart. The project's details show it in full. The output fills the room that's left, and everything scrolls when there isn't enough.
 - **Several projects selected:** the window's list takes Command, Shift, the arrow keys, and Command-A the way Finder does, and the menu bar panel stays a quick look with no selection. (December 26, 2026)
   - The right side keeps showing the project that was open. When that one leaves the selection, it shows the first selected one in the list, and stays on it.
@@ -41,11 +41,14 @@ Both group projects the same way, which Settings offers two choices for. By **Wh
 - **Pinned projects:** Control-click a project in either list and choose **Pin project** or **Unpin project**. (December 26, 2026)
   - Pinned projects have a heading of their own above "Not running", so they need no icon. Without any pins, there's no heading.
   - Running goes first, pinned or not. A pinned project that's running or closed has a small grey pin after its name, because its heading doesn't say that it's pinned. It goes back under "Pinned" when it stops.
-- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, how projects are grouped, whether it checks GitHub, and the folders it watches. (December 26, 2026)
+- **Settings:** a standard Mac Settings window, with where Wyskr shows, whether it opens at login, how projects are grouped, whether it checks GitHub for new commits and new versions, and the folders it watches. (December 26, 2026)
   - It shows in the menu bar and the Dock, or in only one of them. Both is the default, and it's never in neither, because then nothing would open it. Dragging its icon out of the menu bar puts it in the Dock.
   - Settings and Quit are always within reach: in the app's own menu when it's in the Dock, and at the end of the panel when it's in the menu bar. Without the Dock icon the app has no menu of its own, so the window gets a gear button with both and About, in case macOS hides the menu bar icon.
   - Opening at login leaves the window closed.
-  - **Check GitHub for new commits** sits in a group of its own, with a line under it that says whose sign-in it uses, because it's the only setting that takes Wyskr online. When the GitHub CLI is missing or signed out, that line says what to do.
+  - **Check GitHub for new commits** and **Check for new versions of Wyskr** share a group, because they're the only settings that take Wyskr online. The line under the first says whose sign-in it uses. When the GitHub CLI is missing or signed out, that line says what to do.
+- **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings, which also says which version the person has. (December 27, 2026)
+  - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.
+  - It stays until the person updates or turns the check off, and there's nothing in its place otherwise.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu, or from the window's gear button without the Dock icon. (December 26, 2026)
   - The logo is Fluffy Pixel's own file, never redrawn or recoloured to match Wyskr. In light mode it's the file's dark brown, and in dark mode it has the colours from fluffypixel.ca, because the brown can't be seen there.
   - The logo is 15 by 5 pixels, so its size is a multiple of that, which keeps its edges sharp.

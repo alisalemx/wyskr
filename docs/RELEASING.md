@@ -40,4 +40,7 @@ Joining later costs US$99 a year and takes away that warning. Before that:
 
 ## How people find out about updates
 
-People see new versions on GitHub, where anyone can choose **Watch**, then **Custom**, then **Releases**. Wyskr doesn't look for updates itself, because that would be a new connection to the internet, and [SECURITY.md](SECURITY.md) leaves that choice to Ali.
+Wyskr can check GitHub Releases for a newer version and link to it, once the person turns that on in Settings. [PRODUCT.md](PRODUCT.md) says how it works, and [SECURITY.md](SECURITY.md) what it sends. (December 27, 2026) Version 0.1.0 doesn't have the check.
+
+- **It goes by the tag of GitHub's "latest" release,** so a tag has to be a `v` and three numbers. Wyskr ignores any other.
+- **Anyone can also hear about releases from GitHub,** with **Watch**, then **Custom**, then **Releases**.

@@ -19,9 +19,10 @@ struct GitHubBranch: Hashable, Sendable {
     }
 }
 
-/// The only part of Wyskr that goes online, and only when the person turns it on in Settings.
+/// The only part of Wyskr that goes online. Each of its two questions, about a project's branches and about Wyskr's own latest
+/// version, is only asked when the person turns it on in Settings.
 ///
-/// It asks through the GitHub CLI, `gh`, which keeps the person's sign-in and sends it to GitHub itself, so Wyskr never sees it.
+/// It asks about branches through the GitHub CLI, `gh`, which keeps the person's sign-in and sends it to GitHub itself, so Wyskr never sees it.
 /// Git isn't involved, so a project's Git settings have no say in what runs or where the request goes.
 struct GitHub {
     enum Failure: Error {
@@ -114,6 +115,46 @@ struct GitHub {
         var status = SecKeychainStatus()
         guard SecKeychainCopyDefault(&keychain) == errSecSuccess, SecKeychainGetStatus(keychain, &status) == errSecSuccess else { return false }
         return status & SecKeychainStatus(kSecUnlockStateStatus) == 0
+    }
+}
+
+extension GitHub {
+    /// The version of Wyskr's latest release. GitHub leaves out drafts and pre-releases.
+    ///
+    /// It goes straight to GitHub without `gh` or a sign-in, because anyone can read this.
+    static func latestVersion(protocols: [AnyClass]? = nil) async throws -> AppVersion {
+        // Keeps no cookies, cache, or passwords.
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.httpShouldSetCookies = false
+        configuration.urlCredentialStorage = nil
+        configuration.timeoutIntervalForResource = 60
+        if let protocols { configuration.protocolClasses = protocols }
+        let session = URLSession(configuration: configuration, delegate: StaysOnGitHub(), delegateQueue: nil)
+        defer { session.finishTasksAndInvalidate() }
+
+        struct Release: Decodable { let tag_name: String }
+        guard let (data, response) = try? await session.data(for: latestVersionRequest),
+              (response as? HTTPURLResponse)?.statusCode == 200,
+              let release = try? JSONDecoder().decode(Release.self, from: data),
+              let version = AppVersion(release.tag_name) else { throw Failure.unavailable }
+        return version
+    }
+
+    static var latestVersionRequest: URLRequest {
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/alisalemx/wyskr/releases/latest")!)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        // macOS would otherwise add its own version and the person's languages.
+        request.setValue("Wyskr", forHTTPHeaderField: "User-Agent")
+        request.setValue("en", forHTTPHeaderField: "Accept-Language")
+        return request
+    }
+}
+
+/// Follows GitHub when it moves an address, but never to another host.
+private final class StaysOnGitHub: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        request.url?.scheme == "https" && request.url?.host() == "api.github.com" ? request : nil
     }
 }
 
