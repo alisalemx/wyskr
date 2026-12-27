@@ -136,11 +136,12 @@ final class ClickGate: NSObject, @MainActor NSStatusItemExpandedInterfaceDelegat
 }
 #endif
 
-/// What the end of the panel and the right-click menu both have.
+/// The end of the panel, and the right-click menu, which also has the update check. The panel leaves that out to stay a quick look.
 struct AppItems: View {
     let openWindow: OpenWindowAction
     let openSettings: OpenSettingsAction
     var closePanel: DismissAction?
+    var hasUpdateCheck = false
 
     var body: some View {
         // Teal, because it opens a page like the other links. A real menu leaves the colour out.
@@ -150,6 +151,7 @@ struct AppItems: View {
             openWindow(id: WyskrApp.windowID)
             NSApp.activate()
         }
+        if hasUpdateCheck { CheckForUpdatesButton() }
         Button("Settings…") {
             closePanel?()
             // First, because macOS may not open Settings for an app that isn't in front.

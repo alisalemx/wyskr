@@ -14,7 +14,7 @@ Wyskr is a Mac app that shows the Git status of your projects and which dev serv
 | [docs/RELEASING.md](docs/RELEASING.md) | What the version numbers mean and how a release is made. Read it before changing the version or anything about releases. |
 | `Wyskr/` | The app's screens, in Swift and SwiftUI. |
 | `WyskrTests/` | Tests that open the real screens in windows nobody can see, with throwaway projects and settings. `AppModel` in `Wyskr/` holds the view for each of the app's places, so the app and these tests open the same ones. |
-| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. `GitHub` is the only place that goes online, and only for what the person turned on in Settings. |
+| `WyskrCore/` | Everything that isn't a screen, as a Swift package, so its tests run without opening the app. `ProjectStore` holds the one list of projects, and every feature reads it from there. `Git` is the only place that runs Git, so nothing can skip its protections. `GitHub` is the only place that goes online, and only for what the person turned on in Settings or asked for with **Check for updates…**. |
 | `docs/pictures/` | The README's pictures, and `draw.sh`, which draws them from the app's own views with made-up projects. The README shows the dark ones to everyone, because Ali prefers them. Run it after a change to how the window or the panel looks, and check that nothing private is in them before committing. It needs npm and never opens a window anyone can see. |
 | `project.yml` | The source of the Xcode project. XcodeGen makes `Wyskr.xcodeproj` from it, and Git ignores that file so parallel branches don't conflict over it. |
 | `.agents/skills/` | The project's own skills. Use `verify` to check that a change works, `release` when Ali asks for a release, and `explainer` when Ali asks how something here works or wants it explained to someone else. `.claude/skills` links here for Claude Code. |
@@ -49,7 +49,7 @@ Tasks and open questions are in [GitHub Issues](https://github.com/alisalemx/wys
 ## Rules
 
 - **Wyskr only reads Git and never changes a project,** until Ali says otherwise. [PRODUCT.md](docs/PRODUCT.md) says what that covers.
-- **Wyskr only goes online to check GitHub for new commits and for new versions of Wyskr,** and only when the person turns each one on in Settings. [SECURITY.md](docs/SECURITY.md) says how. Ask Ali before adding any other connection.
+- **Wyskr only goes online to check GitHub for new commits and for new versions of Wyskr,** and only when the person turns each one on in Settings or chooses **Check for updates…**. [SECURITY.md](docs/SECURITY.md) says how. Ask Ali before adding any other connection.
 - **Keep the App Sandbox off.** A sandboxed app can't read other projects' folders freely or run their dev servers.
 - **Check a change for private information before committing.** This covers files, commit messages, and issues, and includes personal details and keys.
 - **Verify before calling it done.** After a change to how something behaves, run the `verify` skill in `.agents/skills/verify/` before telling Ali it works or committing.

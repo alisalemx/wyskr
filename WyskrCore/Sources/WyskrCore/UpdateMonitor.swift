@@ -1,6 +1,13 @@
 import Foundation
 import Observation
 
+/// What GitHub said when the person asked whether there's a newer version of Wyskr.
+public enum UpdateAnswer: Equatable, Sendable {
+    case newer(AppVersion)
+    case upToDate
+    case noAnswer
+}
+
 /// Whether there's a newer version of Wyskr. It only says so, and never downloads or installs one.
 @MainActor
 @Observable
@@ -19,6 +26,8 @@ public final class UpdateMonitor {
     private var latest: AppVersion?
     private var lastAnswer: Date?
     private var isChecking = false
+    /// Whether it's asking GitHub because the person chose to.
+    public private(set) var isCheckingNow = false
     private var hasFailed = false
 
     @ObservationIgnored private var lastFailure: Date?
@@ -49,7 +58,7 @@ public final class UpdateMonitor {
     /// What the check found, for Settings. Nothing while it's off.
     public func status(now: Date = .now) -> (title: String, detail: String)? {
         guard settings.checksForUpdates, let current else { return nil }
-        if isChecking { return ("Checking GitHub…", "You have \(current).") }
+        if isChecking || isCheckingNow { return ("Checking GitHub…", "You have \(current).") }
         if let newVersion { return ("Wyskr \(newVersion) is out", "You have \(current).") }
         if hasFailed { return ("No answer from GitHub", "Wyskr tries again in about an hour.") }
         guard let lastAnswer else { return nil }
@@ -67,7 +76,7 @@ public final class UpdateMonitor {
     /// Asks GitHub, when that's turned on and the last time was long enough ago.
     public func check(now: Date = .now) async {
         guard settings.checksForUpdates else { return forget() }
-        guard !isChecking else { return }
+        guard !isChecking, !isCheckingNow else { return }
         // A clock that was set back doesn't stop it for longer.
         if let lastAnswer, abs(now.timeIntervalSince(lastAnswer)) < Self.checkInterval { return }
         if let lastFailure, abs(now.timeIntervalSince(lastFailure)) < Self.retryInterval { return }
@@ -76,6 +85,22 @@ public final class UpdateMonitor {
         let answer = try? await ask()
         // It may have been turned off while it waited.
         guard settings.checksForUpdates else { return forget() }
+        remember(answer, now: now)
+    }
+
+    /// Asks GitHub once because the person chose to, also when the check is turned off. Only keeps the answer when it's on.
+    /// Nothing when it's already asking.
+    public func checkNow(now: Date = .now) async -> UpdateAnswer? {
+        guard !isCheckingNow else { return nil }
+        isCheckingNow = true
+        defer { isCheckingNow = false }
+        let answer = try? await ask()
+        if settings.checksForUpdates { remember(answer, now: now) }
+        guard let answer, let current else { return .noAnswer }
+        return answer > current ? .newer(answer) : .upToDate
+    }
+
+    private func remember(_ answer: AppVersion?, now: Date) {
         hasFailed = answer == nil
         lastFailure = answer == nil ? now : nil
         guard let answer else { return }

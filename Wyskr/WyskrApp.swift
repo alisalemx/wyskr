@@ -30,6 +30,7 @@ struct WyskrApp: App {
             CommandGroup(replacing: .appInfo) {
                 AboutButton()
                 UpdateButton().reads(model)
+                CheckForUpdatesButton().reads(model)
             }
         }
 
