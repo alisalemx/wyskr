@@ -56,6 +56,16 @@ final class AppSettingsTests {
         #expect(AppSettings(defaults: defaults).grouping == .folder)
     }
 
+    @Test func opensAddressesInTheDefaultBrowserUntilSomeonePicksAnother() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(settings.browser == nil)
+        let browser = Browser(id: "com.example.browser", name: "Example")
+        settings.browser = browser
+        #expect(AppSettings(defaults: defaults).browser == browser)
+        settings.browser = nil
+        #expect(AppSettings(defaults: defaults).browser == nil)
+    }
+
     @Test func aSavedPlaceItDoesNotKnowMeansBoth() {
         defaults.set("moon", forKey: AppSettings.placeKey)
         #expect(AppSettings(defaults: defaults).place == .menuBarAndDock)

@@ -54,12 +54,12 @@ final class HiddenWindow {
 
     func shows(_ text: String) -> Bool { texts.contains { $0.contains(text) } }
 
-    /// Presses the button once it's there. False when it never comes.
-    func press(_ label: String) async -> Bool {
+    /// Presses the button, or the link, once it's there. False when it never comes.
+    func press(_ label: String, role: NSAccessibility.Role = .button) async -> Bool {
         await eventually {
             self.elements.contains {
                 let button = $0 as AnyObject
-                return button.accessibilityRole?() == .button && Self.text(of: $0).contains(label) && button.accessibilityPerformPress?() == true
+                return button.accessibilityRole?() == role && Self.text(of: $0).contains(label) && button.accessibilityPerformPress?() == true
             }
         }
     }

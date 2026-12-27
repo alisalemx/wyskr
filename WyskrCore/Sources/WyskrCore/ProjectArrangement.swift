@@ -54,6 +54,8 @@ public struct ProjectArrangement: Equatable, Sendable {
     /// Whether enough is known to put the projects under their headings.
     public let isSettled: Bool
     var places: [Project.ID: Place]
+    /// The watched folders in the order of their headings.
+    var folders: [ParentFolder] = []
 
     public init() {
         self.init(grouping: .activity, isSettled: false, places: [:])
@@ -77,9 +79,8 @@ public struct ProjectArrangement: Equatable, Sendable {
         case .folder: .unwatched
         }
         let groups = Dictionary(grouping: projects) { places[$0.id]?.group ?? unknown }
-        let folders = groups.keys.compactMap { if case .folder(let folder) = $0 { folder } else { nil } }
         let order: [ProjectGroup] = [.closed, .running, .pinned, .idle, .changes, .pushOrPull, .noRemoteBranch, .unsure, .synced, .notGit, .reading]
-            + ProjectStore.sorted(Set(folders)).map(ProjectGroup.folder) + [.unwatched]
+            + folders.map(ProjectGroup.folder) + [.unwatched]
         return order.compactMap { kind in
             groups[kind].map { projects in
                 let isFirst = { (project: Project) in places[project.id]?.isFirst ?? false }
@@ -122,7 +123,9 @@ extension ServerRunner {
             }
             return (project.id, place)
         }
-        return ProjectArrangement(grouping: grouping, isSettled: isSettled, places: Dictionary(places) { first, _ in first })
+        var arrangement = ProjectArrangement(grouping: grouping, isSettled: isSettled, places: Dictionary(places) { first, _ in first })
+        if grouping == .folder { arrangement.folders = monitor.store.parentFoldersByTitle }
+        return arrangement
     }
 
     private func folderPlace(of project: Project, activity: ProjectGroup, isPinned: Bool) -> ProjectArrangement.Place {

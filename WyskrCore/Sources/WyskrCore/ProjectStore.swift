@@ -96,6 +96,13 @@ public final class ProjectStore {
         return isShared ? parent.displayPath : parent.name
     }
 
+    /// The watched folders in the order of their headings, by what each one says.
+    var parentFoldersByTitle: [ParentFolder] {
+        parentFolders.map { (folder: $0, title: title(of: $0)) }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+            .map(\.folder)
+    }
+
     private static func parent(of project: Project) -> ParentFolder {
         ParentFolder(path: (project.path as NSString).deletingLastPathComponent)
     }
@@ -220,7 +227,7 @@ public final class ProjectStore {
         defaults.set(parentFolders.map(\.path), forKey: Self.parentFoldersKey)
     }
 
-    nonisolated static func sorted<Item: Folder>(_ items: Set<Item>) -> [Item] {
+    private static func sorted<Item: Folder>(_ items: Set<Item>) -> [Item] {
         items.sorted {
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.path < $1.path : order == .orderedAscending

@@ -307,8 +307,8 @@ final class ServerRunnerTests {
         let clients = try folder("/clients"), first = try folder("a/work"), second = try folder("b/Work")
         func names() -> [[String]] { groups(by: .folder).map { $0.projects.map(\.name) } }
 
-        #expect(groups(by: .folder).map(\.kind) == [.folder(clients), .folder(first), .folder(second), .unwatched])
-        #expect(names() == [["iota"], ["eta", "zeta"], ["theta"], [project.name]])
+        #expect(groups(by: .folder).map(\.kind) == [.folder(first), .folder(second), .folder(clients), .unwatched])
+        #expect(names() == [["eta", "zeta"], ["theta"], ["iota"], [project.name]])
         #expect(store.title(of: clients) == "clients")
         #expect(store.title(of: first) == first.displayPath && store.title(of: second) == second.displayPath)
 

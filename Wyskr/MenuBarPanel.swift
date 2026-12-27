@@ -146,7 +146,8 @@ private struct PanelGroup: View {
             if let previous, isActive(project) || isActive(previous) {
                 // Only a project with its servers has room of its own on the side of the line.
                 if !isActive(previous) { Color.clear.frame(height: 6) }
-                PanelDivider()
+                // Inside a folder, a line would look like the start of another one.
+                if !kind.isFolder { PanelDivider() }
                 if !isActive(project) { Color.clear.frame(height: 6) }
             }
             if isActive(project) { ActiveProject(project: project) } else { IdleProject(project: project) }
@@ -160,11 +161,14 @@ private struct PanelGroup: View {
                 PanelHeading(kind: kind, projects: projects)
                 Spacer()
                 if !isOpen {
-                    if !kind.saysSyncStatus {
-                        NotSyncedCount(projects: hidden)
-                    } else if !hidden.isEmpty {
-                        Text("\(hidden.count) hidden").font(.subheadline).foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        if kind != .idle, !hidden.isEmpty {
+                            Text("\(hidden.count) hidden").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        // The other headings already say it.
+                        if kind == .idle || kind.isFolder { NotSyncedCount(projects: hidden, isAfterText: kind.isFolder) }
                     }
+                    .fixedSize()
                 }
                 Image(systemName: "chevron.right")
                     .fontWeight(.semibold)
@@ -194,11 +198,11 @@ private extension ProjectGroup {
         }
     }
 
-    /// Whether the heading already says how its projects compare with their remote branches.
-    var saysSyncStatus: Bool {
+    /// Whether it's one of the headings by folder.
+    var isFolder: Bool {
         switch self {
-        case .idle, .folder, .unwatched: false
-        default: true
+        case .folder, .unwatched: true
+        default: false
         }
     }
 }
@@ -363,12 +367,15 @@ private extension LayoutSubview {
 /// How many projects need attention, for a heading that's folded away.
 private struct NotSyncedCount: View {
     let projects: [Project]
+    /// Puts a dot before it, like between the parts of a status.
+    let isAfterText: Bool
 
     @Environment(GitMonitor.self) private var git
 
     var body: some View {
         let count = projects.count { git.state(of: $0)?.marks().contains(where: \.needsAttention) ?? false }
         if count > 0 {
+            if isAfterText { Text("·").font(.subheadline).foregroundStyle(.secondary) }
             Text("\(count) not synced").font(.subheadline)
         }
     }

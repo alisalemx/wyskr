@@ -4,6 +4,15 @@ import SwiftUI
 import Testing
 @testable import WyskrCore
 
+/// The browsers of a made-up Mac, and what was opened in each.
+@MainActor
+private final class FakeMac {
+    var installed: [Browser]
+    var opened: [(url: URL, browser: Browser?)] = []
+
+    init(installed: [Browser]) { self.installed = installed }
+}
+
 /// Opens the real screens with throwaway projects and settings. A screen that can't find what it reads crashes the tests.
 @MainActor
 @Suite(.serialized)
@@ -194,6 +203,42 @@ final class ScreenTests {
         }
         #expect(await eventually { menu.update(); return menu.items.count == 3 })
         (places.map(\.0) + [icon]).forEach { $0.close() }
+    }
+
+    @Test func addressesOpenInThePickedBrowser() async throws {
+        let alpha = try project("alpha")
+        let chosen = Browser(id: "com.example.chosen", name: "Chosen"), standard = Browser(id: "com.example.default", name: "Standard")
+        let mac = FakeMac(installed: [chosen, standard])
+        // Never opens a real browser.
+        let browsers = Browsers(standard: { standard }, installed: { mac.installed }, open: { mac.opened.append(($0, $1)) })
+        let address = ServerAddress(host: "localhost", port: 5999)
+        let server = DevServer(id: .init(pid: 1, started: 1), program: "node", folder: alpha.path, addresses: [address], script: nil)
+        let row = ServerRow(item: .outside(OutsideRun(script: nil, servers: [server])), project: alpha) { _ in }
+        let window = HiddenWindow(row.environment(\.browsers, browsers).reads(model), size: .init(width: 400, height: 60))
+        defer { window.close() }
+
+        try #require(await window.press(address.text, role: .link))
+        model.settings.browser = chosen
+        try #require(await window.press(address.text, role: .link))
+        mac.installed = [standard]
+        try #require(await window.press(address.text, role: .link))
+        #expect(mac.opened.map(\.browser) == [nil, chosen, nil], "The default, the picked one, and the default again once that's gone")
+        #expect(mac.opened.allSatisfy { $0.url == address.url })
+
+        let settings = HiddenWindow(model.settingsWindow.environment(\.browsers, browsers), size: .init(width: 420, height: 500))
+        defer { settings.close() }
+        #expect(await eventually { settings.shows("Chosen isn’t on this Mac, so they open in Standard.") })
+        #expect(model.settings.browser == chosen, "It works again once it's back")
+        model.settings.browser = nil
+        #expect(await eventually { settings.shows("Default (Standard)") && !settings.shows("isn’t on this Mac") })
+    }
+
+    @Test func listsOnlyBrowsersForPeople() {
+        #expect(Browsers.isForPeople(URL(filePath: "/Applications/Safari.app")))
+        #expect(Browsers.isForPeople(URL(filePath: "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app")))
+        for path in ["/Users/example/.cache/puppeteer/Chrome.app", "/Users/example/Library/Caches/ms-playwright/Playwright.app", "/Users/example/.Trash/Firefox.app"] {
+            #expect(!Browsers.isForPeople(URL(filePath: path)), "\(path)")
+        }
     }
 
     @Test func onlySomeClicksAreForTheMenu() {
