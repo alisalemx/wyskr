@@ -165,6 +165,32 @@ final class ScreenTests {
         try #require(await eventually { window.shows("Open Wyskr") && !window.shows("made-up error") })
     }
 
+    @Test func outputOpensAtItsEndAndFollowsNewLines() throws {
+        let view = OutputScrollView()
+        let text = try #require(view.documentView as? NSTextView)
+        func isAtEnd() -> Bool { abs(view.contentView.bounds.maxY - text.frame.maxY) < 1 }
+        let lines = (1...500).map { "line \($0)" }.joined(separator: "\n")
+        view.show(lines)
+        view.setFrameSize(NSSize(width: 400, height: 200))
+        #expect(isAtEnd() && text.frame.height > 200)
+        view.show(lines + "\nnew")
+        #expect(isAtEnd())
+        view.setFrameSize(NSSize(width: 300, height: 120))
+        #expect(isAtEnd())
+
+        // New lines leave someone who scrolled up, and what they selected, alone.
+        view.contentView.scroll(to: NSPoint(x: 0, y: 50))
+        text.setSelectedRange(NSRange(location: 0, length: 6))
+        view.show(lines + "\nnew\nnewer")
+        #expect(view.contentView.bounds.minY == 50)
+        #expect(text.selectedRange() == NSRange(location: 0, length: 6) && text.string.hasSuffix("newer"))
+
+        let short = OutputScrollView()
+        short.show("one line")
+        short.setFrameSize(NSSize(width: 400, height: 200))
+        #expect(short.contentView.bounds.minY == 0)
+    }
+
     @Test func theIconHasARightClickMenu() async throws {
         let window = HiddenWindow(model.menuBarIcon, size: .init(width: 40, height: 40))
         defer { window.close() }
