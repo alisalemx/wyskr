@@ -104,24 +104,6 @@ extension ServerRun {
     }
 }
 
-/// The last part of what a server printed. It opens at the end and follows new lines, and short output starts at the top.
-struct ServerOutput: View {
-    let run: ServerRun
-
-    var body: some View {
-        ScrollView {
-            Text(run.output.isEmpty ? "No output yet" : run.output)
-                .font(.callout.monospaced())
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .contentMargins(10, for: .scrollContent)
-        .defaultScrollAnchor(.bottom)
-        .defaultScrollAnchor(.top, for: .alignment)
-        .background(.quinary, in: .rect(cornerRadius: 10))
-    }
-}
-
 struct QuestionView: View {
     let question: Question
 
