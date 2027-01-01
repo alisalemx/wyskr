@@ -1,11 +1,10 @@
 import SwiftUI
 import WyskrCore
 
-/// Reads every project's Git status and looks for running servers right away. Its arrow turns while Wyskr is working, and a
-/// tick takes its place for a moment after, because often nothing in the list changes.
+/// Reads every project's Git status and looks for running servers right away. A spinner takes the arrow's place while Wyskr is
+/// working, and then a tick for a moment, because often nothing in the list changes.
 struct RefreshButton: View {
     @Environment(Refresher.self) private var refresher
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let phase = refresher.phase
@@ -20,14 +19,13 @@ struct RefreshButton: View {
                 Text("Refresh")
             } icon: {
                 ZStack {
-                    // Two images, because one that changes its symbol while it turns shows the tick at an angle.
+                    // Two images, so the tick can fade in by itself.
                     if let result = phase.result {
                         Image(systemName: result).transition(.opacity)
                     } else {
-                        Image(systemName: "arrow.clockwise")
-                            // With Reduce Motion on, it's only grey while Wyskr is working.
-                            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: phase == .working && !reduceMotion)
-                            .transition(.opacity)
+                        RefreshArrow(isWorking: phase == .working)
+                            // It leaves at once, because it's no longer grey by then and would flash behind the tick.
+                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
                     }
                 }
                 .animation(.easeOut(duration: 0.2), value: phase)

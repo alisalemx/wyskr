@@ -148,7 +148,6 @@ struct CheckGitHub: View {
 struct CheckForUpdates: View {
     @Environment(AppSettings.self) private var settings
     @Environment(UpdateMonitor.self) private var updates
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var settings = settings
@@ -184,9 +183,7 @@ struct CheckForUpdates: View {
             Label {
                 Text("Check for updates")
             } icon: {
-                // The same as the refresh button for projects. With Reduce Motion on, it's only grey while Wyskr is asking.
-                Image(systemName: "arrow.clockwise")
-                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: updates.isAsking && !reduceMotion)
+                RefreshArrow(isWorking: updates.isAsking)
             }
         }
         .labelStyle(.iconOnly)
