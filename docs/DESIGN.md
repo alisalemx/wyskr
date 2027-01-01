@@ -64,7 +64,7 @@ Both group projects the same way, which Settings offers three choices for. By **
   - It goes away once the server starts again, its output is cleared, or Wyskr quits, because then there's nothing left to see.
 - **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings. (December 27, 2026)
   - In Settings, the line under the switch always says what the check does, and a row under it says what it found: a newer version, that this is the latest one and when it checked, or that GitHub didn't answer.
-  - A refresh button at the end of that row checks again, and the answer shows in the row, with no alert. It's an arrow without text that turns while Wyskr asks, and it's off until the answer comes. With Reduce Motion on, it's only grey. It stays last, after **Get Wyskr 0.2.0**, so it doesn't move when a check finds a newer version. (January 1, 2027)
+  - A refresh button at the end of that row checks again, and the answer shows in the row, with no alert. It's an arrow without text, and it's off until the answer comes. While Wyskr asks, it shows the same spinner as **Refresh**. It stays last, after **Get Wyskr 0.2.0**, so it doesn't move when a check finds a newer version. (January 1, 2027)
   - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.
   - It stays until the person updates or turns the check off, and there's nothing in its place otherwise.
 - **Check for updates…:** asks GitHub right away, from the right-click menu, Wyskr's own menu, and the gear button. The panel leaves it out to stay a quick look, and Settings has its own button for it. (December 27, 2026)
@@ -101,7 +101,7 @@ Both group projects the same way, which Settings offers three choices for. By **
   - Reading Git again shows only after a second. It usually takes less than half of one and happens every few seconds, so showing each one would flicker all day.
   - The line is grey, because being busy is neither good nor bad. It's thin and half strength, fades out behind itself, and goes around once every two seconds, because a check often covers most of the list at once. Don't make it fainter, or a check is easy to miss. With Reduce Motion on, it's a dotted ring that stays still, because a solid one looks like another kind of mark.
 - **Refresh:** an arrow beside **+**, in the same place in the panel and the window. It isn't there when there are no projects, because there's nothing to read. (January 1, 2027)
-  - The arrow turns and the button is grey while Wyskr works, for at least 0.8 seconds, because most refreshes are too quick to see. Then a tick takes its place for a moment, because often nothing in the list changes. With Reduce Motion on, the arrow is only grey.
+  - The Mac's own small spinner takes the arrow's place while Wyskr works, for at least 0.8 seconds, because most refreshes are too quick to see. Then a tick shows for a moment, because often nothing in the list changes. Nothing around it moves. With Reduce Motion on, the arrow stays and is only grey.
   - When GitHub was asked and there's no answer, it shows an exclamation mark in a circle instead of the tick, and "Couldn’t check GitHub" takes the place of "Checking GitHub…" for about 4 seconds. A check that Wyskr does by itself still says nothing, because nobody is waiting for it.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
@@ -166,3 +166,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Let people select several projects in the window with Shift, Command, and the other usual keys. (December 26, 2026, on the window's list)
 - Don't change the right side while several projects are selected. The Control-click menu is enough. (December 26, 2026, on a view that said how many were selected)
 - Make the localhost addresses teal, not the Mac's link blue. (December 26, 2026, on the panel in light and dark)
+- Use the Mac's own spinner in a refresh button, and don't spin its arrow. (January 1, 2027, on the arrow that turned)
