@@ -21,6 +21,7 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
 - **Checking GitHub for new commits** works like this. (December 26, 2026)
   - Wyskr asks through the GitHub CLI, `gh`, which sends its own sign-in to github.com. Wyskr never reads, shows, stores, or logs that sign-in, and throws away anything `gh` says about an error.
   - A project only supplies the name of a GitHub repo and a branch, and Wyskr checks their form. The project's Git settings can't choose another host or start a program, because Git takes no part in the request. Git still runs offline, as above, to read those names and compare the answer.
+  - It asks about every five minutes while the panel or the window is showing, and each time the person clicks the refresh button. With the setting off, that button stays offline. (January 1, 2027)
   - The request can only read. It asks for the branch's latest commit and nothing else.
   - It never asks the person to sign in. It skips the check when the keychain is locked, because macOS would ask for a password.
   - `gh` runs outside `sandbox-exec`, because it sometimes has to save a renewed sign-in. Wyskr turns off its usage reports and update checks.

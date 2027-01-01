@@ -38,6 +38,8 @@ public final class GitMonitor {
     @ObservationIgnored private var reading: Set<Project.ID> = []
     @ObservationIgnored private var isChecking = false
     @ObservationIgnored private var lastCheck: Date?
+    /// Whether the last check got an answer.
+    @ObservationIgnored private var hasAnswer = true
     @ObservationIgnored private var answers: [Project.ID: GitHubAnswer] = [:]
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let askGitHub: AskGitHub
@@ -115,6 +117,28 @@ public final class GitMonitor {
         if !hasReadAll { hasReadAll = true }
     }
 
+    /// Reads every project right now, and asks GitHub too when that's turned on, however recent the last time was.
+    /// False when GitHub was asked and there's no answer.
+    func refreshNow(_ projects: [Project]) async -> Bool {
+        await readAll(projects)
+        return await checkGitHub(projects, isAsked: true)
+    }
+
+    /// Reads every project from the start. One that's already being read is read again after that, because
+    /// something may have changed since that reading began.
+    private func readAll(_ projects: [Project]) async {
+        var waiting = projects
+        while !waiting.isEmpty, !Task.isCancelled {
+            let free = waiting.filter { !reading.contains($0.id) }
+            if free.isEmpty {
+                try? await Task.sleep(for: .milliseconds(50))
+            } else {
+                waiting.removeAll(where: free.contains)
+                await refresh(free)
+            }
+        }
+    }
+
     private func noticeSlowReading(of project: Project) -> Task<Void, Never> {
         Task {
             try? await Task.sleep(for: Self.slowReading)
@@ -124,16 +148,26 @@ public final class GitMonitor {
     }
 
     /// Asks GitHub about every project's branch in one go, when that's turned on and the last time was long enough ago.
-    func checkGitHub(_ projects: [Project], now: Date = .now) async {
-        guard settings.checksGitHub, !isChecking, reading.isEmpty else { return }
-        if let lastCheck, abs(now.timeIntervalSince(lastCheck)) < Self.checkInterval { return }
+    /// When the person asked for it, the last time doesn't matter. False when there's no answer.
+    @discardableResult
+    func checkGitHub(_ projects: [Project], now: Date = .now, isAsked: Bool = false) async -> Bool {
+        if isAsked {
+            let previous = lastCheck
+            while settings.checksGitHub, isChecking || !reading.isEmpty, !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            // One that began in the meantime is just as new.
+            guard lastCheck == previous else { return hasAnswer }
+        }
+        guard settings.checksGitHub, !isChecking, reading.isEmpty else { return true }
+        if !isAsked, let lastCheck, abs(now.timeIntervalSince(lastCheck)) < Self.checkInterval { return true }
         isChecking = true
         defer {
             isChecking = false
             if !checking.isEmpty { checking = [] }
         }
 
-        guard let git = Git.find() else { return }
+        guard let git = Git.find() else { return true }
         var branches: [Project.ID: (head: GitStatus.Head, branch: GitHubBranch, copy: String)] = [:]
         for project in projects {
             guard case .status(let status)? = states[project.id],
@@ -142,16 +176,21 @@ public final class GitMonitor {
             checking.insert(project.id)
         }
         // It may have been turned off while Git was reading.
-        guard !branches.isEmpty, settings.checksGitHub else { return }
+        guard !branches.isEmpty, settings.checksGitHub else { return true }
         lastCheck = now
         do {
             let commits = try await askGitHub(Array(Set(branches.values.map(\.branch))))
-            guard settings.checksGitHub else { return forgetGitHub() }
+            guard settings.checksGitHub else {
+                forgetGitHub()
+                return true
+            }
             answers = branches.compactMapValues { item in
                 commits[item.branch].map { GitHubAnswer(head: item.head, copy: item.copy, commit: $0, date: now) }
             }
+            hasAnswer = true
             if gitHubProblem != nil { gitHubProblem = nil }
         } catch {
+            hasAnswer = false
             // Offline or refused, so the last answers stay with their own date.
             let problem: GitHubProblem? = switch error as? GitHub.Failure {
             case .notInstalled: .notInstalled
@@ -159,9 +198,10 @@ public final class GitMonitor {
             case .unavailable, nil: nil
             }
             if gitHubProblem != problem { gitHubProblem = problem }
-            return
+            return false
         }
-        await refresh(projects)
+        await readAll(projects)
+        return true
     }
 
     private func forgetGitHub() {

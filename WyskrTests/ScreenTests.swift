@@ -345,6 +345,20 @@ final class ScreenTests {
         #expect(!RightClickMenu.isForMenu(buttons: 0, keys: [.control, .option]), "VoiceOver's press opens the panel")
     }
 
+    @Test func refreshingInThePanelAndTheWindow() async throws {
+        let panel = HiddenWindow(model.panel, size: .init(width: 360, height: 620)), window = HiddenWindow(model.window)
+        defer { panel.close(); window.close() }
+        for (place, name) in [(panel, "alpha"), (window, "beta")] {
+            try #require(await eventually { self.model.refresher.phase == .idle })
+            let project = try project(name)
+            try Data("new".utf8).write(to: project.folder.appending(path: "new"))
+            try #require(await place === window ? place.pressInToolbar("Refresh") : place.press("Refresh"))
+            try #require(await eventually { self.model.refresher.phase == .working })
+            try #require(await eventually { self.model.refresher.phase == .done })
+            #expect(self.model.git.state(of: project)?.summary == "main · 1 change")
+        }
+    }
+
     @Test func settingsRecordsThePanelShortcut() async throws {
         let window = HiddenWindow(model.settingsWindow, size: .init(width: 420, height: 600))
         defer { window.close() }

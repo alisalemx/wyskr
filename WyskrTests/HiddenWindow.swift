@@ -34,14 +34,15 @@ final class HiddenWindow {
         window.close()
     }
 
+    private static func all(in element: Any) -> [NSObject] {
+        guard let element = element as? NSObject else { return [] }
+        return [element] + ((element as AnyObject).accessibilityChildren?() ?? []).flatMap(all)
+    }
+
     /// Everything that can be read or pressed, in the sheet when there is one.
     private var elements: [NSObject] {
-        func all(in element: Any) -> [NSObject] {
-            guard let element = element as? NSObject else { return [] }
-            return [element] + ((element as AnyObject).accessibilityChildren?() ?? []).flatMap(all)
-        }
         guard let content = (window.attachedSheet ?? window).contentView else { return [] }
-        return all(in: content)
+        return Self.all(in: content)
     }
 
     private static func text(of element: NSObject) -> String {
@@ -65,6 +66,16 @@ final class HiddenWindow {
             }
         }
         return Dictionary(menus) { first, _ in first }
+    }
+
+    /// Presses a button in the toolbar, which is outside the window's content. It only looks inside buttons and not menus,
+    /// because asking SwiftUI about those this way crashes.
+    func pressInToolbar(_ label: String) async -> Bool {
+        await eventually {
+            (self.window.toolbar?.items ?? []).filter { $0.label == label }.compactMap(\.view).flatMap(Self.all).contains {
+                ($0 as AnyObject).accessibilityRole?() == .button && ($0 as AnyObject).accessibilityPerformPress?() == true
+            }
+        }
     }
 
     /// Presses the button, or the link, once it's there. False when it never comes.

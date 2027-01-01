@@ -79,17 +79,20 @@ private struct WorkRing: View {
     }
 }
 
-/// Says what Wyskr is busy with, in room that's empty the rest of the time.
+/// Says what Wyskr is busy with, or that GitHub couldn't be checked when the person asked, in room that's empty the rest of the time.
 struct WorkNote: View {
     let work: GitMonitor.Work?
 
+    @Environment(Refresher.self) private var refresher
+
     var body: some View {
+        let text = work?.text ?? refresher.phase.note
         ZStack(alignment: .trailing) {
-            if let work {
-                Text(work.text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).transition(.opacity)
+            if let text {
+                Text(text).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: work)
+        .animation(.easeOut(duration: 0.2), value: text)
     }
 }
 

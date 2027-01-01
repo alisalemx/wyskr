@@ -426,6 +426,81 @@ final class GitStatusTests {
         #expect(status()?.gitHubCheck == nil)
     }
 
+    @Test @MainActor func aRefreshReadsEverythingRightAwayAndChangesNothing() async throws {
+        let repo = try makeRepo("repo")
+        let defaults = try #require(UserDefaults(suiteName: root.appending(path: "list").path))
+        let store = ProjectStore(defaults: defaults), monitor = try offlineMonitor()
+        store.add([repo])
+        let project = try #require(store.projects.first)
+        let refresher = Refresher(store: store, git: monitor, servers: ServerMonitor(store: store))
+        await refresher.refresh()
+        #expect(monitor.state(of: project)?.summary == "main · No changes")
+        #expect(refresher.phase == .done, "It says that it's done, and with the setting off it stays offline")
+
+        try write("new", to: "new", in: repo)
+        let before = try snapshot(repo)
+        let first = Task { await refresher.refresh() }
+        while refresher.phase != .working { await Task.yield() }
+        let clock = ContinuousClock.now
+        await refresher.refresh()
+        #expect(ContinuousClock.now - clock < .milliseconds(200), "A second one does nothing")
+        #expect(refresher.phase == .working)
+        await first.value
+        #expect(monitor.state(of: project)?.summary == "main · 1 change")
+        #expect(try snapshot(repo) == before)
+        for _ in 0..<50 where refresher.phase != .idle { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(refresher.phase == .idle)
+    }
+
+    @Test @MainActor func aRefreshReadsAgainAfterAReadingThatHadStarted() async throws {
+        let project = Project(path: try makeRepo("stuck").path)
+        // The first reading waits for a pipe that nothing writes to until the test does.
+        let config = project.folder.appending(path: ".git/config")
+        let settings = try Data(contentsOf: config)
+        try FileManager.default.removeItem(at: config)
+        #expect(mkfifo(config.path, 0o600) == 0)
+        let monitor = try offlineMonitor()
+        let reading = Task { await monitor.refresh([project]) }
+        while monitor.work == nil { try await Task.sleep(for: .milliseconds(20)) }
+        let asked = Task { await monitor.refreshNow([project]) }
+        try await Task.sleep(for: .milliseconds(100))
+
+        try FileManager.default.moveItem(at: config, to: config.appendingPathExtension("pipe"))
+        try settings.write(to: config)
+        close(open(config.path + ".pipe", O_WRONLY | O_NONBLOCK))
+        await reading.value
+        try write("new", to: "new", in: project.folder)
+        #expect(await asked.value)
+        #expect(monitor.state(of: project)?.summary == "main · 1 change")
+    }
+
+    @Test @MainActor func aRefreshAsksGitHubWithoutWaitingItsTurn() async throws {
+        let origin = try makeRepo("origin")
+        let project = Project(path: try cloneFromGitHub(origin, as: "copy").path)
+        let settings = try throwawaySettings()
+        settings.checksGitHub = true
+        let gitHub = FakeGitHub(try head(of: origin))
+        let monitor = GitMonitor(settings: settings) { try await gitHub.answer($0) }
+        await monitor.refresh([project])
+        await monitor.checkGitHub([project])
+        #expect(await gitHub.asked.count == 1)
+
+        try commit("theirs", in: origin)
+        await gitHub.set(try head(of: origin))
+        #expect(await monitor.refreshNow([project]))
+        #expect(await gitHub.asked.count == 2)
+        #expect(monitor.state(of: project)?.marks() == [.behind])
+
+        // Offline says so, and keeps the last answer.
+        await gitHub.set(nil)
+        #expect(await !monitor.refreshNow([project]))
+        #expect(monitor.state(of: project)?.marks() == [.behind])
+
+        settings.checksGitHub = false
+        #expect(await monitor.refreshNow([project]))
+        #expect(await gitHub.asked.count == 3)
+    }
+
     @Test(arguments: [true, false]) @MainActor func showsWhichProjectsAreBeingChecked(isOnline: Bool) async throws {
         let onGitHub = Project(path: try cloneFromGitHub(try makeRepo("origin"), as: "copy").path)
         let local = Project(path: try makeRepo("local").path)

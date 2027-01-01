@@ -37,6 +37,9 @@ private struct PanelList: View {
                 Text("Wyskr").font(.headline)
                 Spacer()
                 WorkNote(work: git.work)
+                if !store.projects.isEmpty {
+                    RefreshButton().labelStyle(.iconOnly).buttonStyle(.borderless).fixedSize()
+                }
                 AddButton()
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
