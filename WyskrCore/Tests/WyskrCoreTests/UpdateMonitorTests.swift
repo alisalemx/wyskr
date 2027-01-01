@@ -54,7 +54,7 @@ final class UpdateMonitorTests {
         #expect(monitor.newVersion == AppVersion("0.2.0"))
 
         #expect(monitor.status()?.title == "Wyskr 0.2.0 is out")
-        #expect(monitor.status()?.detail == "You have 0.1.0.")
+        #expect(monitor.status(now: start)?.detail == "You have 0.1.0, checked just now.")
 
         settings.checksForUpdates = false
         #expect(monitor.newVersion == nil)
@@ -100,6 +100,7 @@ final class UpdateMonitorTests {
         await monitor.check(now: later.addingTimeInterval(59 * 60))
         #expect(await gitHub.asked == 2)
         #expect(monitor.newVersion == AppVersion("0.2.0"))
+        #expect(monitor.status()?.detail == "No answer to the last check.")
         await monitor.check(now: later.addingTimeInterval(60 * 60))
         #expect(await gitHub.asked == 3)
     }

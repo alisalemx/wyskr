@@ -25,7 +25,7 @@ To report a problem, see [.github/SECURITY.md](../.github/SECURITY.md).
   - The request can only read. It asks for the branch's latest commit and nothing else.
   - It never asks the person to sign in. It skips the check when the keychain is locked, because macOS would ask for a password.
   - `gh` runs outside `sandbox-exec`, because it sometimes has to save a renewed sign-in. Wyskr turns off its usage reports and update checks.
-- **Checking for a new version** sends GitHub one plain request, about once a day with the setting on, and each time the person chooses **Check for updates…**. (December 27, 2026)
+- **Checking for a new version** sends GitHub one plain request, about once a day with the setting on, and each time the person chooses **Check for updates…** or, with the setting on, clicks the refresh button under it. (January 1, 2027)
   - It uses no sign-in and no `gh`, because anyone can read the releases. The request has nothing about the person, their projects, or their version of Wyskr. GitHub still sees the Mac's internet address, like any site does.
   - Wyskr only takes the version number from the answer, and only when it's three plain numbers. It makes the link to the release itself, so the answer can't send anyone to another site. The request can't be passed on to another host either.
   - It never downloads or installs anything. The person does that from the release page.
