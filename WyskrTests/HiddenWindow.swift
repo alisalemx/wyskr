@@ -68,6 +68,14 @@ final class HiddenWindow {
         return Dictionary(menus) { first, _ in first }
     }
 
+    /// Where the toolbar's buttons are, and the glass behind them.
+    var toolbarPlaces: [NSRect] {
+        func all(in view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        guard let frame = window.contentView?.superview else { return [] }
+        return all(in: frame).filter { view in ["ToolbarItemViewer", "ToolbarPlatterView"].contains { view.className.contains($0) } }
+            .map { $0.convert($0.bounds, to: nil) }.sorted { ($0.minX, $0.width) < ($1.minX, $1.width) }
+    }
+
     /// Presses a button in the toolbar, which is outside the window's content. It only looks inside buttons and not menus,
     /// because asking SwiftUI about those this way crashes.
     func pressInToolbar(_ label: String) async -> Bool {

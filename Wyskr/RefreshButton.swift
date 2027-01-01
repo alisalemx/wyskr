@@ -18,19 +18,9 @@ struct RefreshButton: View {
             Label {
                 Text("Refresh")
             } icon: {
-                ZStack {
-                    // Two images, so the tick can fade in by itself.
-                    if let result = phase.result {
-                        Image(systemName: result).transition(.opacity)
-                    } else {
-                        RefreshArrow(isWorking: phase == .working)
-                            // It leaves at once, because it's no longer grey by then and would flash behind the tick.
-                            .transition(.asymmetric(insertion: .opacity, removal: .identity))
-                    }
-                }
-                .animation(.easeOut(duration: 0.2), value: phase)
-                // The symbols have different widths, and the button mustn't change with them.
-                .frame(width: 16)
+                RefreshArrow(isWorking: phase == .working, result: phase.result)
+                    // Room for the widest symbol.
+                    .frame(width: 16)
             }
         }
         .disabled(phase == .working)
