@@ -148,6 +148,7 @@ struct CheckGitHub: View {
 struct CheckForUpdates: View {
     @Environment(AppSettings.self) private var settings
     @Environment(UpdateMonitor.self) private var updates
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var settings = settings
@@ -167,10 +168,31 @@ struct CheckForUpdates: View {
                         }
                         Spacer()
                         UpdateButton()
+                        // Last, so it stays under the pointer when a check finds a newer version.
+                        refreshButton
                     }
                 }
             }
         }
+    }
+
+    /// The answer shows in the row, so there's no alert like the one from the menus.
+    private var refreshButton: some View {
+        Button {
+            Task { await updates.checkNow() }
+        } label: {
+            Label {
+                Text("Check for updates")
+            } icon: {
+                // The same as the refresh button for projects. With Reduce Motion on, it's only grey while Wyskr is asking.
+                Image(systemName: "arrow.clockwise")
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: updates.isAsking && !reduceMotion)
+            }
+        }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.borderless)
+        .disabled(updates.isAsking)
+        .help("Check for updates")
     }
 }
 

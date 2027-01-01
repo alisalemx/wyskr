@@ -64,9 +64,10 @@ Both group projects the same way, which Settings offers three choices for. By **
   - It goes away once the server starts again, its output is cleared, or Wyskr quits, because then there's nothing left to see.
 - **New version:** **Get Wyskr 0.2.0**, with the new version's number, opens its release page. It's above **Open Wyskr** in the panel and the right-click menu, under the window's list, in Wyskr's own menu and the gear button, and in Settings. (December 27, 2026)
   - In Settings, the line under the switch always says what the check does, and a row under it says what it found: a newer version, that this is the latest one and when it checked, or that GitHub didn't answer.
+  - A refresh button at the end of that row checks again, and the answer shows in the row, with no alert. It's an arrow without text that turns while Wyskr asks, and it's off until the answer comes. With Reduce Motion on, it's only grey. It stays last, after **Get Wyskr 0.2.0**, so it doesn't move when a check finds a newer version. (January 1, 2027)
   - In the panel and under the list it's teal, like the other links. It has no badge and no notification, because an update can wait.
   - It stays until the person updates or turns the check off, and there's nothing in its place otherwise.
-- **Check for updates…:** asks GitHub right away, from the right-click menu, Wyskr's own menu, and the gear button. The panel leaves it out to stay a quick look, and Settings has its own check. (December 27, 2026)
+- **Check for updates…:** asks GitHub right away, from the right-click menu, Wyskr's own menu, and the gear button. The panel leaves it out to stay a quick look, and Settings has its own button for it. (December 27, 2026)
   - The answer is always a Mac alert, because the person asked and is waiting: a newer version with **Get Wyskr 0.2.0** and **Not now**, that this is the latest one, or that GitHub didn't answer. Until then, the item is grey and says "Checking for updates…".
   - It stays beside **Get Wyskr** when a newer version is already known, so the menus don't change and an even newer one can be found.
 - **About:** a small window with Wyskr's icon, name, version, and one sentence on what it does, then the Fluffy Pixel logo. It opens from the app's own menu when Wyskr is in the Dock, and from the window's gear button. (December 26, 2026)

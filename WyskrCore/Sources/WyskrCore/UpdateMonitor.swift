@@ -30,6 +30,9 @@ public final class UpdateMonitor {
     public private(set) var isCheckingNow = false
     private var hasFailed = false
 
+    /// Whether it's asking GitHub for any reason, so Settings can't start a second check.
+    public var isAsking: Bool { isChecking || isCheckingNow }
+
     @ObservationIgnored private var lastFailure: Date?
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let defaults: UserDefaults
@@ -58,11 +61,18 @@ public final class UpdateMonitor {
     /// What the check found, for Settings. Nothing while it's off.
     public func status(now: Date = .now) -> (title: String, detail: String)? {
         guard settings.checksForUpdates, let current else { return nil }
-        if isChecking || isCheckingNow { return ("Checking GitHub…", "You have \(current).") }
-        if let newVersion { return ("Wyskr \(newVersion) is out", "You have \(current).") }
+        if isAsking { return ("Checking GitHub…", "You have \(current).") }
+        func checked(short: Bool) -> String? {
+            lastAnswer.map { "checked \(GitStatus.age(of: $0, now: now, short: short) ?? "just now")" }
+        }
+        if let newVersion {
+            // Short enough to stay on one line beside its button.
+            if hasFailed { return ("Wyskr \(newVersion) is out", "No answer to the last check.") }
+            return ("Wyskr \(newVersion) is out", "You have \([current.description, checked(short: true)].compactMap(\.self).joined(separator: ", ")).")
+        }
         if hasFailed { return ("No answer from GitHub", "Wyskr tries again in about an hour.") }
-        guard let lastAnswer else { return nil }
-        return ("You have the latest version", "\(current), checked \(GitStatus.age(of: lastAnswer, now: now, short: false) ?? "just now").")
+        guard let checked = checked(short: false) else { return nil }
+        return ("You have the latest version", "\(current), \(checked).")
     }
 
     /// Checks when it's due, until the task is cancelled. It looks at the clock often, because a Mac sleeps through a long wait.
