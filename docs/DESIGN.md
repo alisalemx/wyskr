@@ -102,6 +102,7 @@ Both group projects the same way, which Settings offers three choices for. By **
   - The line is grey, because being busy is neither good nor bad. It's thin and half strength, fades out behind itself, and goes around once every two seconds, because a check often covers most of the list at once. Don't make it fainter, or a check is easy to miss. With Reduce Motion on, it's a dotted ring that stays still, because a solid one looks like another kind of mark.
 - **Refresh:** an arrow beside **+**, in the same place in the panel and the window. It isn't there when there are no projects, because there's nothing to read. (January 1, 2027)
   - The Mac's own small spinner takes the arrow's place while Wyskr works, for at least 0.8 seconds, because most refreshes are too quick to see. Then a tick shows for a moment, because often nothing in the list changes. Nothing around it moves. With Reduce Motion on, the arrow stays and is only grey.
+  - Each icon blurs into the next with the Mac's own blur transition, in about a third of a second, because switching at once looked abrupt. With Reduce Motion on, nothing blurs, and the tick and the arrow only fade in. (January 1, 2027)
   - When GitHub was asked and there's no answer, it shows an exclamation mark in a circle instead of the tick, and "Couldn’t check GitHub" takes the place of "Checking GitHub…" for about 4 seconds. A check that Wyskr does by itself still says nothing, because nobody is waiting for it.
 - **Questions:** they take the panel's place, because the panel closes when another window opens. In the window they're sheets.
 - **Opening a window or dialog from the panel:** the panel closes first, because it floats above them and would cover part of it.
@@ -167,3 +168,4 @@ Ali's feedback, written as rules for new work. Each rule has the date and what p
 - Don't change the right side while several projects are selected. The Control-click menu is enough. (December 26, 2026, on a view that said how many were selected)
 - Make the localhost addresses teal, not the Mac's link blue. (December 26, 2026, on the panel in light and dark)
 - Use the Mac's own spinner in a refresh button, and don't spin its arrow. (January 1, 2027, on the arrow that turned)
+- Blur one icon into the next in a refresh button, instead of switching at once. (January 1, 2027)
