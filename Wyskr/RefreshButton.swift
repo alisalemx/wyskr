@@ -19,11 +19,20 @@ struct RefreshButton: View {
             Label {
                 Text("Refresh")
             } icon: {
-                Image(systemName: phase.symbol)
-                    // With Reduce Motion on, it's only grey while Wyskr is working.
-                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: phase == .working && !reduceMotion)
-                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
-                    .animation(.easeOut(duration: 0.2), value: phase)
+                ZStack {
+                    // Two images, because one that changes its symbol while it turns shows the tick at an angle.
+                    if let result = phase.result {
+                        Image(systemName: result).transition(.opacity)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                            // With Reduce Motion on, it's only grey while Wyskr is working.
+                            .symbolEffect(.rotate, options: .repeat(.continuous), isActive: phase == .working && !reduceMotion)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.2), value: phase)
+                // The symbols have different widths, and the button mustn't change with them.
+                .frame(width: 16)
             }
         }
         .disabled(phase == .working)
@@ -33,11 +42,12 @@ struct RefreshButton: View {
 }
 
 extension Refresher.Phase {
-    fileprivate var symbol: String {
+    /// What takes the arrow's place for a moment.
+    fileprivate var result: String? {
         switch self {
-        case .idle, .working: "arrow.clockwise"
+        case .idle, .working: nil
         case .done: "checkmark"
-        case .doneWithoutGitHub: "exclamationmark"
+        case .doneWithoutGitHub: "exclamationmark.circle"
         }
     }
 
