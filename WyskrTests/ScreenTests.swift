@@ -231,6 +231,46 @@ final class ScreenTests {
         (places.map(\.0) + [icon]).forEach { $0.close() }
     }
 
+    @Test func settingsChecksForUpdatesAgain() async throws {
+        let defaults = try #require(UserDefaults(suiteName: folder.appending(path: ".refresh-settings").path))
+        defaults.set("0.1.0", forKey: UpdateMonitor.latestKey)
+        defaults.set(Date.now.addingTimeInterval(-7200), forKey: UpdateMonitor.lastAnswerKey)
+        model.settings.checksForUpdates = true
+        // Stands in for GitHub, and waits until the test lets it answer.
+        let (answers, gitHub) = AsyncStream.makeStream(of: AppVersion?.self)
+        var asked = 0
+        let updates = UpdateMonitor(settings: model.settings, defaults: defaults, current: AppVersion("0.1.0")) {
+            await MainActor.run { asked += 1 }
+            for await answer in answers {
+                guard let answer else { break }
+                return answer
+            }
+            throw GitHub.Failure.unavailable
+        }
+        let window = HiddenWindow(SettingsView().environment(updates).reads(model), size: .init(width: 420, height: 600))
+        defer { window.close() }
+
+        try #require(await eventually { window.shows("0.1.0, checked 2 hours ago.") })
+        #expect(asked == 0)
+        try #require(await window.press("Check for updates"))
+        try #require(await eventually { window.shows("Checking GitHub…") && asked == 1 })
+        // It's off while it checks, so this finds nothing to press or a button that does nothing.
+        _ = window.pressNow("Check for updates")
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(asked == 1, "A second check started while one was running")
+        gitHub.yield(AppVersion("0.1.0"))
+        try #require(await eventually { window.shows("You have the latest version") && window.shows("0.1.0, checked just now.") })
+
+        try #require(await window.press("Check for updates"))
+        gitHub.yield(AppVersion("0.2.0"))
+        try #require(await eventually { window.shows("Get Wyskr 0.2.0") && window.shows("You have 0.1.0, checked just now.") })
+
+        try #require(await window.press("Check for updates"))
+        gitHub.yield(nil)
+        try #require(await eventually { window.shows("No answer to the last check.") })
+        #expect(asked == 3)
+    }
+
     @Test func theWindowAlwaysHasTheGearButton() async throws {
         let gear = ["About Wyskr", "Check for updates…", "Settings…", "Quit"]
         let empty = AppModel(defaults: try #require(UserDefaults(suiteName: folder.appending(path: ".empty-settings").path)), notifications: notifications)

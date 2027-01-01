@@ -32,6 +32,7 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It asks GitHub for the latest release about once a day while Wyskr is open, also when no window is showing. When it gets no answer, it tries again after an hour.
   - When there's a newer version, it links to the release page. It doesn't download or install it.
   - A release that was taken off "latest" stops being offered at the next check.
+  - A refresh button beside the answer asks again right away, and counts as that day's check. (January 1, 2027)
 - **Check for updates…** in the menus, to ask GitHub for the latest release right away (December 27, 2026)
   - It works while the setting is off, and leaves it off. Wyskr then keeps nothing from the answer, so **Get Wyskr** doesn't stay in the menus. With the setting on, it counts as that day's check.
 - Which dev servers are running
