@@ -9,6 +9,7 @@ final class AppModel {
     let store: ProjectStore
     let git: GitMonitor
     let servers: ServerMonitor
+    let refresher: Refresher
     let runner: ServerRunner
     let crashAlerts: CrashAlerts
     let updates: UpdateMonitor
@@ -21,6 +22,7 @@ final class AppModel {
         store = ProjectStore(defaults: defaults)
         git = GitMonitor(settings: settings)
         servers = ServerMonitor(store: store)
+        refresher = Refresher(store: store, git: git, servers: servers)
         runner = ServerRunner(monitor: servers, defaults: defaults)
         crashAlerts = CrashAlerts(runner: runner, settings: settings, notifications: notifications)
         updates = UpdateMonitor(settings: settings, defaults: defaults, version: version)
@@ -39,6 +41,7 @@ extension View {
             .environment(model.store)
             .environment(model.git)
             .environment(model.servers)
+            .environment(model.refresher)
             .environment(model.runner)
             .environment(model.crashAlerts)
             .environment(model.updates)

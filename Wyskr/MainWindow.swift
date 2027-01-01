@@ -51,7 +51,10 @@ private struct ProjectSplit: View {
             .searchable(text: $search, placement: .sidebar)
             .safeAreaInset(edge: .bottom, spacing: 0) { SidebarUpdate() }
             .navigationSplitViewColumnWidth(min: 250, ideal: 250, max: 360)
-            .toolbar { AddButton() }
+            .toolbar {
+                RefreshButton()
+                AddButton()
+            }
         } detail: {
             Group {
                 if let project = open {

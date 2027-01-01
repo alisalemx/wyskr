@@ -23,6 +23,10 @@ The first version is a public release, downloaded from outside the Mac App Store
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
   - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote. When GitHub was checked more recently, it shows that instead.
   - It reads the projects about every five seconds while the panel or the window is showing them, and less often when reading is slow.
+- A refresh button, for reading every project's Git status and looking for new projects and running servers right away (January 1, 2027)
+  - With the GitHub setting on, it also asks GitHub for new commits, however recent the last check was. With the setting off, it stays offline.
+  - A project that's already being read is read again after that, because something may have changed since that reading began.
+  - There's only one refresh at a time, for the panel and the window together.
 - A setting to check GitHub for new commits, which starts off (December 26, 2026)
   - It asks GitHub for the latest commit of each project's branch, all in one request, about every five minutes while the panel or the window is showing. It asks again after five minutes when it's offline or refused, and says nothing about it.
   - It can say that there are new commits, but not how many, because counting them would take a fetch.
