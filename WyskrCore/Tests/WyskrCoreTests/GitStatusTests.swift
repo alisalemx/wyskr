@@ -481,7 +481,39 @@ final class GitStatusTests {
         _ = try await status(tree)
         #expect(try await changed().isEmpty)
         try FileManager.default.moveItem(at: other, to: root.appending(path: "moved"))
-        #expect(try await changed().contains(projects[1]))
+        #expect(try await changed() == [projects[1]])
+        #expect(try await changed().isEmpty)
+        try FileManager.default.moveItem(at: root.appending(path: "moved"), to: other)
+        #expect(try await changed() == [projects[1]])
+    }
+
+    /// In a process of its own, because the limit counts for all of it, and because a mistake here ends it.
+    @Test func watchesManyProjectsAtOnce() async {
+        await #expect(processExitsWith: .success) {
+            // What macOS gives an app. `swift test` may have more.
+            var files = rlimit()
+            try #require(getrlimit(RLIMIT_NOFILE, &files) == 0)
+            files.rlim_cur = 256
+            try #require(setrlimit(RLIMIT_NOFILE, &files) == 0)
+            func openFiles() -> Int { (0..<Int32(256)).count { fcntl($0, F_GETFD) != -1 } }
+
+            let root = FileManager.default.temporaryDirectory.appending(path: "wyskr-tests-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: root) }
+            let projects = (0..<200).map { Project(path: root.appending(path: "some/folder/project\($0)").path) }
+            for project in projects {
+                try FileManager.default.createDirectory(at: project.folder.appending(path: ".git"), withIntermediateDirectories: true)
+            }
+            let before = openFiles()
+            // Twice, like the window and the panel.
+            let watchers = [await ProjectWatcher.watching(projects), await ProjectWatcher.watching(projects)]
+            // Git and the servers need some too.
+            #expect(openFiles() - before < 20)
+            try await Task.sleep(for: .seconds(1))
+            for watcher in watchers { _ = watcher.takeChanged() }
+            try Data().write(to: projects[150].folder.appending(path: "new"))
+            try await Task.sleep(for: .seconds(1))
+            for watcher in watchers { #expect(watcher.takeChanged() == [projects[150]]) }
+        }
     }
 
     @Test @MainActor func watchingShowsEveryChange() async throws {
