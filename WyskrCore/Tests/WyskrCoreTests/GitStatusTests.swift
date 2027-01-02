@@ -452,6 +452,62 @@ final class GitStatusTests {
         #expect(refresher.phase == .idle)
     }
 
+    @Test func noticesWhichProjectChanged() async throws {
+        let origin = try makeRepo("origin"), copy = try clone(origin, as: "copy"), other = try makeRepo("other")
+        let tree = root.appending(path: "tree", directoryHint: .isDirectory)
+        try plainGit("worktree", "add", "-q", "--track", "-b", "feature", tree.path, "origin/main", in: copy)
+        let projects = [copy, other, tree].map { Project(path: $0.path) }
+        #expect(ProjectWatcher.repoFolder(of: projects[2]) == copy.appending(path: ".git").path)
+        let watcher = await ProjectWatcher.watching(projects)
+        /// Everything that changed up to now. macOS takes a moment to pass on a change.
+        func changed() async throws -> Set<Project> {
+            try await Task.sleep(for: .seconds(1))
+            return watcher.takeChanged()
+        }
+        _ = try await changed()
+        #expect(try await changed().isEmpty)
+
+        try write("new", to: "new", in: other)
+        #expect(try await changed() == [projects[1]])
+        try FileManager.default.createDirectory(at: copy.appending(path: "a/b"), withIntermediateDirectories: true)
+        try write("new", to: "a/b/c", in: copy)
+        #expect(try await changed() == [projects[0]])
+        // The worktree's branches and fetches are in the other copy's folder.
+        try commit("two", in: origin)
+        try plainGit("fetch", "-q", in: copy)
+        #expect(try await changed() == [projects[0], projects[2]])
+        // Reading doesn't count as a change, or Wyskr would keep itself busy.
+        _ = try await status(copy)
+        _ = try await status(tree)
+        #expect(try await changed().isEmpty)
+        try FileManager.default.moveItem(at: other, to: root.appending(path: "moved"))
+        #expect(try await changed().contains(projects[1]))
+    }
+
+    @Test @MainActor func watchingShowsEveryChange() async throws {
+        let project = Project(path: try makeRepo("repo").path), still = Project(path: try makeRepo("still").path)
+        let plain = root.appending(path: "plain", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: plain, withIntermediateDirectories: true)
+        let later = Project(path: plain.path)
+        let monitor = try offlineMonitor()
+        let watching = Task { await monitor.watch([project, still, later]) }
+        defer { watching.cancel() }
+        // Turns are further apart while the Mac is busy, like when other tests run.
+        func shows(_ text: String, _ project: Project) async throws {
+            for _ in 0..<800 where monitor.state(of: project)?.summary != text { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(monitor.state(of: project)?.summary == text)
+        }
+        try await shows("main · No changes", project)
+        #expect(monitor.state(of: later) == .notGit)
+        try write("new", to: "new", in: project.folder)
+        try plainGit("init", "-q", "-b", "main", in: plain)
+        try await shows("main · 1 change", project)
+        #expect(monitor.state(of: later) != .notGit)
+        try FileManager.default.removeItem(at: project.folder)
+        try await shows(GitState.folderMissing.summary, project)
+        #expect(monitor.state(of: still)?.summary == "main · No changes")
+    }
+
     @Test @MainActor func aRefreshReadsAgainAfterAReadingThatHadStarted() async throws {
         let project = Project(path: try makeRepo("stuck").path)
         // The first reading waits for a pipe that nothing writes to until the test does.

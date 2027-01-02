@@ -33,6 +33,10 @@ public final class GitMonitor {
     /// A reading usually takes less than half a second and comes every few seconds, so showing each one would only flicker.
     static let slowReading: Duration = .seconds(1)
 
+    /// Reads every project this often, also when nothing seems to have changed. That catches what happens outside a
+    /// project's folder, like a change to the person's own Git settings.
+    static let readAllInterval: Duration = .seconds(60)
+
     typealias AskGitHub = @Sendable ([GitHubBranch]) async throws -> [GitHubBranch: String]
 
     @ObservationIgnored private var reading: Set<Project.ID> = []
@@ -41,6 +45,8 @@ public final class GitMonitor {
     /// Whether the last check got an answer.
     @ObservationIgnored private var hasAnswer = true
     @ObservationIgnored private var answers: [Project.ID: GitHubAnswer] = [:]
+    /// The answers that went into what's shown.
+    @ObservationIgnored private var usedAnswers: [Project.ID: GitHubAnswer] = [:]
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let askGitHub: AskGitHub
 
@@ -73,10 +79,24 @@ public final class GitMonitor {
         return slow.isEmpty ? nil : .readingGit
     }
 
-    /// Reads the projects again and again until the task is cancelled, so it only works while a view needs it.
+    /// Keeps the projects current until the task is cancelled, so it only works while a view needs it. It only reads the ones
+    /// where something changed, because starting Git for every project each time is most of the work Wyskr does.
     public func watch(_ projects: [Project]) async {
+        // Before the first reading, so nothing that changes during it is missed.
+        let watcher = await ProjectWatcher.watching(projects)
+        var changed = Set(projects)
+        var lastReadAll = ContinuousClock.now
         while !Task.isCancelled {
-            let duration = await ContinuousClock().measure { await refresh(projects) }
+            let start = ContinuousClock.now
+            changed.formUnion(watcher.takeChanged())
+            if start - lastReadAll >= Self.readAllInterval {
+                changed = Set(projects)
+                lastReadAll = start
+            }
+            if !settings.checksGitHub { forgetGitHub() }
+            // One that's being read right now stays for the next turn, because that reading may have begun before the change.
+            changed = await refresh(projects.filter { changed.contains($0) || !isCurrent($0) })
+            let duration = ContinuousClock.now - start
             // On its own, so a slow connection doesn't hold up the next reading.
             Task { await checkGitHub(projects) }
             // Waits longer when reading is slow, so a huge project can't keep the Mac busy.
@@ -84,12 +104,21 @@ public final class GitMonitor {
         }
     }
 
-    /// Reads four projects at a time, and shows each one as soon as it's done.
-    func refresh(_ projects: [Project]) async {
+    /// Whether what's shown still holds when no file changed. Without a status there's nothing to go by, and looking again is quick.
+    private func isCurrent(_ project: Project) -> Bool {
+        guard case .status? = states[project.id] else { return false }
+        return usedAnswers[project.id] == answers[project.id]
+    }
+
+    /// Reads four projects at a time, and shows each one as soon as it's done. Returns the ones it left out, because they
+    /// were already being read.
+    @discardableResult
+    func refresh(_ projects: [Project]) async -> Set<Project> {
         // The panel and the window can both be open, and one reading is enough for both.
         // A project that was just added doesn't wait for the others to be done.
-        let projects = projects.filter { !reading.contains($0.id) }
-        guard !projects.isEmpty else { return }
+        let busy = Set(projects.filter { reading.contains($0.id) })
+        let projects = projects.filter { !busy.contains($0) }
+        guard !projects.isEmpty else { return busy }
         reading.formUnion(projects.map(\.id))
 
         // Turned off means it stops counting too, not only that it stops asking.
@@ -109,12 +138,14 @@ public final class GitMonitor {
             for await (id, state) in group {
                 // Setting it only when it changed keeps the views from redrawing every time.
                 if states[id] != state { states[id] = state }
+                usedAnswers[id] = answers[id]
                 if slow.contains(id) { slow.remove(id) }
                 reading.remove(id)
                 readNext()
             }
         }
         if !hasReadAll { hasReadAll = true }
+        return busy
     }
 
     /// Reads every project right now, and asks GitHub too when that's turned on, however recent the last time was.

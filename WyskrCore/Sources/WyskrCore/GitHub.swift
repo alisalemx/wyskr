@@ -160,7 +160,7 @@ private final class StaysOnGitHub: NSObject, URLSessionTaskDelegate {
 }
 
 /// What GitHub said about the branch a project had checked out.
-struct GitHubAnswer: Sendable {
+struct GitHubAnswer: Equatable, Sendable {
     let head: GitStatus.Head
     /// The project's own copy of the branch, like "refs/remotes/origin/main".
     let copy: String

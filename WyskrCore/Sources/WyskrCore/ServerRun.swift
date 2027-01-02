@@ -119,20 +119,83 @@ public final class ServerRun {
 /// Keeps the end of the output, and drops the codes that colour text in a terminal.
 final class OutputBuffer: Sendable {
     private static let limit = 64 * 1024
-    private let data = Mutex(Data())
+    private struct Content {
+        var data = Data()
+        /// Nothing when there's been new output since it was made.
+        var text: String? = ""
+    }
+    private let content = Mutex(Content())
 
     func append(_ new: Data) {
-        data.withLock {
-            $0.append(new)
-            if $0.count > Self.limit { $0 = Data($0.suffix(Self.limit)) }
+        content.withLock {
+            $0.data.append(new)
+            if $0.data.count > Self.limit { $0.data = Data($0.data.suffix(Self.limit)) }
+            $0.text = nil
         }
     }
 
+    /// Only made again after new output, because it's asked for several times a second and most servers are quiet.
     var text: String {
-        String(decoding: data.withLock { $0 }, as: UTF8.self)
-            .replacing(/\u{1B}(\[[0-?]*[ -\/]*[@-~]|\][^\u{07}\u{1B}]*(\u{07}|\u{1B}\\)|[@-Z\\^_])/, with: "")
-            .replacing("\r\n", with: "\n")
-            .replacing("\r", with: "\n")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        content.withLock {
+            if let text = $0.text { return text }
+            let text = Self.plain($0.data)
+            $0.text = text
+            return text
+        }
+    }
+
+    /// Goes through the bytes itself, because a regular expression takes a hundred times as long on a full output.
+    private static func plain(_ data: Data) -> String {
+        let bytes = Array(String(decoding: data, as: UTF8.self).utf8)
+        var plain: [UInt8] = []
+        plain.reserveCapacity(bytes.count)
+        var index = 0, endsInReturn = false
+        while index < bytes.count {
+            switch bytes[index] {
+            case 0x1B:
+                if let end = endOfCode(in: bytes, at: index) {
+                    index = end
+                    continue
+                }
+                plain.append(0x1B)
+            case UInt8(ascii: "\n") where endsInReturn:
+                // A return with a new line after it is one line break.
+                endsInReturn = false
+                index += 1
+                continue
+            case UInt8(ascii: "\r"):
+                plain.append(UInt8(ascii: "\n"))
+            case let byte:
+                plain.append(byte)
+            }
+            endsInReturn = bytes[index] == UInt8(ascii: "\r")
+            index += 1
+        }
+        return String(decoding: plain, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where the text goes on after the code that starts here. Nothing when it isn't a whole code.
+    private static func endOfCode(in bytes: [UInt8], at start: Int) -> Int? {
+        var index = start + 1
+        guard index < bytes.count else { return nil }
+        switch bytes[index] {
+        // Colours and moving around: numbers, then at most a few signs, then one letter.
+        case UInt8(ascii: "["):
+            index += 1
+            while index < bytes.count, (0x30...0x3F).contains(bytes[index]) { index += 1 }
+            while index < bytes.count, (0x20...0x2F).contains(bytes[index]) { index += 1 }
+            return index < bytes.count && (0x40...0x7E).contains(bytes[index]) ? index + 1 : nil
+        // Titles and links, which end with a bell or with an escape and a backslash.
+        case UInt8(ascii: "]"):
+            index += 1
+            while index < bytes.count, bytes[index] != 0x07, bytes[index] != 0x1B { index += 1 }
+            guard index < bytes.count else { return nil }
+            if bytes[index] == 0x07 { return index + 1 }
+            return index + 1 < bytes.count && bytes[index + 1] == UInt8(ascii: "\\") ? index + 2 : nil
+        case 0x40...0x5A, 0x5C, 0x5E, 0x5F:
+            return index + 1
+        default:
+            return nil
+        }
     }
 }
