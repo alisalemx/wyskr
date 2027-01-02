@@ -534,6 +534,8 @@ final class GitStatusTests {
         try write("new", to: "new", in: project.folder)
         try plainGit("init", "-q", "-b", "main", in: plain)
         try await shows("main · 1 change", project)
+        // Each project shows as soon as it's read, so this one can come a moment later, or in the next turn.
+        for _ in 0..<800 where monitor.state(of: later) == .notGit { try await Task.sleep(for: .milliseconds(50)) }
         #expect(monitor.state(of: later) != .notGit)
         try FileManager.default.removeItem(at: project.folder)
         try await shows(GitState.folderMissing.summary, project)
