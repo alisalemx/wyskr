@@ -10,13 +10,30 @@ final class ProjectWatcher: Sendable {
     private let changes: Changes
     private nonisolated(unsafe) let stream: FSEventStreamRef?
 
+    /// Tells one folder from another that's at the same path later.
+    private struct Place: Equatable {
+        let device: dev_t, file: ino_t
+
+        /// Nothing when there's no such folder.
+        init?(_ path: String) {
+            var info = stat()
+            guard stat(path, &info) == 0 else { return nil }
+            (device, file) = (info.st_dev, info.st_ino)
+        }
+    }
+
     /// Collects what macOS says, which comes on a queue of its own.
     private final class Changes: Sendable {
         /// The folders that decide each project's status.
         let folders: [Project: [String]]
         let projects = Mutex<Set<Project>>([])
+        /// Which folder was at each project's path the last time it was asked.
+        let places: Mutex<[Project: Place?]>
 
-        init(folders: [Project: [String]]) { self.folders = folders }
+        init(folders: [Project: [String]]) {
+            self.folders = folders
+            places = Mutex(Dictionary(uniqueKeysWithValues: folders.keys.map { ($0, Place($0.path)) }))
+        }
 
         /// Every project when there's no path, because macOS couldn't say where something changed.
         func add(_ path: String?) {
@@ -50,9 +67,23 @@ final class ProjectWatcher: Sendable {
 
     /// The projects where something changed since the last time it was asked, up to a moment ago.
     func takeChanged() -> Set<Project> {
-        changes.projects.withLock { projects in
+        let changed = changes.projects.withLock { projects in
             defer { projects = [] }
-            return projects.union(unwatched)
+            return projects
+        }
+        return changed.union(unwatched).union(takeMoved())
+    }
+
+    /// The projects whose folder was moved, deleted, or put back. macOS only tells about changes inside a folder. It could
+    /// tell about these too, but then it keeps every folder above each project open, and an app can only have 256 files open.
+    private func takeMoved() -> [Project] {
+        changes.places.withLock { places in
+            // Not the others, because a drive in another computer can take a while to answer.
+            places.keys.filter { !unwatched.contains($0) }.filter { project in
+                let place = Place(project.path)
+                defer { places[project] = .some(place) }
+                return places[project] != .some(place)
+            }
         }
     }
 
@@ -61,24 +92,22 @@ final class ProjectWatcher: Sendable {
 
     private static func start(_ folders: Set<String>, _ changes: Changes) -> FSEventStreamRef? {
         guard !folders.isEmpty else { return nil }
-        let info = Unmanaged.passRetained(changes)
+        // macOS keeps and lets go of it by itself, also when it can't make the stream. Letting go of it here too would crash.
         var context = FSEventStreamContext(
-            version: 0, info: info.toOpaque(), retain: nil,
+            version: 0, info: Unmanaged.passUnretained(changes).toOpaque(),
+            retain: { $0.map { UnsafeRawPointer(Unmanaged<Changes>.fromOpaque($0).retain().toOpaque()) } },
             release: { $0.map { Unmanaged<Changes>.fromOpaque($0).release() } }, copyDescription: nil)
         let stream = FSEventStreamCreate(nil, { _, info, count, paths, flags, _ in
             guard let info else { return }
             let changes = Unmanaged<Changes>.fromOpaque(info).takeUnretainedValue()
             let paths = paths.assumingMemoryBound(to: UnsafePointer<CChar>.self)
             for index in 0..<count {
-                // Any flag means that it lost track, or that a folder it watches moved or its drive came or went.
+                // Any flag means that it lost track, or that a drive came or went.
                 changes.add(flags[index] == UInt32(kFSEventStreamEventFlagNone) ? String(cString: paths[index]).withoutEndingSlash : nil)
             }
         }, &context, Array(folders) as CFArray, FSEventStreamEventId(kFSEventStreamEventIdSinceNow), latency,
-        FSEventStreamCreateFlags(kFSEventStreamCreateFlagWatchRoot))
-        guard let stream else {
-            info.release()
-            return nil
-        }
+        FSEventStreamCreateFlags(kFSEventStreamCreateFlagNone))
+        guard let stream else { return nil }
         FSEventStreamSetDispatchQueue(stream, DispatchQueue(label: "ca.fluffypixel.wyskr.changes", qos: .utility))
         guard FSEventStreamStart(stream) else {
             FSEventStreamInvalidate(stream)
