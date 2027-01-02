@@ -445,6 +445,109 @@ final class ServerRunnerTests {
         #expect(RunningProcess.family(of: run.members, session: run.root).isEmpty)
     }
 
+    /// Prints without a pause, notes how much of it went through, and closes when its input does.
+    private static let chatty = "node chatty.js"
+
+    private func writeChattyServer() throws {
+        try write(["dev": Self.chatty])
+        try Data("""
+            const fs = require('fs'), line = 'x'.repeat(1023) + '\\n'
+            let printed = 0
+            const print = () => process.stdout.write(line, () => { fs.writeFileSync('printed', String(++printed)); setTimeout(print, 1) })
+            process.stdin.on('end', () => process.exit(5)).resume()
+            require('net').createServer().listen(0, '127.0.0.1', print)
+            """.utf8).write(to: project.folder.appending(path: "chatty.js"))
+    }
+
+    private var printed: Int {
+        (try? String(contentsOf: project.folder.appending(path: "printed"), encoding: .utf8)).flatMap(Int.init) ?? 0
+    }
+
+    @Test func aServerGoesOnPrintingAfterWyskrQuits() async throws {
+        try writeChattyServer()
+        let run = try startApproved()
+        try await waitUntil { !runner.servers(in: run).isEmpty && printed > 0 }
+        await runner.quit(stoppingServers: false)
+        // More than macOS holds for a server that nobody reads.
+        let before = printed
+        try await waitUntil { printed > before + 200 }
+
+        // The next Wyskr shows it as its own, without its output, and stops it without asking.
+        let next = ServerRunner(monitor: monitor, defaults: defaults)
+        var events = 0
+        next.onEvent = { _, _ in events += 1 }
+        let found = try #require(next.run(of: run.command.id))
+        #expect(found.isFromBefore && found.state == .running && found.output.isEmpty)
+        try await waitUntil { !next.servers(in: found).isEmpty }
+        #expect(next.outsideServers(in: project).isEmpty)
+        #expect(next.items(in: project).map(\.name) == ["dev"])
+        #expect(next.start(run.command.id, in: project) == .started)
+        #expect(next.run(of: run.command.id) === found)
+
+        // It can be left running again, and stopped by the one after that.
+        await next.quit(stoppingServers: false)
+        let middle = printed
+        try await waitUntil { printed > middle + 20 }
+        let last = ServerRunner(monitor: monitor, defaults: defaults)
+        let again = try #require(last.run(of: run.command.id))
+        await last.stop(again)
+        #expect(again.members.allSatisfy { RunningProcess.info(of: $0.pid)?.id != $0 })
+        try await waitUntil { last.run(of: run.command.id) == nil && monitor.servers(in: project).isEmpty }
+        #expect(events == 0)
+        #expect(ServerRunner(monitor: monitor, defaults: defaults).runs(in: project).isEmpty)
+    }
+
+    @Test func quittingStopsServersWhenAskedTo() async throws {
+        try write(["dev": Self.listen()])
+        let run = try startApproved()
+        try await waitUntil { !runner.servers(in: run).isEmpty }
+        await runner.quit(stoppingServers: false)
+        let next = ServerRunner(monitor: monitor, defaults: defaults)
+        #expect(next.runs(in: project).count == 1)
+        // Also one that was left running before.
+        await next.quit(stoppingServers: true)
+        #expect(RunningProcess.family(of: run.members).isEmpty)
+        #expect(ServerRunner(monitor: monitor, defaults: defaults).runs(in: project).isEmpty)
+    }
+
+    @Test func nothingIsLeftBehindOnceALeftServerCloses() async throws {
+        try write(["dev": Self.listen()])
+        let run = try startApproved()
+        try await waitUntil { !runner.servers(in: run).isEmpty }
+        func drains() -> Set<DevServer.ID> {
+            Set(RunningProcess.allIDs().compactMap(RunningProcess.info(of:)).filter {
+                $0.parent == getpid() && RunningProcess.path(of: $0.id.pid) == "/bin/cat"
+            }.map(\.id))
+        }
+        let before = drains()
+        await runner.quit(stoppingServers: false)
+        let new = drains().subtracting(before)
+        #expect(!new.isEmpty)
+        let next = ServerRunner(monitor: monitor, defaults: defaults)
+        var crashed = false
+        next.onEvent = { event, _ in if event == .crashed { crashed = true } }
+        for server in run.members { RunningProcess.signal(server, SIGKILL) }
+        // It goes away without a word, because nobody knows why it closed.
+        try await waitUntil { next.runs(in: project).isEmpty && new.isDisjoint(with: drains()) }
+        #expect(!crashed)
+    }
+
+    @Test func doesNotTakeAnotherProgramForOneItLeftRunning() async throws {
+        try write(["dev": Self.listen()])
+        let other = try startOutside("require('net').createServer().listen(0,'127.0.0.1')")
+        try await waitUntil { !monitor.servers(in: project).isEmpty }
+        // The same number as a server from before, but a program that started at another time.
+        let left = ServerRun.Left(
+            project: project.path, command: try #require(command), root: other.processIdentifier,
+            members: [.init(pid: other.processIdentifier, started: 1)])
+        defaults.set(try JSONEncoder().encode([left]), forKey: ServerRunner.leftRunningKey)
+        let next = ServerRunner(monitor: monitor, defaults: defaults)
+        #expect(next.runs(in: project).isEmpty)
+        #expect(next.outsideServers(in: project).count == 1)
+        await next.quit(stoppingServers: true)
+        #expect(other.isRunning)
+    }
+
     @Test func saysWhyAServerDidNotStart() async throws {
         try write(["dev": "echo 'Port 3000 is taken' >&2; exit 3"])
         let run = try startApproved()

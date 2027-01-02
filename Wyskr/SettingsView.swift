@@ -26,7 +26,10 @@ struct SettingsView: View {
                 GroupProjects()
                 AddressBrowser()
             }
-            Section { NotifyOfCrashes() }
+            Section {
+                StopServersOnQuit()
+                NotifyOfCrashes()
+            }
             Section {
                 CheckGitHub()
                 CheckForUpdates()
@@ -87,6 +90,19 @@ struct WatchedFolders: View {
                 Text("Watched folders")
                 Text("New Git projects in these show up by themselves.")
             }
+        }
+    }
+}
+
+/// The switch for stopping servers together with Wyskr. It starts off, so quitting Wyskr doesn't interrupt anyone's work.
+struct StopServersOnQuit: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        Toggle(isOn: $settings.stopsServersOnQuit) {
+            Text("Stop servers when Wyskr quits")
+            Text("When this is off, servers that Wyskr started keep running.")
         }
     }
 }

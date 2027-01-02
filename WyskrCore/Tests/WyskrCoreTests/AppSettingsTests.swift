@@ -40,6 +40,13 @@ final class AppSettingsTests {
         #expect(!AppSettings(defaults: defaults).notifiesOfCrashes)
     }
 
+    @Test func stoppingServersOnQuitStartsOffAndRemembersAChoice() {
+        let settings = AppSettings(defaults: defaults)
+        #expect(!settings.stopsServersOnQuit)
+        settings.stopsServersOnQuit = true
+        #expect(AppSettings(defaults: defaults).stopsServersOnQuit)
+    }
+
     @Test func checkingForUpdatesStartsOffAndRemembersAChoice() {
         let settings = AppSettings(defaults: defaults)
         #expect(!settings.checksForUpdates)

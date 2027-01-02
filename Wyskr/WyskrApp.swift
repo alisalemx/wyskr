@@ -81,16 +81,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FolderChooser.add(folders, to: store)
     }
 
-    /// Closing the window never quits Wyskr, because quitting stops the servers it started.
+    /// Closing the window never quits Wyskr, because the menu bar icon and the notifications about crashes need it open.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// Stops the servers Wyskr started before it quits, because their output has nowhere to go after that.
+    /// Stops the servers Wyskr started before it quits, or gets them ready to go on without it, as the person picked in Settings.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         // Their output is gone after this, so there's nothing left for a click to show.
         model?.crashAlerts.clearAll()
-        guard let runner = model?.runner, runner.isRunningAny else { return .terminateNow }
+        guard let model, model.runner.isRunningAny else { return .terminateNow }
         Task {
-            await runner.stopAll()
+            await model.runner.quit(stoppingServers: model.settings.stopsServersOnQuit)
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater

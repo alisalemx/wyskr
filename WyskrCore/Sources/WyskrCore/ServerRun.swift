@@ -19,15 +19,17 @@ public final class ServerRun {
     public internal(set) var state = State.running
     /// The last part of what it printed. It's only ever in memory, because it can contain passwords or keys.
     public private(set) var output = ""
+    /// Whether an earlier Wyskr started it and left it running. Nothing it prints reaches this one.
+    public let isFromBefore: Bool
 
     /// Every process in it, including ones that moved to a session of their own.
     private(set) var members: Set<DevServer.ID> = []
     /// Also the ID of the session that everything it starts belongs to.
     @ObservationIgnored let root: pid_t
     @ObservationIgnored private let buffer = OutputBuffer()
-    @ObservationIgnored private let reader: FileHandle
+    @ObservationIgnored private let reader: FileHandle?
     /// Held open, because some servers close when their input does. That also closes them if Wyskr crashes.
-    @ObservationIgnored private let input: FileHandle
+    @ObservationIgnored private let input: FileHandle?
 
     struct LaunchError: LocalizedError {
         let code: Int32
@@ -37,10 +39,12 @@ public final class ServerRun {
     init(project: Project, command: StartCommand, shell: String = ServerRun.shell) throws {
         self.project = project
         self.command = command
+        isFromBefore = false
 
         let input = Pipe(), output = Pipe()
+        let reader = output.fileHandleForReading
         self.input = input.fileHandleForWriting
-        reader = output.fileHandleForReading
+        self.reader = reader
 
         var actions: posix_spawn_file_actions_t?
         posix_spawn_file_actions_init(&actions)
@@ -86,6 +90,18 @@ public final class ServerRun {
         }
     }
 
+    /// Picks up a server that an earlier Wyskr left running. Nothing when it closed since.
+    init?(_ left: Left) {
+        project = Project(path: left.project)
+        command = left.command
+        isFromBefore = true
+        root = left.root
+        reader = nil
+        input = nil
+        members = left.members.filter { RunningProcess.info(of: $0.pid)?.id == $0 }
+        if members.isEmpty { return nil }
+    }
+
     private static func quoted(_ text: String, for shell: String) -> String {
         // Only fish gives a backslash a meaning inside single quotes.
         let text = shell.hasSuffix("/fish") ? text.replacing("\\", with: "\\\\") : text
@@ -101,9 +117,11 @@ public final class ServerRun {
     func check() -> Int32? {
         let text = buffer.text
         if text != output { output = text }
-        let running = RunningProcess.family(of: members, session: root)
+        let running = RunningProcess.family(of: members, session: session)
         if running != members { members = running }
         guard members.isEmpty else { return nil }
+        // Only the Wyskr that started it gets its exit code.
+        if isFromBefore { return 0 }
         // Until this call, macOS can't give the root's process ID to another program.
         var status: Int32 = 0
         guard waitpid(root, &status, WNOHANG) != 0 else { return nil }
@@ -112,7 +130,59 @@ public final class ServerRun {
     }
 
     func stop() async {
-        _ = await RunningProcess.stop(members, session: root, force: true)
+        _ = await RunningProcess.stop(members, session: session, force: true)
+    }
+
+    /// The session to find its processes by. For a server from before, macOS can give the same number to another program
+    /// once the whole session is gone, so one of its known processes has to be in it still.
+    private var session: pid_t? {
+        !isFromBefore || members.contains { getsid($0.pid) == root && RunningProcess.info(of: $0.pid)?.id == $0 } ? root : nil
+    }
+}
+
+extension ServerRun {
+    /// What the next Wyskr needs to find a server that was left running. It never has any of the output.
+    struct Left: Codable {
+        let project: String
+        let command: StartCommand
+        let root: pid_t
+        let members: Set<DevServer.ID>
+    }
+
+    /// Lets it go on without Wyskr, which can quit right after. Nothing when it closed already or can't go on.
+    func leave() -> Left? {
+        members = RunningProcess.family(of: members, session: session)
+        guard !members.isEmpty else { return nil }
+        if let reader, let input {
+            guard Self.startDrain(from: reader, holding: input) else { return nil }
+            reader.readabilityHandler = nil
+            try? reader.close()
+            try? input.close()
+        }
+        return Left(project: project.path, command: command, root: root, members: members)
+    }
+
+    /// A server closes or hangs when nobody reads what it prints, so macOS's own `cat` reads it from here on and throws it
+    /// away. It also holds the server's input open, and ends by itself when the server does.
+    private static func startDrain(from reader: FileHandle, holding input: FileHandle) -> Bool {
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, reader.fileDescriptor, 0)
+        posix_spawn_file_actions_addopen(&actions, 1, "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addopen(&actions, 2, "/dev/null", O_WRONLY, 0)
+        posix_spawn_file_actions_addinherit_np(&actions, input.fileDescriptor)
+
+        var attributes: posix_spawnattr_t?
+        posix_spawnattr_init(&attributes)
+        defer { posix_spawnattr_destroy(&attributes) }
+        // Its own session, because macOS closes what's left of an app's own group when the app quits.
+        posix_spawnattr_setflags(&attributes, Int16(POSIX_SPAWN_SETSID | POSIX_SPAWN_CLOEXEC_DEFAULT))
+
+        let argv = [strdup("cat"), nil]
+        defer { argv.forEach { free($0) } }
+        var pid: pid_t = 0
+        return posix_spawn(&pid, "/bin/cat", &actions, &attributes, argv, nil) == 0
     }
 }
 
