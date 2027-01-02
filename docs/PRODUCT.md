@@ -22,7 +22,8 @@ The first version is a public release, downloaded from outside the Mac App Store
 - The Git status of each project: its branch, how many files have uncommitted changes, and how far ahead or behind its remote branch it is
   - It counts what `git status` lists, so a new folder counts once. It doesn't look for uncommitted changes inside a submodule, because that would use the submodule's own settings.
   - Every comparison with a remote shows when the project was last fetched, or says that Git has no record of it. That's the last fetch from any remote. When GitHub was checked more recently, it shows that instead.
-  - It reads the projects about every five seconds while the panel or the window is showing them, and less often when reading is slow.
+  - It looks for changes about every five seconds while the panel or the window is showing the projects, and less often when reading is slow. macOS says which projects had a file change, and Git only reads those, because reading all of them each time was most of the work Wyskr did. (January 2, 2027)
+  - It still reads every project once a minute, for a change outside a project's folder, like one to the person's own Git settings. A project on a drive in another computer is read every time, because macOS doesn't see what others change there. (January 2, 2027)
 - A refresh button, for reading every project's Git status and looking for new projects and running servers right away (January 1, 2027)
   - With the GitHub setting on, it also asks GitHub for new commits, however recent the last check was. With the setting off, it stays offline.
   - A project that's already being read is read again after that, because something may have changed since that reading began.

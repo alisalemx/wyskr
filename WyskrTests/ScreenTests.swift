@@ -185,6 +185,21 @@ final class ScreenTests {
         #expect(view.contentView.bounds.minY == 50)
         #expect(text.selectedRange() == NSRange(location: 0, length: 6) && text.string.hasSuffix("newer"))
 
+        // A full output loses its oldest lines as new ones come, also in the middle of a line, and keeps what's selected.
+        let full = (1...500).map { "line \($0)" }.joined(separator: "\n")
+        let later = String((1...503).map { "line \($0)" }.joined(separator: "\n").dropFirst(9))
+        view.show(full)
+        text.setSelectedRange((full as NSString).range(of: "line 400"))
+        view.show(later)
+        #expect(text.string == later)
+        #expect((text.string as NSString).substring(with: text.selectedRange()) == "line 400")
+        let same = String(repeating: "same\n", count: 300)
+        view.show(same + "end")
+        view.show(same.dropFirst(10) + "end\nmore 🐈")
+        #expect(text.string == same.dropFirst(10) + "end\nmore 🐈")
+        view.show("something else")
+        #expect(text.string == "something else")
+
         let short = OutputScrollView()
         short.show("one line")
         short.setFrameSize(NSSize(width: 400, height: 200))

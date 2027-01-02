@@ -541,4 +541,49 @@ final class ServerRunnerTests {
         buffer.append(Data(String(repeating: "x", count: 100_000).utf8))
         #expect(buffer.text.utf8.count == 64 * 1024)
     }
+
+    @Test func outputReadsLikeATerminalWithoutItsCodes() {
+        func text(_ parts: String...) -> String {
+            let buffer = OutputBuffer()
+            // Asked for after each part, because the text is kept until there's more.
+            for part in parts {
+                buffer.append(Data(part.utf8))
+                _ = buffer.text
+            }
+            return buffer.text
+        }
+        #expect(text("one\r\ntwo\rthree\n\nfour\r\r\nfive") == "one\ntwo\nthree\n\nfour\n\nfive")
+        #expect(text("one\r\u{1B}[0m\ntwo") == "one\ntwo")
+        #expect(text("\u{1B}[1;38;5;12mé 🐈\u{1B}[0m \u{1B}[2K\u{1B}[?25hok") == "é 🐈 ok")
+        #expect(text("\u{1B}]0;title\u{07}a\u{1B}]8;;http://x\u{1B}\\link\u{1B}]8;;\u{1B}\\") == "alink")
+        #expect(text("\u{1B}Ma\u{1B}7b\u{1B}[é c\u{1B}]never ends") == "a\u{1B}7b\u{1B}[é c\u{1B}]never ends")
+        // A code that arrives in two parts.
+        #expect(text("a\u{1B}[3", "2mb") == "ab")
+    }
+
+    @Test func findsCommandsAgainOnlyWhenSomethingChanged() throws {
+        let found = FoundCommands()
+        func names() -> [String]? { found.commands(in: [project])[project.id]?.map(\.name) }
+        #expect(names() == [])
+        try write(["dev": "one"])
+        #expect(names() == ["dev"])
+        try write(["dev": "one", "dev:api": "two"])
+        #expect(names() == ["dev", "dev:api"])
+        let inner = project.folder.appending(path: "apps/web", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: inner, withIntermediateDirectories: true)
+        #expect(names() == ["dev", "dev:api"])
+        let package = inner.appending(path: "package.json")
+        try Data(#"{"scripts":{"dev":"a"}}"#.utf8).write(to: package)
+        #expect(names() == ["dev", "dev:api", "apps/web"])
+        // Written in place, which leaves the folder as it was.
+        let file = try FileHandle(forWritingTo: package)
+        try file.write(contentsOf: Data(#"{"scripts":{"xyz":"a"}}"#.utf8))
+        try file.close()
+        #expect(names() == ["dev", "dev:api"])
+        #expect(found.commands(in: [project])[project.id] == StartCommand.all(in: project))
+        try Data().write(to: project.folder.appending(path: "pnpm-lock.yaml"))
+        #expect(found.commands(in: [project])[project.id]?.first?.line == "pnpm run dev")
+        try FileManager.default.removeItem(at: project.folder.appending(path: "package.json"))
+        #expect(names() == [])
+    }
 }

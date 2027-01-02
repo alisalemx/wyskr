@@ -50,8 +50,12 @@ extension StartCommand {
     /// Every server the project says it can start, and the one the person set. It reads the package.json in the project's
     /// folder and in folders up to two levels inside it, which is where a website and an API in one project usually sit.
     static func all(in project: Project, set line: String? = nil) -> [StartCommand] {
+        all(in: project, set: line, found: found(in: project))
+    }
+
+    static func all(in project: Project, set line: String?, found: [StartCommand]) -> [StartCommand] {
         let own = line.map { command(for: $0, in: project) }
-        return (own.map { [$0] } ?? []) + found(in: project).filter { $0.id != own?.id }
+        return (own.map { [$0] } ?? []) + found.filter { $0.id != own?.id }
     }
 
     /// Every script in the project's own package.json, for the person to pick from.
@@ -94,12 +98,16 @@ extension StartCommand {
         }
     }
 
-    private static func found(in project: Project) -> [StartCommand] {
+    /// The servers the project says it can start. It names each folder right before it looks there.
+    static func found(in project: Project, lookingIn: (URL) -> Void = { _ in }) -> [StartCommand] {
+        lookingIn(project.folder)
         let tool = tool(in: project.folder, Package(in: project.folder)) ?? "npm"
         var commands = commands(in: project.folder, named: "", tool: tool)
         for outer in subfolders(of: project.folder) {
+            lookingIn(outer)
             commands += Self.commands(in: outer, named: outer.lastPathComponent, tool: tool)
             for inner in subfolders(of: outer) {
+                lookingIn(inner)
                 commands += Self.commands(in: inner, named: "\(outer.lastPathComponent)/\(inner.lastPathComponent)", tool: tool)
             }
         }

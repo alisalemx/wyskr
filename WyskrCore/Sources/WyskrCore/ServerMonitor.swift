@@ -11,6 +11,7 @@ public final class ServerMonitor {
     private var looked: Set<Project.ID> = []
 
     @ObservationIgnored let store: ProjectStore
+    @ObservationIgnored private let found = FoundCommands()
     @ObservationIgnored private var looks = 0
     @ObservationIgnored private var shownLook = 0
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -35,9 +36,12 @@ public final class ServerMonitor {
     public func look() async {
         looks += 1
         let thisLook = looks
-        let projects = store.projects, set = store.startCommands
+        let projects = store.projects, set = store.startCommands, found = found
         let (servers, commands) = await Task.detached(priority: .utility) {
-            let commands = Dictionary(projects.map { ($0.id, StartCommand.all(in: $0, set: set[$0.id])) }) { first, _ in first }
+            let found = found.commands(in: projects)
+            let commands = Dictionary(projects.map {
+                ($0.id, StartCommand.all(in: $0, set: set[$0.id], found: found[$0.id] ?? []))
+            }) { first, _ in first }
             return (DevServer.running(in: projects, commands: commands), commands)
         }.value
         // Two looks can overlap, and the older one mustn't replace the newer one.

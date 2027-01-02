@@ -291,15 +291,19 @@ struct ProjectDetail: View {
         let items = runner.items(in: project)
         let run = shownRun(in: items)
         // The output gets the room that's left, and everything scrolls when there isn't enough.
-        ViewThatFits(in: .vertical) {
-            VStack(spacing: 0) {
-                facts(items, shown: run).scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
-                if let run { output(run).frame(minHeight: 180, idealHeight: 180, maxHeight: .infinity) }
-                Spacer(minLength: 0).layoutPriority(-1)
-            }
-            ScrollView {
-                facts(items, shown: run).scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
-                if let run { output(run).frame(height: 220) }
+        // The reader answers for its own size, so macOS doesn't build both versions again, output and all, each time it asks
+        // the window how small it can be. With a busy server, it asks several times a second.
+        GeometryReader { _ in
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 0) {
+                    facts(items, shown: run).scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
+                    if let run { output(run).frame(minHeight: 180, idealHeight: 180, maxHeight: .infinity) }
+                    Spacer(minLength: 0).layoutPriority(-1)
+                }
+                ScrollView {
+                    facts(items, shown: run).scrollDisabled(true).fixedSize(horizontal: false, vertical: true)
+                    if let run { output(run).frame(height: 220) }
+                }
             }
         }
         .onChange(of: crashed, initial: true) {

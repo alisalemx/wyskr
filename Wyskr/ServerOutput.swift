@@ -7,7 +7,7 @@ struct ServerOutput: View {
     let run: ServerRun
 
     var body: some View {
-        OutputText(text: run.output.isEmpty ? "No output yet" : run.output)
+        OutputText(run: run)
             // Another server's output opens at its own end.
             .id(ObjectIdentifier(run))
             .background(.quinary, in: .rect(cornerRadius: 10))
@@ -15,12 +15,34 @@ struct ServerOutput: View {
 }
 
 /// AppKit's text view, because SwiftUI's `Text` takes over half a second to lay out a full output, and the window waits for it.
+/// It follows the output by itself. Through SwiftUI, every new line would lay out the whole project again, which is a lot
+/// of work for a busy server, and macOS keeps a little memory each time.
 private struct OutputText: NSViewRepresentable {
-    let text: String
+    let run: ServerRun
 
-    func makeNSView(context: Context) -> OutputScrollView { OutputScrollView() }
+    func makeNSView(context: Context) -> OutputScrollView {
+        let view = OutputScrollView()
+        view.show(Self.text(of: run))
+        context.coordinator.following = Task { [weak view, run] in
+            for await text in Observations({ Self.text(of: run) }) {
+                guard let view else { return }
+                view.show(text)
+            }
+        }
+        return view
+    }
 
-    func updateNSView(_ view: OutputScrollView, context: Context) { view.show(text) }
+    func updateNSView(_ view: OutputScrollView, context: Context) {}
+
+    static func dismantleNSView(_ view: OutputScrollView, coordinator: Coordinator) { coordinator.following?.cancel() }
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    final class Coordinator {
+        var following: Task<Void, Never>?
+    }
+
+    private static func text(of run: ServerRun) -> String { run.output.isEmpty ? "No output yet" : run.output }
 
     /// Takes the room it's given, whatever the text is.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: OutputScrollView, context: Context) -> CGSize? {
@@ -58,13 +80,36 @@ final class OutputScrollView: NSScrollView {
         let old = textView.string
         guard text != old else { return }
         keepingTheEnd {
-            if !old.isEmpty, text.hasPrefix(old), let storage = textView.textStorage {
-                // Only the new part, so what the person selected stays selected.
-                storage.append(NSAttributedString(string: String(text.dropFirst(old.count)), attributes: textView.typingAttributes))
+            if let dropped = Self.dropped(from: old, in: text), let storage = textView.textStorage {
+                // Only what changed, so what the person selected stays selected, and the rest isn't laid out again.
+                let kept = old.utf16.count - dropped
+                let new = (text as NSString).substring(from: kept)
+                // Two edits, because AppKit would treat them together as a change to everything between them.
+                storage.append(NSAttributedString(string: new, attributes: textView.typingAttributes))
+                storage.deleteCharacters(in: NSRange(location: 0, length: dropped))
             } else {
                 textView.string = text
             }
         }
+    }
+
+    /// How much of the old text's start is gone when the new text goes on from the rest. A full output loses its oldest part
+    /// with every new line. Nothing when the new text is a different one.
+    static func dropped(from old: String, in new: String) -> Int? {
+        guard !old.isEmpty else { return nil }
+        if new.hasPrefix(old) { return 0 }
+        let old = old as NSString, new = new as NSString
+        // Long enough to be in the old text only once, in most cases.
+        let start = new.substring(to: min(200, new.length))
+        var place = old.range(of: start, options: .literal)
+        // Repeated lines can match in more than one place, and only the right one goes on to the end.
+        for _ in 0..<20 where place.location != NSNotFound {
+            let rest = old.length - place.location
+            if rest <= new.length, old.substring(from: place.location) == new.substring(to: rest) { return place.location }
+            let next = place.location + 1
+            place = old.range(of: start, options: .literal, range: NSRange(location: next, length: old.length - next))
+        }
+        return nil
     }
 
     override func setFrameSize(_ newSize: NSSize) {
