@@ -56,6 +56,10 @@ The first version is a public release, downloaded from outside the Mac App Store
     - Wyskr doesn't guess from other script names or kinds of files, because a wrong guess would put a start button on something that isn't a server. A project with nothing to serve, like a Mac or iOS app, has no start button.
   - It runs them through the person's own login shell, because that's where tools like nvm set up their paths.
   - Wyskr can stop any dev server, including one started from a terminal, an editor, or an AI agent, so clearing a forgotten server doesn't need a terminal.
+  - Servers it started keep running after Wyskr quits, unless the person turns on **Stop servers when Wyskr quits** in Settings, which starts off. (January 2, 2027)
+    - The next time Wyskr opens, they're still its own, so it stops them without asking. Their output can't be shown, and the window says why.
+    - When one of them closes by itself, it only leaves the list. Wyskr can't tell whether it crashed, so there's no notification.
+    - One that's already stopping when the person quits still stops. If Wyskr itself crashes or is forced to quit, a server it started can close too.
   - Before stopping one it didn't start, it shows the program and its folder and asks. When it knows the script, it stops the script with everything it started, because stopping only one part could leave the rest running or bring it back. It checks that it's still the same program right before stopping it, because stopping the wrong one could lose work. It only asks the program to close and never forces it.
 - A notification when a server crashes, which a click opens in the window with the server's last output (December 27, 2026)
   - It only covers servers that Wyskr started, because Wyskr can't tell why any other server closed.
@@ -77,7 +81,7 @@ The first version is a public release, downloaded from outside the Mac App Store
 - A keyboard shortcut that opens the panel from any app, which the person sets (December 27, 2026)
   - It turns down keys that macOS uses, or that another app keeps to itself. macOS doesn't say when another app shares its keys, and then a press reaches both.
 - Settings for where Wyskr shows, which is the menu bar, the Dock, or both, and for opening it at login (December 26, 2026)
-  - Changing where it shows, or closing the window, never quits Wyskr, because quitting stops the servers it started.
+  - Changing where it shows, or closing the window, never quits Wyskr, so its menu bar icon and crash notifications keep working.
 
 ## Principles
 

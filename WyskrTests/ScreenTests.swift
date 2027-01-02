@@ -132,6 +132,32 @@ final class ScreenTests {
         #expect(!window.shows("Notifications for Wyskr are turned off"))
     }
 
+    @Test func aServerLeftRunningSaysWhyItHasNoOutput() async throws {
+        let alpha = try project("alpha")
+        model.store.setStartCommand("printf 'made-up %s\\n' output; exec nc -lk 127.0.0.1 0", for: alpha)
+        await model.servers.look()
+        let command = try #require(model.servers.commands(in: alpha).first)
+        #expect(model.runner.start(command.id, in: alpha, approving: command) == .started)
+        try #require(await eventually { self.model.runner.run(of: command.id)?.output.contains("made-up output") == true })
+        await model.runner.quit(stoppingServers: model.settings.stopsServersOnQuit)
+
+        let defaults = try #require(UserDefaults(suiteName: folder.appending(path: ".settings").path))
+        let next = AppModel(defaults: defaults, notifications: notifications)
+        let window = HiddenWindow(next.window)
+        defer { window.close() }
+        #expect(await eventually { window.shows("Output") && window.shows("kept running while Wyskr was closed") })
+        #expect(!window.shows("made-up output"))
+        await next.runner.stopAll()
+        try #require(await eventually { next.runner.run(of: command.id) == nil })
+    }
+
+    @Test func settingsHasASwitchForStoppingServers() async throws {
+        let window = HiddenWindow(model.settingsWindow, size: .init(width: 420, height: 600))
+        defer { window.close() }
+        try #require(await eventually { window.shows("Stop servers when Wyskr quits") })
+        #expect(!model.settings.stopsServersOnQuit)
+    }
+
     @Test func everyQuestionOpens() async throws {
         let alpha = try project("alpha"), beta = try project("beta")
         let run = try await closedServer(in: alpha)

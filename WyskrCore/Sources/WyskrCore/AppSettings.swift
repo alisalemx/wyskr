@@ -41,6 +41,7 @@ public final class AppSettings {
     static let browserKey = "browser"
     static let checksGitHubKey = "checksGitHub"
     static let notifiesOfCrashesKey = "notifiesOfCrashes"
+    static let stopsServersOnQuitKey = "stopsServersOnQuit"
     static let checksForUpdatesKey = "checksForUpdates"
     static let panelShortcutKey = "panelShortcut"
 
@@ -69,6 +70,11 @@ public final class AppSettings {
         didSet { if notifiesOfCrashes != oldValue { defaults.set(notifiesOfCrashes, forKey: Self.notifiesOfCrashesKey) } }
     }
 
+    /// Whether quitting Wyskr stops the servers it started. Off until the person turns it on.
+    public var stopsServersOnQuit: Bool {
+        didSet { if stopsServersOnQuit != oldValue { defaults.set(stopsServersOnQuit, forKey: Self.stopsServersOnQuitKey) } }
+    }
+
     /// Whether Wyskr may go online to ask GitHub for its own latest version. Off until the person turns it on.
     public var checksForUpdates: Bool {
         didSet { if checksForUpdates != oldValue { defaults.set(checksForUpdates, forKey: Self.checksForUpdatesKey) } }
@@ -91,6 +97,7 @@ public final class AppSettings {
         }
         checksGitHub = defaults.bool(forKey: Self.checksGitHubKey)
         notifiesOfCrashes = defaults.object(forKey: Self.notifiesOfCrashesKey) as? Bool ?? true
+        stopsServersOnQuit = defaults.bool(forKey: Self.stopsServersOnQuitKey)
         checksForUpdates = defaults.bool(forKey: Self.checksForUpdatesKey)
         if let saved = defaults.array(forKey: Self.panelShortcutKey) as? [Int], saved.count == 2 {
             panelShortcut = PanelShortcut(key: saved[0], modifiers: .init(rawValue: saved[1]))

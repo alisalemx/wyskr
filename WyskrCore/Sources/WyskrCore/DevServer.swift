@@ -3,7 +3,7 @@ import Foundation
 /// A running program that waits for connections from inside one of the projects.
 public struct DevServer: Identifiable, Hashable, Sendable {
     /// The process ID with its start time, because macOS reuses process IDs.
-    public struct ID: Hashable, Sendable {
+    public struct ID: Codable, Hashable, Sendable {
         public let pid: Int32
         /// Microseconds since 1970.
         public let started: UInt64

@@ -23,7 +23,7 @@ You need macOS 26 or later, on a Mac with Apple silicon or Intel. What changed i
 
 Only do this with a copy from this page. If you'd rather not, you can [build Wyskr yourself](#build-it) from the same code.
 
-To update, quit Wyskr, which stops the servers it started, and replace it with the new version. macOS will probably ask you to allow the new version, and its access to your folders, again. To hear about new versions, choose **Watch**, then **Custom**, then **Releases** at the top of this page. In versions after 0.1.0, you can also right-click the cat in the menu bar and choose **Check for updates…**, or turn on **Check for new versions of Wyskr** in Settings to have Wyskr check for you.
+To update, quit Wyskr, which stops its servers in version 0.2.0 and earlier, and replace it with the new version. macOS will probably ask you to allow the new version, and its access to your folders, again. To hear about new versions, choose **Watch**, then **Custom**, then **Releases** at the top of this page. In versions after 0.1.0, you can also right-click the cat in the menu bar and choose **Check for updates…**, or turn on **Check for new versions of Wyskr** in Settings to have Wyskr check for you.
 
 ### What it asks for
 
@@ -37,13 +37,13 @@ Opening at login is off until you turn it on in Settings. You don't need a Wyskr
 
 ### Remove it
 
-Turn off **Open at login** in Settings if you turned it on, quit Wyskr, and move it to the Trash. Your projects stay as they are. Wyskr's own settings are in one small file, `~/Library/Preferences/ca.fluffypixel.wyskr.plist`, which you can delete too.
+Turn off **Open at login** in Settings if you turned it on, stop any servers you started from Wyskr, quit it, and move it to the Trash. Your projects stay as they are. Wyskr's own settings are in one small file, `~/Library/Preferences/ca.fluffypixel.wyskr.plist`, which you can delete too.
 
 ## What it does
 
 Drop a project, or a folder that holds several, on the window or the Dock icon, or pick it with the **+** button. Wyskr shows the branch each one is on, its uncommitted changes, and any commits to push or pull. A green tick means the project is synced. New Git projects in that folder show up by themselves. To keep a project near the top of the list, Control-click it and choose **Pin project**.
 
-The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. Quitting Wyskr stops the servers it started.
+The servers come from each project's `package.json`. Wyskr lists every script named `dev` or starting with `dev:`, or `start` when there's no `dev`, and gives each one a button to start or stop it. If a project's server starts another way, open the project in the window and choose **Set start command…** to pick one of its scripts or type a command. Before a server's first start, you see the command and approve it. In versions after 0.2.0, the servers you start from Wyskr keep running after you quit it, and show up again the next time you open it. To stop them together with Wyskr, turn on **Stop servers when Wyskr quits** in Settings.
 
 If one of those servers crashes, you get a notification, and clicking it shows the server's last output. You can turn that off in Settings.
 

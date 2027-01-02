@@ -6,6 +6,7 @@ import Observation
 @Observable
 public final class ServerRunner {
     static let approvalsKey = "approvedCommands"
+    static let leftRunningKey = "leftRunning"
 
     public enum StartResult: Hashable, Sendable {
         case started
@@ -43,6 +44,12 @@ public final class ServerRunner {
     public init(monitor: ServerMonitor, defaults: UserDefaults = .standard) {
         self.monitor = monitor
         self.defaults = defaults
+        // Wyskr started these, so they're its own again, and stopping one doesn't ask first.
+        let left = defaults.data(forKey: Self.leftRunningKey).flatMap { try? JSONDecoder().decode([ServerRun.Left].self, from: $0) }
+        for run in (left ?? []).compactMap(ServerRun.init) {
+            runs[run.command.id] = run
+            Task { await watch(run) }
+        }
     }
 
     public func run(of command: StartCommand.ID) -> ServerRun? {
@@ -134,7 +141,8 @@ public final class ServerRunner {
         try? await Task.sleep(for: .milliseconds(100))
         _ = run.check()
         await monitor.look()
-        if run.state == .stopping {
+        // Nobody knows why one from before closed, so it only goes away, like one from outside.
+        if run.state == .stopping || run.isFromBefore {
             runs[run.command.id] = nil
         } else {
             run.state = .ended(code: code ?? 0)
@@ -184,7 +192,22 @@ public final class ServerRunner {
         return current.id
     }
 
-    /// For quitting. A server can't outlive Wyskr, because its output has nowhere to go.
+    /// For quitting. Servers go on without Wyskr unless they should stop too. One that's already stopping still does, and so
+    /// does one that can't go on by itself.
+    public func quit(stoppingServers: Bool) async {
+        var left: [ServerRun.Left] = []
+        if !stoppingServers {
+            for (id, run) in runs where run.state == .running {
+                guard let server = run.leave() else { continue }
+                left.append(server)
+                runs[id] = nil
+            }
+        }
+        defaults.set(try? JSONEncoder().encode(left), forKey: Self.leftRunningKey)
+        await stopAll()
+    }
+
+    /// Stops everything that Wyskr started.
     public func stopAll() async {
         let active = runs.values.filter { !$0.hasEnded }
         await withTaskGroup { group in

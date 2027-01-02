@@ -42,7 +42,12 @@ private struct OutputText: NSViewRepresentable {
         var following: Task<Void, Never>?
     }
 
-    private static func text(of run: ServerRun) -> String { run.output.isEmpty ? "No output yet" : run.output }
+    private static func text(of run: ServerRun) -> String {
+        if run.isFromBefore {
+            return "This server kept running while Wyskr was closed, so its output can’t be shown. To see new output, stop the server and start it again."
+        }
+        return run.output.isEmpty ? "No output yet" : run.output
+    }
 
     /// Takes the room it's given, whatever the text is.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: OutputScrollView, context: Context) -> CGSize? {
